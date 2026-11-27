@@ -157,8 +157,8 @@ window.QUIZ = {
     {
       q: "Why can you prompt “/retro look at my last 25 sessions” at all?",
       a: "Most harnesses save sessions to local files that /retro can read",
-      w: ["The issue tracker keeps every session as a comment on its ticket", "CI stores each session's transcript alongside the PR it produced", "Each sub-agent appends its own context to AGENTS.md as it works"],
-      why: "The harness is the program running the agent loop, such as Claude Code, and most harnesses save sessions to files on your machine. /retro finds those files and reads the raw material the agent saw. Neither the tracker nor CI stores session transcripts.",
+      w: ["The issue tracker keeps every session as a comment on its ticket", "Each commit message records the full session that produced it", "Each sub-agent appends its own context to AGENTS.md as it works"],
+      why: "The harness is the program running the agent loop, such as Claude Code, and most harnesses save sessions to files on your machine. /retro finds those files and reads the raw material the agent saw. Neither the tracker nor commit messages store session transcripts.",
       ref: "harness"
     },
     {
@@ -214,7 +214,7 @@ window.QUIZ = {
       q: "Which of these PRs are one-way doors?",
       a: ["Sends a launch announcement to 50,000 users", "Drops a column that holds refund notes", "Publishes a breaking change in a public library", "Calls a paid API on every page view"],
       w: ["Restyles the dashboard, and one revert undoes it"],
-      why: "A one-way door is a change you can't walk back once merged: mass emails, data loss, breakage for consumers and incurred cost all qualify. The restyle can be merged and reverted, so it is a two-way door, whatever its blast radius.",
+      why: "A one-way door is a change you can't walk back once merged: mass emails, data loss, a published breaking change and incurred cost all qualify. The restyle can be merged and reverted, so it is a two-way door, whatever its blast radius.",
       ref: "one-way-door"
     },
     {
