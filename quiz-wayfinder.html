@@ -30,10 +30,10 @@
 <script>
 window.QUIZ = {
   id: "wayfinder",
-  label: "Chapter 2",
+  label: "Chapter 5",
   title: "Wayfinder",
   wiki: "wayfinder.html",
-  lede: "33 questions on the limits of one session, fidelity, maps and destinations, fog of war and the frontier, the four ticket types, running Wayfinder, and choosing between one-shot, grilling and Wayfinder. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  lede: "40 questions on the limits of one session, fidelity, maps and destinations, fog of war and the frontier, the four ticket types, running Wayfinder, writing the spec, slicing and sizing tickets, executing them, what happens after the spec, and choosing between one-shot, grilling and Wayfinder. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
   questions: [
     {
       q: "You keep a big planning effort in one long grilling session. The chapter lists several problems with that. Which one does it call the worst?",
@@ -90,7 +90,7 @@ window.QUIZ = {
         "The map is a GitHub milestone, and each ticket is an issue assigned to it",
         "The map is a pinned issue, and each decision is a comment on that issue"
       ],
-      why: "Both data structures are issues on the tracker: the map is a single issue labelled `wayfinder:map`, and each decision ticket is a child issue (Fig 2.1). You resolve tickets by closing those child issues. Comments are where resolutions go, but a decision is never just a comment on the map.",
+      why: "Both data structures are issues on the tracker: the map is a single issue labelled `wayfinder:map`, and each decision ticket is a child issue (Fig 5.1). You resolve tickets by closing those child issues. Comments are where resolutions go, but a decision is never just a comment on the map.",
       ref: "map"
     },
     {
@@ -220,7 +220,7 @@ window.QUIZ = {
         "Note it in #2's resolution comment and let `/to-spec` pick it up",
         "Start a second map for it, since #2's map is already charted"
       ],
-      why: "Decisions reveal further decisions. Working #2 surfaces a new question, so you create #5 and add it to the map (Fig 2.7). Answering it in the same session would break the rule of one ticket per session, and `/to-spec` doesn't interview anyone, so it can't settle an open question.",
+      why: "Decisions reveal further decisions. Working #2 surfaces a new question, so you create #5 and add it to the map (Fig 5.7). Answering it in the same session would break the rule of one ticket per session, and `/to-spec` doesn't interview anyone, so it can't settle an open question.",
       ref: "fog"
     },
     {
@@ -246,7 +246,7 @@ window.QUIZ = {
       ref: "ticket-types"
     },
     {
-      q: "In the course's example graph (Fig 2.9), prototype #4 is blocked by grilling #2 and research #3. Why does that layout work well in practice?",
+      q: "In the course's example graph (Fig 5.9), prototype #4 is blocked by grilling #2 and research #3. Why does that layout work well in practice?",
       a: "Research runs AFK while you grill, so its facts are often ready for the prototype",
       w: [
         "Research waits for the grilling to finish, so it only looks up what's needed",
@@ -421,6 +421,86 @@ window.QUIZ = {
       ],
       why: "When the diff isn't tiny, the default is `/grill-with-docs`: align before you build and firm up the domain language. Wayfinder comes in only when the work turns out bigger than you thought. One-shotting is reserved for tiny diffs that are cheap to retry.",
       ref: "choosing"
+    },
+    {
+      q: "Which of these does the `/to-spec` template tell you NOT to put in a spec's implementation decisions?",
+      a: "Specific file paths and code snippets",
+      w: [
+        "The modules that will be built or modified",
+        "Schema changes and API contracts",
+        "Technical clarifications from the developer"
+      ],
+      why: "Implementation decisions cover modules, interfaces, architecture, schema, API contracts and specific interactions, but the template forbids file paths and code snippets because they go stale quickly. A spec may wait a while before it's approved; it says how you plan to build, not which lines to change.",
+      ref: "spec"
+    },
+    {
+      q: "Your grilling session went smoothly and `/to-spec` has just published the spec. Why does the course say you rarely need to read it closely?",
+      a: "It would only test the agent's ability to summarise the conversation you just had",
+      w: [
+        "The test-seam checkpoint already verified every section of it",
+        "The reviewer reads it later, so any mistakes are caught then",
+        "Specs are archived as soon as they're built, so errors don't matter"
+      ],
+      why: "If the spec hasn't drifted from the conversation, reading it only checks summarisation, which you can take on trust. Skim it when the grilling took a twisty turn. The test-seam checkpoint covers testing only.",
+      ref: "spec"
+    },
+    {
+      q: "Why does the chapter call horizontal slicing a trap, even though it looks well organised?",
+      a: "You don't learn whether the early layers are any good until a later phase crosses them",
+      w: [
+        "Each horizontal ticket needs more tokens than a vertical one does",
+        "Agents can't build a database layer without a front end beside it",
+        "Horizontal tickets can't declare blocking relationships"
+      ],
+      why: "With one layer per phase, the database code in phase 1 isn't really tested against the design until phase 3 wires it to the front end, so feedback on the whole system arrives far too late. Vertical slices cross every layer from the first ticket.",
+      ref: "slicing"
+    },
+    {
+      q: "`/to-tickets` proposes 10 tickets for work you estimate at about 450k tokens. What did the course do in this situation?",
+      a: "Pushed back to fewer tickets, then settled on five once the agent warned about size",
+      w: [
+        "Accepted all ten, since smaller tickets are always safer",
+        "Merged everything into one ticket and compacted as needed",
+        "Asked for twenty, so every ticket would finish below 100k"
+      ],
+      why: "Ten tickets at a 150k smart zone budgets about 1.5M tokens. The course asked for at most three, the agent warned two would exceed a fresh context window, and five gave right-sized vertical slices. Sizing is a human gut-feel check.",
+      ref: "slicing"
+    },
+    {
+      q: "You've finished one ticket at about 125k tokens. The spec, the next ticket and the commit history are all on the tracker and in git. What does the chapter recommend before the next ticket?",
+      a: "Clear: the context is mostly disposable, and clearing is faster and cheaper",
+      w: [
+        "Compact, so the next ticket keeps the reasoning from this one",
+        "Continue, since the next ticket builds on the code just written",
+        "Hand off, so a fresh agent can review the previous ticket first"
+      ],
+      why: "Everything the next ticket needs lives outside the context. Compacting costs output tokens and, in the course, gave nothing measurable; the agent still explored. If it's 50/50 between clear and compact, clear.",
+      ref: "executing"
+    },
+    {
+      q: "Which statements about what happens after the spec match the chapter?",
+      a: [
+        "Close the spec once it's built, because it's a secondary source that drifts",
+        "Unimplemented tickets can be closed and regenerated when plans change",
+        "The spec itself is edited when the destination changes"
+      ],
+      w: [
+        "Keep specs in the repo, since they are the source of truth for the code",
+        "Run long specs with /goal, letting auto-compaction manage the context"
+      ],
+      why: "Specs are temporary artifacts: archive them, because an agent may trust a stale spec over the code. Tickets are disposable and the spec is editable, which is why there are two documents. /goal relies on auto-compaction, so it spends most of its time in the dumb zone.",
+      ref: "after-the-spec"
+    },
+    {
+      q: "Why does the course still prefer spec plus tickets over spec plus `/goal`?",
+      a: "/goal works in one context window and relies on auto-compaction, so most of it runs in the dumb zone",
+      w: [
+        "/goal can't read specs from an issue tracker, only local files",
+        "/goal runs every ticket in parallel, which causes merge conflicts",
+        "/goal skips the code review that the implement skills include"
+      ],
+      why: "Every /goal implementation seen so far uses a single context window managed by auto-compaction: a little smart zone, then a lot of dumb zone. Tickets keep each chunk in its own smart zone, give more control and are often cheaper. If auto-compaction got good enough, /goal would become attractive.",
+      ref: "after-the-spec"
     }
   ]
 };

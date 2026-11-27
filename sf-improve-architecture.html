@@ -12,11 +12,11 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part Two › 6.13</div>
-    <div class="chapter-tag">Chapter 6.13</div>
+    <div class="crumbs">Chapter 9 › Part Two › 9.13</div>
+    <div class="chapter-tag">Chapter 9.13</div>
     <h1>Improve Codebase Architecture</h1>
     <p class="lede">A daily loop that turns architecture reviews into a bounded stream of tickets.</p>
-    <p>Chapter 4 hinted at a process for improving a codebase automatically over time. This page designs that process as the first task inside the software factory. It is a whiteboard design: no code, just the flow between the orchestrator, a runner, the ticket tracker, the git host and a human. It also introduces an important capability of the orchestrator: it can run <b>loops</b>.</p>
+    <p>Chapter 7 hinted at a process for improving a codebase automatically over time. This page designs that process as the first task inside the software factory. It is a whiteboard design: no code, just the flow between the orchestrator, a runner, the ticket tracker, the git host and a human. It also introduces an important capability of the orchestrator: it can run <b>loops</b>.</p>
     <div class="meta"><a class="chip skill" href="skills.html#improve-codebase-architecture">improve-codebase-architecture</a></div>
   </div><aside class="refs"></aside></div>
 
@@ -33,7 +33,7 @@
     <h2 id="ticket"><span class="sec">§ 2</span>Telling people about the result</h2>
     <p><code>/improve-codebase-architecture</code> produces an HTML report. You could get fancy and deploy that report somewhere. What matters more is what happens once the run is complete: it has to tell people. So the runner <b>creates a new ticket</b> in the ticket tracker.</p>
     <p>From there the work passes to a human, who <b>reviews the ticket</b> and can then <b>label</b> it. A label could reach the orchestrator, which spawns implement agents to carry the work out. That continuation is out of scope for this flow, but it shows how one task hands over to the next.</p>
-    <figure class="narrow"><img src="assets/sf2-04s-04.png" alt="Whiteboard flow: Orchestrator 'Once per day, spawn a runner', Runner 'Run /improve-codebase-architecture', Ticket Tracker 'Creates a new ticket', Human 'Reviews the ticket', Ticket Tracker 'Labels the ticket'"><figcaption><b>Fig 6.13.1</b>The first version of the loop: a daily runner files a ticket, and a human reviews and labels it.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-04s-04.png" alt="Whiteboard flow: Orchestrator 'Once per day, spawn a runner', Runner 'Run /improve-codebase-architecture', Ticket Tracker 'Creates a new ticket', Human 'Reviews the ticket', Ticket Tracker 'Labels the ticket'"><figcaption><b>Fig 9.13.1</b>The first version of the loop: a daily runner files a ticket, and a human reviews and labels it.</figcaption></figure>
   </div><aside class="refs"></aside></div>
 
   <!-- 3 -->
@@ -61,7 +61,7 @@ so each run gets a fresh file.</pre>
       <li>create <b>one labelled ticket per candidate</b> in the ticket tracker.</li>
     </ul>
     <p>The second option produces a lot of tickets from each run, so the stop condition goes up as well: stop if there are more than <b>20</b> existing tickets.</p>
-    <figure class="narrow"><img src="assets/sf2-04s-07.png" alt="Whiteboard flow: Orchestrator spawns a runner; Ticket Tracker 'Fetches existing codebase architecture tickets' feeds Runner 'Stop if >5 existing tickets'; Runner runs /improve-codebase-architecture; Ticket Tracker 'Create new labelled tickets (one per candidate)'; Human reviews; Ticket Tracker labels the ticket"><figcaption><b>Fig 6.13.2</b>The safeguarded loop: fetch the labelled tickets first, stop if too many are open, and file one labelled ticket per candidate.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-04s-07.png" alt="Whiteboard flow: Orchestrator spawns a runner; Ticket Tracker 'Fetches existing codebase architecture tickets' feeds Runner 'Stop if >5 existing tickets'; Runner runs /improve-codebase-architecture; Ticket Tracker 'Create new labelled tickets (one per candidate)'; Human reviews; Ticket Tracker labels the ticket"><figcaption><b>Fig 9.13.2</b>The safeguarded loop: fetch the labelled tickets first, stop if too many are open, and file one labelled ticket per candidate.</figcaption></figure>
     <div class="callout key"><div class="ic">!</div><div><p><b class="t">The label does two jobs</b>Fetching the labelled tickets is a brake, because the stop condition counts them. It also stops the flow from duplicating work or suggesting something that has already been suggested.</p></div></div>
   </div><aside class="refs"></aside></div>
 
@@ -89,7 +89,7 @@ so each run gets a fresh file.</pre>
       <li><b>Candidates needing human review</b> are not ready yet. They go into the ticket tracker as before, and a human reviews the ticket.</li>
       <li><b>Ready-to-go candidates</b> are implemented immediately in the same runner, perhaps in subagents inside the existing context window. The git host gets a PR for each ticket, and the human reviews the PR.</li>
     </ul>
-    <figure class="narrow"><img src="assets/sf2-04s-09.png" alt="Whiteboard branch: after running /improve-codebase-architecture, Runner 'Gives verdict on which ones are ready for implementation' splits into Ticket Tracker 'Create new labelled tickets', Ticket Tracker 'For tickets needing human review, also create tickets' leading to Human 'Reviews the ticket', and Runner 'For ready-to-go tickets, implement immediately' leading to Git Host 'Creates a PR for each ticket' and Human 'Reviews the PR'"><figcaption><b>Fig 6.13.3</b>The no-human-review variant: the runner's verdict sends ready-to-go candidates straight to implementation.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-04s-09.png" alt="Whiteboard branch: after running /improve-codebase-architecture, Runner 'Gives verdict on which ones are ready for implementation' splits into Ticket Tracker 'Create new labelled tickets', Ticket Tracker 'For tickets needing human review, also create tickets' leading to Human 'Reviews the ticket', and Runner 'For ready-to-go tickets, implement immediately' leading to Git Host 'Creates a PR for each ticket' and Human 'Reviews the PR'"><figcaption><b>Fig 9.13.3</b>The no-human-review variant: the runner's verdict sends ready-to-go candidates straight to implementation.</figcaption></figure>
     <h3>The problem with implementing in the runner</h3>
     <p>Letting the scanning runner judge its own candidates is a little iffy. The bigger worry is size: <code>/improve-codebase-architecture</code> often proposes big, detailed changes, and refactors are very context hungry. Implementing every ready-to-go candidate in the same runner could hit context-window limits, or do much of its work in the <a class="x" href="glossary.html#dumb-zone">dumb zone</a>.</p>
     <div class="tbl"><table>
@@ -103,7 +103,7 @@ so each run gets a fresh file.</pre>
   <div class="row"><div>
     <h2 id="board"><span class="sec">§ 6</span>The finished board</h2>
     <p>The final board holds both designs side by side, with the loop slowed to once every two days and the stop condition at 20 tickets. In the conservative design, the human's label on a ticket reaches the orchestrator, which spawns implement agents.</p>
-    <figure><img src="assets/sf2-04s-10.png" alt="Final whiteboard with three columns: the role-tag template, the conservative /improve-codebase-architecture design ending in a human labelling the ticket and the orchestrator spawning implement agents, and the '(no human)' design with the verdict branch and PRs reviewed by a human"><figcaption><b>Fig 6.13.4</b>The finished board: the template, the conservative design and the no-human-review design.</figcaption></figure>
+    <figure><img src="assets/sf2-04s-10.png" alt="Final whiteboard with three columns: the role-tag template, the conservative /improve-codebase-architecture design ending in a human labelling the ticket and the orchestrator spawning implement agents, and the '(no human)' design with the verdict branch and PRs reviewed by a human"><figcaption><b>Fig 9.13.4</b>The finished board: the template, the conservative design and the no-human-review design.</figcaption></figure>
     <p>Two ideas carry over to every later task: the orchestrator can <b>schedule jobs and run them on a loop</b>, and every loop needs <b>safeguards</b> so the factory doesn't create more tickets than people can review.</p>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Question every task</b><code>/software-factory</code> asks five questions of every task. For the conservative design:</p>
     <div class="tbl" style="margin:8px 0 0"><table>
@@ -118,8 +118,8 @@ so each run gets a fresh file.</pre>
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-whiteboard.html"><small>← Previous</small>6.12 · Whiteboard Your Own Tasks</a>
-    <a href="sf-ratchet.html" style="text-align:right"><small>Next →</small>6.14 · The Ratchet</a>
+    <a href="sf-whiteboard.html"><small>← Previous</small>9.12 · Whiteboard Your Own Tasks</a>
+    <a href="sf-ratchet.html" style="text-align:right"><small>Next →</small>9.14 · The Ratchet</a>
   </div>
 </main>
 </div>

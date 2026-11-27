@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part One › 6.1</div>
-    <div class="chapter-tag">Chapter 6.1</div>
+    <div class="crumbs">Chapter 9 › Part One › 9.1</div>
+    <div class="chapter-tag">Chapter 9.1</div>
     <h1>Our Factory's Goal</h1>
     <p class="lede">Take the human out of every step where the brakes make it safe, and keep them where it matters.</p>
     <p>The first five chapters were about slowing agents down to raise the quality of what they produce. This chapter does the opposite. It speeds the agents up, pushes more work through them, and above all <b>schedules work autonomously</b>, so that you don't have to prompt every agent by hand. The result is a <b>software factory</b>.</p>
@@ -34,7 +34,7 @@
   <div class="row"><div>
     <h2 id="trust-ladder"><span class="sec">§ 2</span>The trust ladder</h2>
     <p>The more you trust your agents, the more of them you can run at the same time. Most people start comfortable with one to five agents at once. As trust in the agents' work grows, you stack more up, until you may have 50 or 100 running simultaneously and push an outrageous number of PRs through every month.</p>
-    <figure><img src="assets/sf1-01-01.png" alt="Line chart with trust on the vertical axis and number of agents on the horizontal axis, marked at 1-5, 6-10, 10-25, 26+ and 50+; the curve rises steeply and then flattens"><figcaption><b>Fig 6.1.1</b>Climbing the trust ladder: each step up in trust lets you run more agents at once.</figcaption></figure>
+    <figure><img src="assets/sf1-01-01.png" alt="Line chart with trust on the vertical axis and number of agents on the horizontal axis, marked at 1-5, 6-10, 10-25, 26+ and 50+; the curve rises steeply and then flattens"><figcaption><b>Fig 9.1.1</b>Climbing the trust ladder: each step up in trust lets you run more agents at once.</figcaption></figure>
     <p>Where you stop depends on your company's appetite for spending <b>tokens</b> and how far you want to push it. Somewhere on the curve is your happy place: you're shipping fast enough, your tokens-to-value ratio is right, and the work is better than it has ever been.</p>
     <div class="callout key"><div class="ic">!</div><div><p><b class="t">The real problem</b>With 50 agents running, you can't prompt each one yourself. The factory needs mechanics that start and hand off work without you.</p></div></div>
   </div><aside class="refs"></aside></div>
@@ -50,7 +50,7 @@
       <li><b>Review.</b> Partly done by the agent, partly by a human.</li>
       <li><b>Merge.</b> A human presses the button and sends it to production.</li>
     </ol>
-    <figure><img src="assets/sf1-01-03.png" alt="Timeline of Explore, Approve, Implement, Review and Merge, with a HITL badge under every step"><figcaption><b>Fig 6.1.2</b>Today every step is human in the loop.</figcaption></figure>
+    <figure><img src="assets/sf1-01-03.png" alt="Timeline of Explore, Approve, Implement, Review and Merge, with a HITL badge under every step"><figcaption><b>Fig 9.1.2</b>Today every step is human in the loop.</figcaption></figure>
     <div class="callout def"><div class="ic">D</div><div><p><b class="t">HITL · AFK</b><b>HITL</b> (human in the loop): a step where a human is involved, even if an agent does part of the work. <b>AFK</b> (away from keyboard): a step that runs with no human involved at all.</p></div></div>
     <p>In the process so far, even with an agent involved, a human is in the loop at every single step.</p>
   </div><aside class="refs"></aside></div>
@@ -66,8 +66,8 @@
       <li><b>Approve</b> can go AFK for some work: for a bug report, the agent approves its own reproduction if it's satisfactory.</li>
     </ul>
     <div class="figpair">
-      <figure><img src="assets/sf1-01-05.png" alt="The five-step timeline with Implement and Review marked AFK and Explore, Approve and Merge still HITL"><figcaption><b>Fig 6.1.3</b>Implement and review are already close to AFK.</figcaption></figure>
-      <figure><img src="assets/sf1-01-07.png" alt="The five-step timeline with Explore, Approve, Implement and Review marked AFK and only Merge still HITL"><figcaption><b>Fig 6.1.4</b>Everything up to the merge runs AFK.</figcaption></figure>
+      <figure><img src="assets/sf1-01-05.png" alt="The five-step timeline with Implement and Review marked AFK and Explore, Approve and Merge still HITL"><figcaption><b>Fig 9.1.3</b>Implement and review are already close to AFK.</figcaption></figure>
+      <figure><img src="assets/sf1-01-07.png" alt="The five-step timeline with Explore, Approve, Implement and Review marked AFK and only Merge still HITL"><figcaption><b>Fig 9.1.4</b>Everything up to the merge runs AFK.</figcaption></figure>
     </div>
     <p>With the first four steps AFK, the implementer builds and the reviewer reviews before anyone looks. The human only comes back at the merge, once all the information is there.</p>
   </div><aside class="refs"></aside></div>
@@ -81,7 +81,7 @@
       <li>have a small <b>blast radius</b></li>
       <li>contain no data migrations, which are hard to undo however small the diff looks</li>
     </ul>
-    <figure><img src="assets/sf1-01-08.png" alt="The five-step timeline with the first four steps AFK and Merge marked AFK / HITL"><figcaption><b>Fig 6.1.5</b>The merge becomes AFK for some PRs and stays HITL for the rest.</figcaption></figure>
+    <figure><img src="assets/sf1-01-08.png" alt="The five-step timeline with the first four steps AFK and Merge marked AFK / HITL"><figcaption><b>Fig 9.1.5</b>The merge becomes AFK for some PRs and stays HITL for the rest.</figcaption></figure>
     <p>A one-way door keeps a human at the merge, even after an agent has reviewed it. An agent saying it's confident is not a check either.</p>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · The merge stays a human's</b>The course factory doesn't auto-merge yet. Its implementer always opens a <b>draft</b> PR: <i>“the human checkpoint we removed from the build has not been removed from the merge.”</i> The reviewer marks the PR ready once its verdict is posted, but ready is not approved. See <a class="x" href="../cohort-005-project/.github/workflows/agent-implement.yml">agent-implement.yml</a>.</p></div></div>
   </div><aside class="refs"></aside></div>
@@ -100,8 +100,8 @@
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="feedback-loops.html"><small>← Previous</small>5 · Feedback Loops</a>
-    <a href="sf-sandboxing.html" style="text-align:right"><small>Next →</small>6.2 · Sandboxing the Factory</a>
+    <a href="feedback-loops.html"><small>← Previous</small>8 · Feedback Loops</a>
+    <a href="sf-sandboxing.html" style="text-align:right"><small>Next →</small>9.2 · Sandboxing the Factory</a>
   </div>
 </main>
 </div>

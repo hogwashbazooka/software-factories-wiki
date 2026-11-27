@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part Two › 6.16</div>
-    <div class="chapter-tag">Chapter 6.16</div>
+    <div class="crumbs">Chapter 9 › Part Two › 9.16</div>
+    <div class="chapter-tag">Chapter 9.16</div>
     <h1>The Slow-Query Monitor</h1>
     <p class="lede">An input you don't control must never set the pace of your factory.</p>
     <p>Most applications already have outside sources monitoring them: bug reporters fire when errors happen, and integrations create tickets when certain things occur. A <b>slow-query monitor</b> on the database is one of the most useful. Few developers are database experts, and working out which indexes to add, or how to design a schema for speed, is exactly where an agent can help. This design turns slow-query alerts into fix PRs without letting the alerts burn through your token budget.</p>
@@ -32,7 +32,7 @@
   <div class="row"><div>
     <h2 id="queue"><span class="sec">§ 2</span>Queue, group, deduplicate</h2>
     <p>The first fix is to put each alert in a <b>queue</b> instead of acting on it. Once a day, the orchestrator pulls the alerts off the queue. Many of them are probably the same underlying problem, so a runner looks for <b>groups of alerts that might be related</b>, and creates one ticket per group.</p>
-    <figure class="narrow"><img src="assets/sf2-07s-03.png" alt="Whiteboard: the orchestrator puts each alert in a queue, then once per day pulls the alerts off the queue; a runner finds groups of alerts that might be related and creates a ticket for each group; a second runner finds a potential fix"><figcaption><b>Fig 6.16.1</b>Alerts wait in a queue; a daily pull feeds one grouping runner.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-07s-03.png" alt="Whiteboard: the orchestrator puts each alert in a queue, then once per day pulls the alerts off the queue; a runner finds groups of alerts that might be related and creates a ticket for each group; a second runner finds a potential fix"><figcaption><b>Fig 9.16.1</b>Alerts wait in a queue; a daily pull feeds one grouping runner.</figcaption></figure>
     <p>That alone would fill the tracker with duplicates, because the same slow query keeps firing day after day. So the grouping runner also pulls in the <b>existing slow-query tickets</b>. Alerts that are already tracked can be dropped.</p>
     <p>When the grouping runner is done, it reports back to the orchestrator. For every ticket <b>without a PR</b>, the orchestrator triggers the fix runner. Since a ticket now exists before the fix starts, the fix runner <b>updates that ticket</b> instead of creating a new one.</p>
     <p>The schedule is now a dial you can turn: twice or three times a day, or whenever more than 40 alerts have piled up.</p>
@@ -44,7 +44,7 @@
     <h2 id="pull"><span class="sec">§ 3</span>From push to pull</h2>
     <p>The queue could be anything. The orchestrator could write alerts into its own database. But often the third-party service already stores the slow queries: a database host such as PlanetScale may let you ask its API which slow queries happened recently.</p>
     <p>In that case you need neither the alerts nor the queue. The orchestrator simply says: <b>once a day, pull the alerts directly from the API</b>. That replaces the whole queue.</p>
-    <figure class="narrow"><img src="assets/sf2-07s-07.png" alt="Whiteboard: the orchestrator once per day pulls the alerts from the API; a runner, also fed the existing slow query tickets from the ticket tracker, finds groups of related alerts and creates a ticket per group; the orchestrator then triggers a runner for each ticket without a PR"><figcaption><b>Fig 6.16.2</b>The orchestrator pulls from the monitor's API; the queue is gone.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-07s-07.png" alt="Whiteboard: the orchestrator once per day pulls the alerts from the API; a runner, also fed the existing slow query tickets from the ticket tracker, finds groups of related alerts and creates a ticket per group; the orchestrator then triggers a runner for each ticket without a PR"><figcaption><b>Fig 9.16.2</b>The orchestrator pulls from the monitor's API; the queue is gone.</figcaption></figure>
     <div class="tbl"><table>
       <tr><th></th><th>Push system</th><th>Pull system</th></tr>
       <tr><td><b>Who starts the work</b></td><td>The third-party source</td><td>Our factory</td></tr>
@@ -68,7 +68,7 @@
       <li><b>Group and rate.</b> A runner groups related alerts, checks them against existing tickets, and creates a ticket per new group, marked severe or mild.</li>
       <li><b>Fix the severe ones.</b> For each severe ticket without a PR, a runner finds a fix, opens a PR and updates the ticket.</li>
     </ol>
-    <figure><img src="assets/sf2-07s-10.png" alt="Finished Slow Query Monitor board: orchestrator pulls alerts from the API once per day; a runner, fed existing slow query tickets, finds groups of related alerts and creates a ticket per group with its severity; the orchestrator triggers a runner for each severe ticket without a PR; that runner finds a fix, creates a pull request on the git host and updates the ticket"><figcaption><b>Fig 6.16.3</b>The finished board, with the role key on the left.</figcaption></figure>
+    <figure><img src="assets/sf2-07s-10.png" alt="Finished Slow Query Monitor board: orchestrator pulls alerts from the API once per day; a runner, fed existing slow query tickets, finds groups of related alerts and creates a ticket per group with its severity; the orchestrator triggers a runner for each severe ticket without a PR; that runner finds a fix, creates a pull request on the git host and updates the ticket"><figcaption><b>Fig 9.16.3</b>The finished board, with the role key on the left.</figcaption></figure>
     <p>The ticket tracker holds a lot of state in this design: slow-query tickets go in, and are slowly fixed over time. Being able to filter them matters, so <b>labels</b> are crucial.</p>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Production problems are found late</b><a class="x" href="../cohort-005-project/.agents/skills/software-factory/EXAMPLE-TASKS.md">EXAMPLE-TASKS.md</a> treats a monitor as a <b>ticket source</b>: “It files a ticket per problem, and comments on the open ticket instead when it sees the same problem again. After a fix merges, it reopens the ticket if the problem persists.” That last step closes a gap the board leaves open: checking that the fix actually worked.</p></div></div>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · A slow query left on purpose</b>The course project plants work for this monitor. The decomposer prompt behind <a class="x" href="../cohort-005-project/.github/workflows/agent-implement-spec.yml">agent-implement-spec.yml</a> forbids indexing <code>purchases.created_at</code> and <code>courses.instructor_id</code>, so every date-ranged revenue report is a full table scan that gets slower with every row. A slow-query detector is meant to find it, file its own ticket, and hand it back to the implement queue.</p></div></div>
@@ -87,8 +87,8 @@
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-morning-rebase.html"><small>← Previous</small>6.15 · The Morning Rebase</a>
-    <a href="sf-prototyping.html" style="text-align:right"><small>Next →</small>6.17 · Prototyping</a>
+    <a href="sf-morning-rebase.html"><small>← Previous</small>9.15 · The Morning Rebase</a>
+    <a href="sf-prototyping.html" style="text-align:right"><small>Next →</small>9.17 · Prototyping</a>
   </div>
 </main>
 </div>

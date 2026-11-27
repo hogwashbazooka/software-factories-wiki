@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body data-page="quiz-steering" data-quiz>
+<div class="layout">
+<nav class="side"></nav>
+<main>
+  <div class="quiz-page">
+    <div class="crumbs"><a href="self-test.html">Self-test</a></div>
+    <div class="chapter-tag"></div>
+    <h1></h1>
+    <p class="lede"></p>
+    <div id="score" class="score"></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button class="btn" id="submit">Submit answers</button>
+      <button class="btn ghost" id="missed" hidden>Show only missed</button>
+      <button class="btn ghost" id="retake" hidden>Retake</button>
+      <span class="hint" id="hint"></span>
+    </div>
+  </div>
+</main>
+</div>
+<script>
+window.QUIZ = {
+  id: "steering",
+  label: "Chapter 3",
+  title: "Steering",
+  wiki: "steering.html",
+  lede: "32 questions on context load, push vs point, AGENTS.md, doc plus pointer, skills and how they're invoked, user vs project skills, navigation pointers, the three pruning tests, pruning a generated AGENTS.md, and automatic memory. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "What two costs make up “context load”?",
+      a: [
+        "Tokens you pay for on every model provider request",
+        "Attention that the instruction takes from everything else"
+      ],
+      w: [
+        "Time you spend writing and maintaining the instruction",
+        "Output tokens the agent spends acknowledging it each turn",
+        "Cache writes triggered every time the instruction changes"
+      ],
+      why: "Context load combines paying tokens on every request with spreading the agent's attention thinner: every extra instruction makes the others a little quieter and moves the agent toward the dumb zone. Maintenance is a real cost of steering files, but it's not part of context load.",
+      ref: "steering-map"
+    },
+    {
+      q: "Why does an instruction placed early in the context cost more than its size suggests?",
+      a: "It is re-sent on every model provider request for the rest of the session",
+      w: [
+        "Early tokens are billed at the output rate instead of the input rate",
+        "Early tokens are excluded from the prefix cache by every provider",
+        "Early instructions are summarised again by the harness on each turn"
+      ],
+      why: "A session holds many turns, each with many requests, and each request carries everything before it. Caching softens the price but doesn't remove it, and the attention cost isn't cached at all.",
+      ref: "steering-map"
+    },
+    {
+      q: "What is the difference between pushing and pointing an instruction?",
+      a: "Push keeps it in the context always; point leaves a short pointer and keeps it in the environment",
+      w: [
+        "Push sends it to the model provider; point keeps it in the local harness only",
+        "Push loads it at session start; point loads it only after the first tool call",
+        "Push is for project rules; point is for personal rules stored in your home folder"
+      ],
+      why: "Pushed steering is always in the window: the agent can't miss it, and you pay whether or not this turn needs it. Pointed steering lives in the environment behind a context pointer, which costs almost nothing most turns.",
+      ref: "steering-map"
+    },
+    {
+      q: "A user's global instructions say they work under PCI DSS and anything security-relevant should be flagged. They ask for a chocolate cake recipe. What does this example show?",
+      a: "Agents can't tell when a pushed rule applies, so they apply it everywhere",
+      w: [
+        "Global instructions are ignored once a chat drifts away from work",
+        "Security rules always outrank the rest of the user's request",
+        "Chat interfaces don't support global instructions properly"
+      ],
+      why: "The agent gave the recipe, then advised considering the security implications of the cake. Pushed rules misfire: the cost isn't only context load, but rules applied in situations they were never meant for.",
+      ref: "steering-map"
+    },
+    {
+      q: "What is the course's default stance on where steering instructions should go?",
+      a: "Point by default; push only what every request genuinely needs",
+      w: [
+        "Push by default, since the agent can't miss an instruction in context",
+        "Push team rules and point personal rules, whatever their size",
+        "Point everything, since pushed instructions never pay off"
+      ],
+      why: "The chapter describes an epidemic of over-pushing and says to point by default and let the agent pull instructions in. It still covers when pushing is right, such as the small triage table kept inline in AGENTS.md.",
+      ref: "steering-map"
+    },
+    {
+      q: "The project's rule that every schema change must also update `scripts/seed.ts` is a good steering candidate. Why can't the agent just work it out?",
+      a: "It isn't derivable from the code, so the agent can't know it unless told",
+      w: [
+        "The seed script is gitignored, so the agent can never read it",
+        "Drizzle hides the seed script from the agent's file search",
+        "The rule changes too often for the agent to learn reliably"
+      ],
+      why: "The disposable database and the seed-script step are real constraints you'd explain to a new teammate. Drizzle's type safety stops at the schema, and the raw SQL has no guard rails, so mismatches slip through silently. The agent can read the seed script; it just doesn't know the rule.",
+      ref: "doc-plus-pointer"
+    },
+    {
+      q: "Which two things does a context pointer need to work?",
+      a: [
+        "A stable path the agent can find",
+        "A clear description of when following it is worth it"
+      ],
+      w: [
+        "The full procedure copied in as a fallback",
+        "A model-invoked skill that wraps the target",
+        "A test that fails if the pointer goes stale"
+      ],
+      why: "A bare path is a pointer the agent has no reason to use; a description without a stable path leads nowhere. Copying the procedure in defeats the point, and skills are just one packaging of the same idea.",
+      ref: "doc-plus-pointer"
+    },
+    {
+      q: "The migration pointer first read “read before editing this specific file … or when this command fails”. What change did the course make?",
+      a: "Broadened it to “whenever we make a database change, follow these steps”",
+      w: [
+        "Narrowed it to the single file path, so it never fires by mistake",
+        "Moved the full steps back into AGENTS.md, so they always apply",
+        "Added a list of every command that should trigger the pointer"
+      ],
+      why: "The narrow, concrete description was replaced with a broader trigger that matches how the task actually presents, and it was shorter, which always helps. The test schema change then pulled the doc in on its own.",
+      ref: "doc-plus-pointer"
+    },
+    {
+      q: "What problem of the doc-plus-pointer pattern do skills solve?",
+      a: "The doc and pointer live in one repo and can't easily be shared or carried",
+      w: [
+        "The pointer is re-sent on every request, while a skill is free",
+        "The agent ignores pointers in AGENTS.md but always reads skills",
+        "Docs can't link to other docs, while skills support nesting"
+      ],
+      why: "A skill is a pointer, packaged: the same mechanism bundled into one folder you can share with your team, carry between projects or publish, under an open standard. A model-invoked skill's description still costs a line of context.",
+      ref: "skills"
+    },
+    {
+      q: "In a skill, which part acts as the context pointer the agent always sees?",
+      a: "The name and description in the frontmatter",
+      w: [
+        "The first heading of the SKILL.md body",
+        "The folder name under .agents/skills/",
+        "A pointer line the skill adds to AGENTS.md"
+      ],
+      why: "The description stays loaded at all times, for model-invoked skills, and the agent reads it to decide whether to load the body. The body and linked files load on demand.",
+      ref: "skills"
+    },
+    {
+      q: "A skill's `SKILL.md` says “when the document you're writing is a skill, read SKILL-MECHANICS.md”. What is this an example of?",
+      a: "Progressive disclosure: a deeper layer loaded only when needed",
+      w: [
+        "A navigation pointer, telling the agent where a file lives",
+        "A no-op, because the agent would read the file anyway",
+        "Duplication, because the mechanics belong in SKILL.md"
+      ],
+      why: "Context window → description → SKILL.md → reference files: each layer loads only when the agent commits to it, so the supporting files cost nothing until needed. It's an instruction with a condition, not just a location.",
+      ref: "skills"
+    },
+    {
+      q: "You add `disable-model-invocation: true` to a skill. What changes?",
+      a: "The agent can no longer see or load it; only you can invoke it by name",
+      w: [
+        "The agent can still load it, but only after asking your permission",
+        "The skill loads on every request instead of only when it's relevant",
+        "The skill's body is hidden, but its description remains in context"
+      ],
+      why: "The description is hidden from the agent: zero context load, but higher cognitive load, because you have to remember the skill and when to use it. The description becomes a one-line summary for you.",
+      ref: "skills"
+    },
+    {
+      q: "Why do many personal skill sets lean toward user-invoked skills?",
+      a: "They add no context load, so you can have many without bloating the window",
+      w: [
+        "They run faster, because the harness skips the Skill tool",
+        "They're required for any skill stored in the user directory",
+        "They can't be triggered by mistake in the wrong project"
+      ],
+      why: "User-invoked skills are “free” in context terms. The trade-off is cognitive load on you. Invocation mode isn't tied to where the skill lives.",
+      ref: "skills"
+    },
+    {
+      q: "Which statements about model-invoked skills are true?",
+      a: [
+        "Their description is always in the context window",
+        "You can still invoke them yourself by typing their name",
+        "/skills lists them, and they are the context load you pay"
+      ],
+      w: [
+        "They load their full body into every session's context",
+        "They can only be called by the agent, never by the user"
+      ],
+      why: "Model invocation always includes user reach and adds agent discovery on top. The cost is one line (the description) per skill, which /skills shows; the body only loads when the skill is invoked.",
+      ref: "skills"
+    },
+    {
+      q: "When the migrations doc became a skill, what changed on the wire?",
+      a: "The pointer moved from CLAUDE.md into the skills list; behaviour stayed the same",
+      w: [
+        "The full migration steps moved into the system prompt of every request",
+        "Nothing was sent until you typed the skill name in the session",
+        "The pointer was duplicated in both CLAUDE.md and the skills list"
+      ],
+      why: "The request log showed AGENTS.md emptied and a database-migrations description in the skills list. A schema change invoked the skill immediately, and the agent used the same terms. The packaging changed, the guidance didn't.",
+      ref: "write-a-skill"
+    },
+    {
+      q: "While following the migrations skill, `npm run db:generate` stops at an interactive rename prompt. What does the course do?",
+      a: "Run the command yourself, answer the prompt, and tell the agent it's done",
+      w: [
+        "Tell the agent to retry with a flag that skips every question",
+        "Rewrite the skill so it never generates migrations again",
+        "Let auto mode answer the prompt on the agent's behalf"
+      ],
+      why: "The command needs a TTY the agent doesn't have. The course runs it manually, selects “rename column”, and reports back; the agent then reseeds and verifies as the skill describes.",
+      ref: "write-a-skill"
+    },
+    {
+      q: "Your team relies on a skill that encodes how this project's migrations must be done. Where should it live?",
+      a: "In the project's .agents/skills, checked in with the repo",
+      w: [
+        "In your ~/.agents/skills, so it follows you everywhere",
+        "In AGENTS.md, so every session loads it without fail",
+        "In a shared gist that teammates install by hand"
+      ],
+      why: "Once a skill encodes how the project is meant to be worked, the project is the stronger default: version-controlled, evolving with the code, and nobody needs to install anything. Personal quality-of-life skills go in the user directory.",
+      ref: "user-vs-project"
+    },
+    {
+      q: "Which properties does the chapter give to project-level skills?",
+      a: [
+        "Checked in: tracked in git and travelling with the repo",
+        "Single-project: it won't follow you to the next one",
+        "Communal: anyone working on the project can improve it"
+      ],
+      w: [
+        "Global: available in every project on your machine",
+        "Personal: nobody else has to see or use it"
+      ],
+      why: "Project-level skills are checked in, single-project and communal. Global and personal are the two properties of user-level skills.",
+      ref: "user-vs-project"
+    },
+    {
+      q: "What makes a navigation pointer different from other context pointers?",
+      a: "It tells the agent where to look, not what to do",
+      w: [
+        "It lives in a skill, not in AGENTS.md",
+        "It is user-invoked and costs no context",
+        "It points to a URL rather than to a file"
+      ],
+      why: "A navigation pointer is a highway to an important part of the codebase. Instead of an instruction, it gives a location and why it matters, such as scripts/seed.ts, where every schema change also lands.",
+      ref: "navigation-pointers"
+    },
+    {
+      q: "Why not add navigation pointers to every important directory?",
+      a: "That pushes your whole file tree into context and multiplies the maintenance",
+      w: [
+        "The agent stops exploring on its own once it sees more than a few",
+        "Navigation pointers only work for files outside the app folder",
+        "Each pointer forces the agent to read its target on every turn"
+      ],
+      why: "Highways everywhere is serious context load, and every pointer must be kept current. Build them to places that are hard to discover, critical to change, or part of non-obvious workflows, and let local roads do the rest.",
+      ref: "navigation-pointers"
+    },
+    {
+      q: "You move `scripts/seed.ts` to `db/seed.ts` and forget the pointer in AGENTS.md. What happens?",
+      a: "Nothing errors; the agent trusts the stale pointer and wastes tokens",
+      w: [
+        "The harness warns at session start that the pointer target is gone",
+        "The agent ignores the broken pointer and explores as normal",
+        "The pre-commit hook fails until the pointer is updated"
+      ],
+      why: "A stale pointer doesn't error or warn. The agent believes it, goes to the wrong place and burns tokens working out why. That's why a stale highway is worse than no highway. Check pointers whenever the structure changes.",
+      ref: "navigation-pointers"
+    },
+    {
+      q: "How does an @-mention in a prompt relate to a navigation pointer?",
+      a: "Same mechanism, scoped to one turn instead of every session",
+      w: [
+        "It overrides any navigation pointer that names the same file",
+        "It's cheaper, because @-mentioned files are never re-sent",
+        "It's a user-invoked skill that loads the file as its body"
+      ],
+      why: "Both send the agent straight to a file without scanning. A navigation pointer in AGENTS.md applies to every session; an @-mention applies to a single prompt.",
+      ref: "navigation-pointers"
+    },
+    {
+      q: "Why do shared steering files tend to grow and rarely shrink?",
+      a: "Adding a rule feels cheap and safe; removing one feels risky",
+      w: [
+        "Harnesses append a line every time the agent makes a mistake",
+        "Pruning invalidates the prefix cache for the whole team",
+        "Agents rewrite steering files and only ever add to them"
+      ],
+      why: "It's psychological: removing a rule feels like saying it doesn't matter, or stamping on a colleague's work. That's how sediment builds up and why pruning has to be a regular discipline. (Automatic memory is a separate problem, § 9.)",
+      ref: "pruning"
+    },
+    {
+      q: "A fact appears in AGENTS.md, in a doc, and in a code comment, each worded slightly differently. Which costs of duplication does the chapter name?",
+      a: [
+        "Maintenance: every change has to be made in several places",
+        "Context load: you pay tokens for the same fact repeatedly",
+        "Prominence: the repeated fact outweighs its real importance"
+      ],
+      w: [
+        "Cache misses: duplicated text can't be read from the cache",
+        "Latency: the agent reads every copy before it can answer"
+      ],
+      why: "Duplication costs maintenance, context load and prominence. Duplicates also compete, so the agent can't tell which copy is live. “A fact with three homes is a fact you no longer control.”",
+      ref: "pruning"
+    },
+    {
+      q: "Your AGENTS.md says “Use Moment.js for all date handling.” The project switched to Temporal a year ago. Which pruning test does the line fail?",
+      a: "Sediment: it was true once and isn't now",
+      w: [
+        "No-op: the agent would use dates correctly anyway",
+        "Single source of truth: package.json already says it",
+        "Navigation: it doesn't point to a specific file"
+      ],
+      why: "Sediment is a rule that made sense when written, then the library was swapped and the rule stayed, dragging the agent toward a world that no longer exists. Ask of every line: is this still true?",
+      ref: "pruning"
+    },
+    {
+      q: "Your `/implement` skill says “write a detailed commit message”. You delete it and the commit messages don't change. What was the line?",
+      a: "A no-op: relevant, but it changed nothing versus the default",
+      w: [
+        "Sediment: it was once necessary and no longer is",
+        "A duplicate of a rule stated in another skill",
+        "A pointer whose description didn't match the task"
+      ],
+      why: "Delete it and see whether behaviour changes. If not, it was a no-op. A line can be true and on-topic and still not worth a token, while still diluting the lines around it.",
+      ref: "pruning"
+    },
+    {
+      q: "A generated AGENTS.md lists `npm run dev`, `build` and `start` with descriptions. What should happen to that section, and why?",
+      a: "Delete it: package.json is the executable source of truth",
+      w: [
+        "Keep it: commands are what agents most often get wrong",
+        "Move it to a skill so it only loads when running scripts",
+        "Keep it, but trim it to the commands used in CI"
+      ],
+      why: "It's a single-source-of-truth violation. The commands live in package.json, and the agent can infer what dev, build and start do. When two sources compete, keep the executable one.",
+      ref: "pruning-in-practice"
+    },
+    {
+      q: "Which lines from the generated AGENTS.md earned their place, because agents get them wrong without help?",
+      a: [
+        "Routing is config-based, so a new route must be registered or it 404s",
+        "Database mocks in tests need a getter, or later tests hit a stale database"
+      ],
+      w: [
+        "Formatting is handled by Prettier, configured in .prettierrc",
+        "This file provides guidance to the agent working in this repo",
+        "The project is a full-stack course platform using React Router"
+      ],
+      why: "Config-based routing and the vi.mock getter pattern change behaviour: agents miss them consistently, and the mock bug fails silently. The Prettier line is assumed knowledge, the preamble is a no-op, and the overview duplicates the README.",
+      ref: "pruning-in-practice"
+    },
+    {
+      q: "In the second pruning pass, testing and routing procedures moved into skills, but the error triage table stayed in AGENTS.md. What principle explains the split?",
+      a: "Procedures have predictable triggers; error recovery doesn't",
+      w: [
+        "Tables are cheaper in tokens than prose, so they stay pushed",
+        "Skills can't contain tables, so the triage had to stay inline",
+        "Errors happen in every session, procedures only in some"
+      ],
+      why: "You know when you're adding a route or writing a test, so a skill description can trigger at the right moment. A symptom such as a 401 or missing typegen arrives unannounced, so a small symptom→cause table stays where it's always visible.",
+      ref: "pruning-in-practice"
+    },
+    {
+      q: "Why was the AGENTS.md pointer to the database-migrations skill deleted in the final pass?",
+      a: "The skill is already listed with its description, so it was a third copy",
+      w: [
+        "The skill had been converted back into a doc in the docs folder",
+        "Pointers to skills are forbidden by the agent skills standard",
+        "The migrations skill was user-invoked, so a pointer couldn't fire"
+      ],
+      why: "A model-invoked skill already puts its description in the skills list. A line in AGENTS.md pointing at it duplicates that pointer, another single-source-of-truth violation.",
+      ref: "pruning-in-practice"
+    },
+    {
+      q: "Why does the chapter call automatic memory “auto-sediment”?",
+      a: "The agent keeps adding entries, rarely removes them, and nobody reviews them",
+      w: [
+        "It stores memories in the model's weights, where they can't be edited",
+        "It overwrites AGENTS.md with its own rules after each session",
+        "It only records your oldest preferences, never your recent ones"
+      ],
+      why: "Memory files live outside the repo, so they never show up in git status or code review. The agent writes and rarely removes, so a preference you once had becomes a wrong assumption it keeps trusting, and you didn't write the lines, so you're unlikely to prune them.",
+      ref: "automatic-memory"
+    },
+    {
+      q: "What does the chapter recommend doing about automatic memory, and what is the side benefit?",
+      a: "Turn it off; the memory tool also leaves the context",
+      w: [
+        "Review it weekly; the agent then writes shorter entries",
+        "Move it into the repo; it then goes through code review",
+        "Keep it on; it replaces the need for an AGENTS.md file"
+      ],
+      why: "The recommendation is to turn auto-memory off: no more self-written sediment, and the memory tool's definition no longer sits in the context. You stay in control of what steers the agent.",
+      ref: "automatic-memory"
+    }
+  ]
+};
+</script>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+<script src="quiz.js"></script>
+</body>
+</html>

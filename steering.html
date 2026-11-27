@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steering · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="steering">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Part 1 › Chapter 3</div>
+    <div class="chapter-tag">Chapter 3</div>
+    <h1>Steering</h1>
+    <p class="lede">Point by default, push only what every request needs, and prune what no longer earns its place.</p>
+    <p>A stateless agent wakes up knowing nothing about how you work. <b>Steering</b> is how you guide it across sessions without restating your conventions every time. This chapter is about where those instructions live, <code>AGENTS.md</code>, docs behind pointers, or skills, and how to keep them small and true.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#writing-for-agents">writing-for-agents</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="steering-map"><span class="sec">§ 1</span>The steering map</h2>
+    <p>Everything this chapter depends on comes down to one rule: <mark>anything you load into the agent up front, you pay for on every model provider request</mark>. A session has many turns, a turn can hold hundreds of requests, and each request re-sends everything before it. Caching softens the price, but an instruction early in the context rides along every time.</p>
+    <div class="figpair">
+      <figure><img src="assets/ste-01-01.png" alt="Five numbered requests, each a growing row of blocks, with the same violet block at the front of every row"><figcaption><b>Fig 3.1</b>An early instruction is re-sent on every request.</figcaption></figure>
+      <figure><img src="assets/ste-01-02.png" alt="Two context windows: Push has a block inside the window; Point has a tiny marker inside with an arrow to a block outside"><figcaption><b>Fig 3.2</b>Push puts the instruction in the window; point leaves a pointer to it.</figcaption></figure>
+    </div>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Context load</b>The combined cost of something in the context: the tokens you pay on every request, and the attention it takes. Every extra instruction makes every other instruction a little quieter and pushes the agent a little closer to the dumb zone.</p></div></div>
+    <p>There are two ways to steer:</p>
+    <div class="compare">
+      <div><h4>Push</h4><p>The instruction is always in the context. The agent can't miss it, and you pay its context load whether this turn needs it or not.</p></div>
+      <div><h4>Point</h4><p>The instruction lives in the environment. One short line in the context, a <b>context pointer</b>, says when to read it. Most turns it costs almost nothing.</p></div>
+    </div>
+    <p>The usual place to push is <code>AGENTS.md</code>: a file at the project root that the harness loads at session start. It's a cross-harness convention; Claude Code calls it <code>CLAUDE.md</code>. Pushed rules have a second problem besides cost: <b>agents can't tell when a rule applies</b>, so they apply it everywhere. One person's global claude.ai instructions said they work under PCI DSS card-payment compliance and anything security-relevant should be flagged. Asked for a chocolate cake recipe, the agent gave one, then advised considering the security implications of the cake.</p>
+    <figure class="narrow"><img src="assets/ste-01-03.png" alt="A claude.ai conversation titled 'Chocolate cake recipe'"><figcaption><b>Fig 3.3</b>A pushed rule applied where it never belonged.</figcaption></figure>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Point by default</b>There is an epidemic of over-pushing: huge <code>AGENTS.md</code> files that waste tokens and make results worse. Point by default and let the agent decide when to pull instructions in. Push only what every request genuinely needs.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="doc-plus-pointer"><span class="sec">§ 2</span>Doc plus pointer</h2>
+    <p>The course project has a hidden rule: every schema change also needs <code>scripts/seed.ts</code> updated, or the next reseed silently produces data of the wrong shape. And the database is disposable: gitignored seed data you can migrate, throw away and rebuild. Facts like these <b>aren't derivable from the code</b>, so the agent can't know them unless you tell it.</p>
+    <p>Pushing the migration steps into <code>AGENTS.md</code> charges every turn for them, even a UI change that never touches the database. With ten such procedures the cost compounds. You don't need the steps on every request; you need them <b>reachable</b> from every request.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Doc plus pointer</b>Move the steps into their own doc (<code>docs/database-migrations.md</code>) and leave one line in <code>AGENTS.md</code>: <i>whenever you make a database change, follow these steps</i>. A pointer needs two things: a <b>stable path</b>, and a <b>clear description of when it's worth following</b>, worded the way the task actually presents. A bare path gives the agent no reason to use it.</p></div></div>
+    <div class="figpair">
+      <figure><img src="assets/ste-02-01.png" alt="AGENTS.md containing a single Docs entry pointing to docs/database-migrations.md and when to read it"><figcaption><b>Fig 3.4</b>The whole procedure, reduced to one pointer.</figcaption></figure>
+      <figure><img src="assets/ste-02-02.png" alt="Agent transcript: after a schema-change request it reads app/db/schema.ts and docs/database-migrations.md"><figcaption><b>Fig 3.5</b>Asked for a schema change, the agent follows the pointer.</figcaption></figure>
+    </div>
+    <p>The test: making <code>salesCopy</code> non-nullable. The agent read the migrations doc on its own, ran <code>db:generate</code>, reseeded, typechecked and ran the tests, aware of the seed script it would otherwise likely have missed. A broader pointer description (“whenever we make a database change”) read better than a narrow, file-specific one, and was shorter.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b><code>/writing-for-agents</code> turns the steps in your head into a document an agent can follow: clear, ordered, no waffle. It is built for <code>AGENTS.md</code> and for the focused docs behind pointers, and its vocabulary is context pointers and the two loads: context load and cognitive load.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="skills"><span class="sec">§ 3</span>What skills are</h2>
+    <p>A doc plus pointer lives in one repo and can't easily be shared. A <b>skill</b> is the same idea, packaged: a folder with a <code>SKILL.md</code> and any supporting files, defined by an open standard (agentskills.io), so one skill works in pretty much any agent that supports skills.</p>
+    <ul>
+      <li><b>One line is always on:</b> the name and description. The description is the skill's context pointer; the agent reads it to decide whether to load the skill.</li>
+      <li><b>Everything else loads on demand:</b> the body and linked files.</li>
+      <li><b>Bundled:</b> one folder to share with your team, carry between projects, or publish.</li>
+    </ul>
+    <div class="figpair">
+      <figure><img src="assets/ste-03-01.png" alt="Three stacked boxes: the context window points to SKILL.md, which points to a REFERENCE.md"><figcaption><b>Fig 3.6</b>Progressive disclosure, one layer at a time.</figcaption></figure>
+      <figure><img src="assets/ste-03-02.png" alt="The handoff skill's frontmatter with name, description, argument-hint and disable-model-invocation: true"><figcaption><b>Fig 3.7</b>One frontmatter line makes a skill user-invoked.</figcaption></figure>
+    </div>
+    <p>A skill can hold more than one file. <code>SKILL.md</code> can point at <code>SKILL-MECHANICS.md</code> (“when the document you're writing is a skill, read this”), and the agent only follows it when needed. That's <b>progressive disclosure</b>: context window → description → <code>SKILL.md</code> → reference files, each layer paid for only when reached.</p>
+    <div class="tbl"><table>
+      <tr><th>Invocation</th><th>How</th><th>Context load</th><th>Cognitive load</th></tr>
+      <tr><td>Model-invoked</td><td>The description is in the context; the agent spots relevance and loads it. You can still type its name.</td><td>Higher: one line, always</td><td>Lower</td></tr>
+      <tr><td>User-invoked</td><td><code>disable-model-invocation: true</code> hides it; only you can call it by name.</td><td>Zero</td><td>Higher: you must remember it</td></tr>
+    </table></div>
+    <p>With the description hidden, it becomes a summary for you, not the agent. User-invoked skills are “free” in context, which is why personal skill sets lean that way. <code>/skills</code> lists them all and shows which are which: the context load you pay is one line per model-invoked skill.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="write-a-skill"><span class="sec">§ 4</span>Writing a skill</h2>
+    <p>Converting the migrations doc into a skill is one request: <i>“take the documentation on database migrations and move it into its own skill project based in this repo.”</i> Without being told, the agent loaded <code>writing-for-agents</code> (its description matched), created <code>.agents/skills/database-migrations/SKILL.md</code>, removed the pointer from <code>AGENTS.md</code> and deleted the old doc.</p>
+    <div class="figpair">
+      <figure><img src="assets/ste-04-01.png" alt="Request log: the skills list now includes database-migrations with a description of when to use it"><figcaption><b>Fig 3.8</b>On the wire, the pointer moved from <code>CLAUDE.md</code> into the skills list.</figcaption></figure>
+      <figure><img src="assets/ste-04-02.png" alt="Agent transcript: asked to rename a column, it immediately loads the database-migrations skill"><figcaption><b>Fig 3.9</b>A schema change invokes the skill straight away.</figcaption></figure>
+    </div>
+    <p>Check it in the request logger. Before the change, the log shows the pointer inside <code>CLAUDE.md</code> and only the model-invoked skills in the list; the Skill tool takes a name and the harness resolves the <code>SKILL.md</code>. After it, the description (“Database schema changes: generate the migration, update the seed, reseed. Use when editing the schema, … or when <code>npm run db:seed</code> fails to start.”) sits in the skills list. Renaming <code>pricePaid</code> to <code>amountPaid</code> invoked the skill immediately, and the agent used its words: reseed, verify, typecheck. Interactive commands such as <code>db:generate</code>'s rename prompt need a TTY, so run those yourself and tell the agent.</p>
+    <p>The packaging changed; the guidance and behaviour didn't. Make it user-invoked to drop even that one line of context load, at the cost of remembering to call it.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="user-vs-project"><span class="sec">§ 5</span>User vs project skills</h2>
+    <div class="tbl"><table>
+      <tr><th>Level</th><th>Location</th><th>Character</th></tr>
+      <tr><td>User</td><td><code>~/.agents/skills/</code> (also seen as <code>~/.claude/skills/</code>)</td><td>Personal and global: follows you into every project</td></tr>
+      <tr><td>Project</td><td><code>.agents/skills/</code> in the repo</td><td>Checked in, single-project, communal: everyone who clones gets it and can improve it</td></tr>
+    </table></div>
+    <figure class="narrow"><img src="assets/ste-05-01.png" alt="Whiteboard: User-Level is Personal and Global; Project-Level is Checked-In, Single-Project and Communal"><figcaption><b>Fig 3.10</b>Two levels, two flavours.</figcaption></figure>
+    <p>A personal quality-of-life skill, the way <i>you</i> like to work, goes in your user directory. As soon as a skill encodes how <i>this project</i> is meant to be worked, it belongs in the project: version-controlled, evolving with the code, and nobody has to install anything. When in doubt, and it's about the work rather than you, choose the project. Solo developers will find user-level skills handier; teams benefit from project-level ones.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="navigation-pointers"><span class="sec">§ 6</span>Navigation pointers</h2>
+    <p>Without a map, the agent travels on <b>local roads</b>: scanning directories, opening files one at a time, following references, and every file read costs context. A <b>navigation pointer</b> is a highway: a short line in <code>AGENTS.md</code> that tells the agent <i>where to look</i> rather than what to do.</p>
+<pre class="code"># Navigation
+
+- `scripts/seed.ts` - the definition of the database's starting data, rebuilt from
+  scratch on every `npm run db:seed`. Every schema change lands here too.</pre>
+    <p>Three lines, and the agent now finds the seed script it kept missing, without any skill firing. Don't build highways everywhere; listing the whole tree is pushed context load. Build them to places that are <b>hard to discover by scanning, critical to change, or part of non-obvious workflows</b>, and let the agent take local roads for the last stretch.</p>
+    <figure class="narrow"><img src="assets/ste-06-01.png" alt="An AGENTS.md describing skill bucket folders and the rule that promoted skills need README and plugin.json entries"><figcaption><b>Fig 3.11</b>A skills repo whose real rules are invisible on the file system.</figcaption></figure>
+    <p>They earn their weight most where dependencies are invisible. In Matt Pocock's skills repo, a new skill in <code>engineering/</code> or <code>productivity/</code> also needs a docs page, a <code>README.md</code> reference and a <code>plugin.json</code> entry, while other buckets must appear in neither. No directory listing reveals that.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">A stale highway is worse than none</b>Move a file and forget its pointer, and nothing errors. The agent trusts the pointer, goes to the wrong place and burns tokens working out why. Whenever you change the project structure, check your navigation pointers.</p></div></div>
+    <p>An <code>@</code>-mention in a prompt is the same mechanism scoped to one turn: a navigation pointer in <code>AGENTS.md</code> applies to every session, an <code>@</code>-mention to a single message.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="pruning"><span class="sec">§ 7</span>Pruning</h2>
+    <p>Shared steering files only grow: five lines become 500. Adding a rule feels cheap and safe; removing one feels like stamping on a colleague's work. <b>Pruning</b> is going back through the file and cutting, regularly. Almost every real <code>AGENTS.md</code> is far too big. Run three tests over every line:</p>
+    <div class="tbl"><table>
+      <tr><th>Test</th><th>Question</th></tr>
+      <tr><td>Single source of truth</td><td>Is this fact stated anywhere else, in the file or the repo?</td></tr>
+      <tr><td>Sediment</td><td>Is this still true?</td></tr>
+      <tr><td>No-op</td><td>Does this change behaviour compared with the default?</td></tr>
+    </table></div>
+    <h3>Single source of truth</h3>
+    <p>Every fact should live in exactly one authoritative place. Duplicates drift apart, and the agent can't tell which copy is live. Duplication costs three ways: <b>maintenance</b> (every change in several places), <b>context load</b> (paying for the same thing repeatedly) and <b>prominence</b> (a repeated fact outweighs its real importance and drowns out others). <i>A fact with three homes is a fact you no longer control.</i> Keep it in one place and point at it.</p>
+    <h3>Sediment</h3>
+    <p>Every rule made sense the day it was written. Then the library is swapped, the convention changes, the bug is fixed, and the rule stays, dragging the agent toward a world that no longer exists. Sediment is dangerous precisely because it was once correct. Be ruthless: delete it, or put it behind a pointer.</p>
+    <h3>No-ops</h3>
+    <p>A no-op changes nothing: either the model does it anyway, or it does nothing in that context. “Write a detailed commit message” in an <code>/implement</code> skill is one; it would anyway. Find them by deleting the line and checking whether behaviour changes. <mark>A line can be true, relevant and on-topic and still be a no-op</mark>, and it still costs context load and dilutes the lines around it.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 8 -->
+  <div class="row"><div>
+    <h2 id="pruning-in-practice"><span class="sec">§ 8</span>Pruning in practice</h2>
+    <p><code>/init</code> generates an <code>AGENTS.md</code> from your codebase, and it's usually enormous: generic advice, boilerplate, directory listings, command tables. Pruning the course project's generated file went like this:</p>
+    <ul>
+      <li><b>Commands</b> (<code>npm run dev</code>, <code>build</code>, <code>start</code>) duplicate <code>package.json</code>. When two sources compete, keep the <i>executable</i> one.</li>
+      <li><b>Overview and tech stack</b> duplicate the <code>README.md</code>, which the agent reads anyway.</li>
+      <li><b>The preamble</b> (“this file provides guidance to the agent…”) is a no-op. So is “formatting is Prettier”: the agent sees <code>.prettierrc</code> and the dependency.</li>
+      <li><b>The directory listing</b> repeats the file system. Keep only pointers to the genuinely hard to find, like <code>scripts/seed.ts</code> outside <code>app/</code>.</li>
+      <li><b>Architecture notes</b> often repeat code comments verbatim, such as why <code>app/db/index.ts</code> opens its connection lazily or why comments get their own renderer.</li>
+    </ul>
+    <p>What earned its place: routing is <b>config-based</b> (a route file not registered in the route table 404s, and agents miss this every time), and the <code>vi.mock</code> <b>getter</b> pattern (a plain object captures a stale, closed database, so later tests silently pass against old data). Two passes with <code>/writing-for-agents</code> took the file from about 2.4k tokens to 51 lines, then to an index: the testing and routing procedures moved into <code>testing-services</code> and <code>adding-a-route</code> skills.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Predictable triggers go behind pointers</b>You know when you're adding a route or writing a test, so those procedures become skills with clear descriptions. Error recovery has unpredictable triggers, so it stays inline as a small triage table that maps a symptom to a cause.</p></div></div>
+    <div class="figpair">
+      <figure><img src="assets/ste-08-01.png" alt="/context output with Memory files at 2.4k tokens"><figcaption><b>Fig 3.12</b>After the first manual pass, <code>AGENTS.md</code> costs 2.4k tokens.</figcaption></figure>
+      <figure><img src="assets/ste-08-02.png" alt="The final AGENTS.md: the request flow line and a 'When something breaks' symptom and cause table"><figcaption><b>Fig 3.13</b>The final file: one architecture line and a triage table.</figcaption></figure>
+    </div>
+    <p>The final file was 11 lines: the request flow (route → service → Drizzle, who owns what) and a three-row “when something breaks” table. A pointer to the migrations skill went too, because the skill is already listed; it would have been a third copy.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">The discipline</b>Writing guidance creates a maintenance burden: every line must stay current, and longer files rot faster. Keep asking: does the agent already know this? Is it documented elsewhere? Is it a real pitfall or a no-op? Will it still be true in a month?</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 9 -->
+  <div class="row"><div>
+    <h2 id="automatic-memory"><span class="sec">§ 9</span>Automatic memory</h2>
+    <p>There is one more source of steering: the one the agent writes for itself. Most harnesses ship a memory system. The agent notices a correction, a preference or a fact, saves it to a local file, and reads it back in later sessions, pushed like <code>AGENTS.md</code> or behind a pointer depending on the harness.</p>
+    <figure class="narrow"><img src="assets/ste-09-01.png" alt="The /memory menu with auto-memory on, and the auto-memory folder containing MEMORY.md"><figcaption><b>Fig 3.14</b>Auto-memory lives outside the repo, keyed by the working directory.</figcaption></figure>
+    <p>In Claude Code, <code>/memory</code> shows it. The files sit in a per-project state directory outside the repo, so they never appear in <code>git status</code> and are never code-reviewed. <code>MEMORY.md</code> is an index of pointers to memory files shaped exactly like skills, with a name, description and body. The agent is writing itself skills behind your back.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Auto-memory is auto-sediment</b>The agent writes entries and almost never removes them. A preference you once had becomes a wrong assumption it keeps trusting; a hint for one task becomes a rule for every task. And because you didn't write those lines, you're unlikely to prune them. The recommendation: turn auto-memory off, which also removes the memory tool from the context, and stay in control of what steers the agent.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="fundamentals.html"><small>← Previous</small>2 · Fundamentals</a>
+    <a href="domain-language.html" style="text-align:right"><small>Next →</small>4 · Domain Language</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

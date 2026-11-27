@@ -33,7 +33,7 @@
       <p><b>Mostly, yes, but it names a real shift.</b> The term is a bandwagon. It sounds grander than it is: a software factory isn't an app that does everything for you, it's a set of loops attached to the work you already do with agents.</p>
       <p>The shift is real, though. Earlier this year most teams used agents to work on the product. State-of-the-art teams have moved up a layer: they build the automations that help agents work on the product. That layer needs a word, and “software factory” is good enough.</p>
       <div class="callout def"><div class="ic">D</div><div><p><b class="t">Software factory</b>A system of work where agent sessions are started by triggers (an issue being created, a schedule, a CI failure, another session finishing) rather than by a human, so that more work runs AFK.</p></div></div>
-      <p>See also <a class="x" href="sf-factory-goal.html#software-factory">6.1 Our Factory's Goal</a>.</p>
+      <p>See also <a class="x" href="sf-factory-goal.html#software-factory">9.1 Our Factory's Goal</a>.</p>
     </div></details>
 
     <details class="qa" id="solo-dev"><summary>Is a software factory worth it for a solo dev starting new web apps?<span class="src">OH 1</span></summary><div class="ans">
@@ -93,7 +93,7 @@
     </div></details>
 
     <details class="qa" id="harness-agnostic"><summary>How harness-agnostic are the workflows? We may have to switch harnesses.<span class="src">OH 4</span></summary><div class="ans">
-      <p><b>Very.</b> Everything lives in skills or <code>AGENTS.md</code>. The course deliberately avoids harness-specific features such as hooks. Sandcastle lets you plug in different harnesses, and GitHub Actions was chosen because everyone already has access to it. See <a class="x" href="sf-coding-agent.html">6.4 Your Own Coding Agent</a>.</p>
+      <p><b>Very.</b> Everything lives in skills or <code>AGENTS.md</code>. The course deliberately avoids harness-specific features such as hooks. Sandcastle lets you plug in different harnesses, and GitHub Actions was chosen because everyone already has access to it. See <a class="x" href="sf-coding-agent.html">9.4 Your Own Coding Agent</a>.</p>
     </div></details>
 
     <details class="qa" id="multi-agent"><summary>Can agents on different models and harnesses work together in parallel?<span class="src">OH 6</span></summary><div class="ans">
@@ -101,11 +101,11 @@
     </div></details>
 
     <details class="qa" id="docker-sandcastle"><summary>Docker sandboxes or Sandcastle?<span class="src">OH 1</span></summary><div class="ans">
-      <p><b>No fair comparison right now.</b> Matt built Sandcastle because he was tired of Docker sandboxes, but those have changed a lot since, and Sandcastle will change for v1 too. His impression is that Docker sandboxes suit human-in-the-loop work, and Sandcastle suits AFK workflows. Docker sandboxes can also keep secrets outside the agent. See <a class="x" href="sf-sandboxing.html">6.2 Sandboxing the Factory</a>.</p>
+      <p><b>No fair comparison right now.</b> Matt built Sandcastle because he was tired of Docker sandboxes, but those have changed a lot since, and Sandcastle will change for v1 too. His impression is that Docker sandboxes suit human-in-the-loop work, and Sandcastle suits AFK workflows. Docker sandboxes can also keep secrets outside the agent. See <a class="x" href="sf-sandboxing.html">9.2 Sandboxing the Factory</a>.</p>
     </div></details>
 
     <details class="qa" id="secrets"><summary>How do I protect API keys from being leaked through prompt injection?<span class="src">OH 4</span></summary><div class="ans">
-      <p><b>Matt mostly doesn't: his keys don't guard sensitive data.</b> Many people are working on this problem. One tool people are happy with is <b>Varlock</b>. For the factory's own tokens, see <a class="x" href="sf-secrets.html">6.3 Secrets &amp; Permissions</a>.</p>
+      <p><b>Matt mostly doesn't: his keys don't guard sensitive data.</b> Many people are working on this problem. One tool people are happy with is <b>Varlock</b>. For the factory's own tokens, see <a class="x" href="sf-secrets.html">9.3 Secrets &amp; Permissions</a>.</p>
     </div></details>
 
     <details class="qa" id="autonomy"><summary>How much should an AFK agent act alone, and how much should it ask permission?<span class="src">OH 4</span></summary><div class="ans">
@@ -114,7 +114,7 @@
     </div></details>
 
     <details class="qa" id="self-hosted"><summary>How do I set up a self-hosted factory, with open models or a sovereign cloud?<span class="src">OH 4</span></summary><div class="ans">
-      <p><b>Not Matt's area, so put it into the grilling.</b> Give your constraints on data and hosting to the infrastructure grilling session (<a class="x" href="sf-choosing-infra.html">6.11 Choosing Your Infrastructure</a>). It will find options that fit and give you a spec at the end.</p>
+      <p><b>Not Matt's area, so put it into the grilling.</b> Give your constraints on data and hosting to the infrastructure grilling session (<a class="x" href="sf-choosing-infra.html">9.11 Choosing Your Infrastructure</a>). It will find options that fit and give you a spec at the end.</p>
     </div></details>
 
     <details class="qa" id="iac"><summary>Does the factory approach work for infrastructure as code?<span class="src">OH 3</span></summary><div class="ans">
@@ -156,14 +156,14 @@
       <p><b>Add it at both ends; the middle follows.</b></p>
       <ul>
         <li><b>At the start</b>, add a line to <code>AGENTS.md</code> such as: “When grilling, always consider security if we're grilling about a security-sensitive surface.” Matt has also considered a <code>grill.md</code> file to customise what grilling focuses on.</li>
-        <li><b>At the end</b>, code review checks two axes, spec and standards. Add a third, <b>security</b>, run by its own sub-agent (see <a class="x" href="sf-build-review.html">6.6 Splitting Build From Review</a>).</li>
+        <li><b>At the end</b>, code review checks two axes, spec and standards. Add a third, <b>security</b>, run by its own sub-agent (see <a class="x" href="sf-build-review.html">9.6 Splitting Build From Review</a>).</li>
       </ul>
       <p>Once security is in the grilling and the review, <code>/to-spec</code> and implementation pick it up.</p>
     </div></details>
 
     <details class="qa" id="ui-design"><summary>Where does UI/UX design enter the workflow?<span class="src">OH 1 · asked again OH 2</span></summary><div class="ans">
       <p><b>Mostly through prototyping.</b> Agents don't have eyes. They're excellent with text and weaker, but improving, with images, while UI design is about spacing, hierarchy and feel. Matt relies on his own front-end instincts and does many prototyping rounds, which <a class="x" href="wayfinder.html#ticket-types">Wayfinder</a> prompts for anyway.</p>
-      <p>Design skills such as <b>Impeccable</b> or <b>Emil Kowalski's</b> skills help, and prototyping with them gets you most of the way. See <a class="x" href="sf-prototyping.html">6.17 Prototyping</a>.</p>
+      <p>Design skills such as <b>Impeccable</b> or <b>Emil Kowalski's</b> skills help, and prototyping with them gets you most of the way. See <a class="x" href="sf-prototyping.html">9.17 Prototyping</a>.</p>
     </div></details>
 
     <details class="qa" id="design-in-grilling"><summary>Should I design the codebase (interfaces, file paths) while grilling?<span class="src">OH 6</span></summary><div class="ans">
@@ -262,7 +262,7 @@
     <h2 id="review"><span class="sec">§ 5</span>Review, testing and verification</h2>
 
     <details class="qa" id="quality-security"><summary>Without a human reviewing every line, how do we keep code quality and security under control?<span class="src">OH 1</span></summary><div class="ans">
-      <p><b>Review by door type.</b> The <a class="x" href="skills.html#pr"><code>/pr</code></a> skill writes a <i>Merge Danger</i> section that marks each PR as a one-way or a two-way door. A one-way door can't easily be walked back: a migration that deletes data, or a security hole that was open for a while. That time can't be given back. Those need close human review. See <a class="x" href="code-review.html#human-review">Code Review § 3</a>.</p>
+      <p><b>Review by door type.</b> The <a class="x" href="skills.html#pr"><code>/pr</code></a> skill writes a <i>Merge Danger</i> section that marks each PR as a one-way or a two-way door. A one-way door can't easily be walked back: a migration that deletes data, or a security hole that was open for a while. That time can't be given back. Those need close human review. See <a class="x" href="code-review.html#human-review">Code Review § 4</a>.</p>
     </div></details>
 
     <details class="qa" id="automated-qa"><summary>Once an agent has implemented a ticket, how do I automate QA?<span class="src">OH 1</span></summary><div class="ans">
@@ -407,7 +407,7 @@
     <h2 id="measuring"><span class="sec">§ 8</span>Measuring and tracking the factory</h2>
 
     <details class="qa" id="metrics"><summary>Which metrics and guardrails keep a codebase from degrading over time?<span class="src">OH 1</span></summary><div class="ans">
-      <p><b>There's no settled metric yet, and that's what the course is about.</b> Chapters 1–5 are all ways of protecting quality before you press the accelerator. Speeding up a factory is easy; slowing it down enough to keep quality is much harder.</p>
+      <p><b>There's no settled metric yet, and that's what the course is about.</b> Chapters 4–8 are all ways of protecting quality before you press the accelerator. Speeding up a factory is easy; slowing it down enough to keep quality is much harder.</p>
       <p>A metric to hill-climb against would be ideal, but nobody has one. Code coverage can be gamed. Module depth (lines of code against interface size) is tricky. And once a metric becomes a target, it distorts. People have been looking for 30 to 50 years. Matt expects good metrics to follow once the community agrees on what a good codebase for agents is. In OH 3 he showed a promising candidate, the <a class="x" href="#code-health">code health</a> metric.</p>
     </div></details>
 
@@ -419,7 +419,7 @@
     <details class="qa" id="keep-track"><summary>I'm losing track of what I've built. How do I keep track of the factory?<span class="src">OH 1</span></summary><div class="ans">
       <p><b>Split it into two questions.</b></p>
       <ul>
-        <li><b>What are my agents doing?</b> What are they spending, which tools do they use, are they efficient? That needs an observability tool: build your own or use one like Langfuse. See <a class="x" href="sf-infrastructure.html#observability">6.10 What Infrastructure?</a>.</li>
+        <li><b>What are my agents doing?</b> What are they spending, which tools do they use, are they efficient? That needs an observability tool: build your own or use one like Langfuse. See <a class="x" href="sf-infrastructure.html#observability">9.10 What Infrastructure?</a>.</li>
         <li><b>Where is my project going?</b> Losing track of that is <i>cognitive debt</i>: the agent gets so far ahead that you're confused by everything it says. You pay it off by planning and domain modelling. Shape the codebase's language together with the agent for every feature, and align through grilling before work starts.</li>
       </ul>
     </div></details>

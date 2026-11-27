@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part Two › 6.11</div>
-    <div class="chapter-tag">Chapter 6.11</div>
+    <div class="crumbs">Chapter 9 › Part Two › 9.11</div>
+    <div class="chapter-tag">Chapter 9.11</div>
     <h1>Choosing Your Infrastructure</h1>
     <p class="lede">Grill yourself on each empty slot, one decision at a time, until the whole factory is a spec.</p>
     <p>You probably already have a favourite ticket tracker and git host. You probably don't have a runner, an orchestrator or an observability platform, so that's where the real decisions are. Nothing gets provisioned here. The aim is to choose actual tools, with real attention to pricing and usage, so that the tasks you design next are built on infrastructure you'd really use.</p>
@@ -46,7 +46,7 @@
   <!-- 3 -->
   <div class="row"><div>
     <h2 id="orchestrator"><span class="sec">§ 3</span>Choosing the orchestrator</h2>
-    <figure><img src="assets/sf2-02s-04.png" alt="Agent question Q1, 'What fills the orchestrator slot?', with options A durable workflow product, B your own server plus a database, C one product in both the orchestrator and runner slots, and a recommendation of A"><figcaption><b>Fig 6.11.1</b>The agent's first real question, now in the skill's language.</figcaption></figure>
+    <figure><img src="assets/sf2-02s-04.png" alt="Agent question Q1, 'What fills the orchestrator slot?', with options A durable workflow product, B your own server plus a database, C one product in both the orchestrator and runner slots, and a recommendation of A"><figcaption><b>Fig 9.11.1</b>The agent's first real question, now in the skill's language.</figcaption></figure>
     <div class="tbl"><table>
       <tr><th>Option</th><th>What it is</th></tr>
       <tr><td><b>A</b></td><td>A durable workflow product</td></tr>
@@ -57,7 +57,7 @@
     <div class="prompt"><header>Prompt · ask for the trade-offs</header><pre>I need more information on the pros and cons here. I don't really know the trade-offs between A and B, although I'm most suspicious about C.</pre></div>
     <div class="callout def"><div class="ic">D</div><div><p><b class="t">Durable workflow product</b>A hosted service such as Inngest, Trigger.dev, Temporal or Restate. Its webhooks become triggers, it has a built-in clock, and it records run state itself, so runs that start further runs become plain code instead of label hand-offs.</p></div></div>
     <h3>What the orchestrator has to get right</h3>
-    <figure><img src="assets/sf2-02s-05.png" alt="Agent answer listing five things the orchestrator must get right: lost triggers, duplicate triggers, hung runs, concurrency and loop caps, seeing state"><figcaption><b>Fig 6.11.2</b>A few runs a day, not thousands: scale doesn't matter, but these five things do.</figcaption></figure>
+    <figure><img src="assets/sf2-02s-05.png" alt="Agent answer listing five things the orchestrator must get right: lost triggers, duplicate triggers, hung runs, concurrency and loop caps, seeing state"><figcaption><b>Fig 9.11.2</b>A few runs a day, not thousands: scale doesn't matter, but these five things do.</figcaption></figure>
     <ul>
       <li><b>Capture every trigger.</b> When Linear sends a webhook for a changed comment or issue, something has to run, even if the orchestrator was down.</li>
       <li><b>Deduplicate triggers.</b> Linear and GitHub both resend webhooks, so one ticket change can fire several. Without deduplication you get two runs and two PRs.</li>
@@ -81,7 +81,7 @@
     <p>Before committing, two things need checking: current pricing, and whether Inngest fills the whole orchestrator slot or needs something alongside it.</p>
     <div class="prompt"><header>Prompt · pricing and how to talk to it</header><pre>I agree that a durable workflow product is probably the way to go. Can you do some more pricing information for me so I understand up-to-date pricing? And I kind of need to understand whether this would fill the entire orchestrator slot or whether I need some extra bit along with it. In other words, how do I talk to Inngest, let's say? How do I communicate with it? How do I host the code that Inngest runs for me?</pre></div>
     <p>The pricing is fine: the free tier allows 50,000 executions a month. It keeps traces and logs for only 24 hours, which doesn't matter if a separate observability platform is plugged in. (The course picked Inngest partly out of existing trust in the company; it isn't sponsored.)</p>
-    <figure><img src="assets/sf2-02s-09.png" alt="Agent answer: four ways in and one way out for Inngest (webhooks, clocks, events from your own code, runs starting runs, calls to your code), then 'The extra piece: Inngest doesn't run your code', with serve() and connect() modes"><figcaption><b>Fig 6.11.3</b>Inngest is the orchestrator's brain and memory; the function code runs on something you host.</figcaption></figure>
+    <figure><img src="assets/sf2-02s-09.png" alt="Agent answer: four ways in and one way out for Inngest (webhooks, clocks, events from your own code, runs starting runs, calls to your code), then 'The extra piece: Inngest doesn't run your code', with serve() and connect() modes"><figcaption><b>Fig 9.11.3</b>Inngest is the orchestrator's brain and memory; the function code runs on something you host.</figcaption></figure>
     <div class="callout key"><div class="ic">!</div><div><p><b class="t">The orchestrator is Inngest plus a small function host</b>Inngest records state and decides when steps run, but it calls <i>your</i> functions to execute them. That host is small, and it is also where the tokens live: the GitHub token, the Linear API key and any webhook secrets.</p></div></div>
     <p>The host can talk to Inngest in two modes:</p>
     <div class="compare">
@@ -97,7 +97,7 @@
     <p>For runners the agent shortlists <b>Vercel Sandbox</b>, <b>Daytona</b> and <b>Fly Machines</b>. It also checks Sandcastle, whose current version already supports these providers, so runs could go to Daytona or Vercel without new plumbing.</p>
     <p>It points out that model tokens will cost far more than the machine. With a Claude subscription paying for the tokens, compute is only a few cents per run.</p>
     <h3>How does a run get onto a runner?</h3>
-    <figure><img src="assets/sf2-02s-13.png" alt="Agent question with three options: A Sandcastle on the worker with the agent inside a microVM, B the whole script on a throwaway runner that reports back with a finished event, C a bundled agent platform; each with pros and cons"><figcaption><b>Fig 6.11.4</b>Three ways to put a run on a runner.</figcaption></figure>
+    <figure><img src="assets/sf2-02s-13.png" alt="Agent question with three options: A Sandcastle on the worker with the agent inside a microVM, B the whole script on a throwaway runner that reports back with a finished event, C a bundled agent platform; each with pros and cons"><figcaption><b>Fig 9.11.4</b>Three ways to put a run on a runner.</figcaption></figure>
     <div class="tbl"><table>
       <tr><th>Option</th><th>Approach</th><th>Trade-off</th></tr>
       <tr><td><b>A</b></td><td>Run Sandcastle on the worker next to Inngest, driving the agent in a microVM</td><td>The Inngest step stays open for the whole run, up to an hour. Deploy the worker mid-run and the step dies; Inngest retries it from scratch.</td></tr>
@@ -128,7 +128,7 @@
   <div class="row"><div>
     <h2 id="observability"><span class="sec">§ 7</span>Choosing the observability platform</h2>
     <p>Before recommending anything, the agent lists what the other services already show:</p>
-    <figure><img src="assets/sf2-02s-18.png" alt="Table of what is already visible: the Linear agent session keeps a summary forever, the Inngest dashboard keeps run steps for 24 hours on the free tier, Daytona keeps sandbox logs for 3 days but deletes the agent transcript with the ephemeral sandbox"><figcaption><b>Fig 6.11.5</b>What you'd see without an observability platform, and the gap: the agent's own transcript.</figcaption></figure>
+    <figure><img src="assets/sf2-02s-18.png" alt="Table of what is already visible: the Linear agent session keeps a summary forever, the Inngest dashboard keeps run steps for 24 hours on the free tier, Daytona keeps sandbox logs for 3 days but deletes the agent transcript with the ephemeral sandbox"><figcaption><b>Fig 9.11.5</b>What you'd see without an observability platform, and the gap: the agent's own transcript.</figcaption></figure>
     <p>That transcript data is precious. You want to run a <a class="x" href="code-review.html#retro">retro</a> on agent sessions to improve the factory. But Daytona's sandboxes are ephemeral: every time a run finishes, the sandbox is deleted along with the agent's log. Without somewhere to keep transcripts, a retro would be close to useless.</p>
     <div class="tbl"><table>
       <tr><th>Option</th><th>Notes</th></tr>
@@ -148,7 +148,7 @@
     <p>One answer is worth calling out. The factory's code should live <b>outside the project repo</b>. Each company probably needs its own software factory, and it should be able to pull many repos into a single sandbox, so one agent can commit across several of them. Not everyone works in a single monorepo. The final round asks how to test the factory, and whether to cut over one task at a time.</p>
     <p>With every service decided, <code>/to-spec</code> turns the conversation into an issue:</p>
     <div class="prompt"><header>Prompt · write the spec</header><pre><span class="sk">/to-spec</span></pre></div>
-    <figure><img src="assets/sf2-02s-25.png" alt="GitHub issue titled 'Spec: Move the software factory off GitHub Actions onto Linear, Inngest, Daytona and Langfuse', with Problem Statement and Solution sections and a service-to-product table"><figcaption><b>Fig 6.11.6</b>The spec issue generated by <code>/to-spec</code>.</figcaption></figure>
+    <figure><img src="assets/sf2-02s-25.png" alt="GitHub issue titled 'Spec: Move the software factory off GitHub Actions onto Linear, Inngest, Daytona and Langfuse', with Problem Statement and Solution sections and a service-to-product table"><figcaption><b>Fig 9.11.6</b>The spec issue generated by <code>/to-spec</code>.</figcaption></figure>
     <p>The spec's problem statement names what's wrong with the all-GitHub setup: Actions can't take Linear changes as triggers, labels leave no record of a run inside the ticket, each workflow file has to be both orchestrator and runner, and the factory sits inside the one repo it works on. The solution is to rebuild the factory's services in a new private repo:</p>
     <div class="tbl"><table>
       <tr><th>Service</th><th>Product</th></tr>
@@ -158,14 +158,14 @@
       <tr><td><b>Runner</b></td><td>A fresh, ephemeral Daytona sandbox per run</td></tr>
       <tr><td><b>Observability platform</b></td><td>Langfuse Cloud</td></tr>
     </table></div>
-    <figure class="narrow"><img src="assets/sf2-02s-26.png" alt="The five-slot diagram filled in: Linear, GitHub, Daytona, Custom Server plus Inngest, Langfuse Cloud"><figcaption><b>Fig 6.11.7</b>The finished board.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-02s-26.png" alt="The five-slot diagram filled in: Linear, GitHub, Daytona, Custom Server plus Inngest, Langfuse Cloud"><figcaption><b>Fig 9.11.7</b>The finished board.</figcaption></figure>
     <p>The result is a detailed spec that can be broken into tickets to set everything up. The course's full spec is in <a class="x" href="https://gist.github.com/mattpocock/c7996d7d81541dde73f1ed8f60aee58e">this gist</a>. A <a class="x" href="wayfinder.html#ticket-types">/wizard</a> could walk you through provisioning it. Most of the hard work, figuring out how the services link together, is already done.</p>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · When is a design finished?</b>“A design is finished when every slot names a product (or, for the observability platform, a deliberate none) and every task and ticket source has an answer to every question.” This lesson finishes the first half, the services. The tasks come next.</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-infrastructure.html"><small>← Previous</small>6.10 · What Infrastructure Do I Need?</a>
-    <a href="sf-whiteboard.html" style="text-align:right"><small>Next →</small>6.12 · Whiteboard Your Own Tasks</a>
+    <a href="sf-infrastructure.html"><small>← Previous</small>9.10 · What Infrastructure Do I Need?</a>
+    <a href="sf-whiteboard.html" style="text-align:right"><small>Next →</small>9.12 · Whiteboard Your Own Tasks</a>
   </div>
 </main>
 </div>

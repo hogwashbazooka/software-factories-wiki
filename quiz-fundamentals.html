@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body data-page="quiz-fundamentals" data-quiz>
+<div class="layout">
+<nav class="side"></nav>
+<main>
+  <div class="quiz-page">
+    <div class="crumbs"><a href="self-test.html">Self-test</a></div>
+    <div class="chapter-tag"></div>
+    <h1></h1>
+    <p class="lede"></p>
+    <div id="score" class="score"></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button class="btn" id="submit">Submit answers</button>
+      <button class="btn ghost" id="missed" hidden>Show only missed</button>
+      <button class="btn ghost" id="retake" hidden>Retake</button>
+      <span class="hint" id="hint"></span>
+    </div>
+  </div>
+</main>
+</div>
+<script>
+window.QUIZ = {
+  id: "fundamentals",
+  label: "Chapter 2",
+  title: "Fundamentals",
+  wiki: "fundamentals.html",
+  lede: "32 questions on your starting context, killing bloat, exploration and subagents, /teach, the baseline build, plan mode and the asset rush, the grill-execute-clear loop, compaction, /handoff, phase boundaries and auto-compaction. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "Why does the chapter want you to trim your starting context before doing any work?",
+      a: "To leave more room in the smart zone, which raises the quality of the work",
+      w: [
+        "To cut the bill, since every token in the system prompt is billed twice",
+        "To stop the harness from compacting the session before the first turn",
+        "To make room for an AGENTS.md file, which needs a fixed token budget"
+      ],
+      why: "“We are not doing this to min-max token spend. We are maximizing quality.” Every unneeded token is smart zone you can't use. Saving money is a side effect, and nothing is billed twice.",
+      ref: "starting-context"
+    },
+    {
+      q: "In the course, a default Claude Code setup started at about 23k tokens and a cleaned-up one at 6.6k. Where did much of the default bloat come from?",
+      a: "MCP tools loaded from claude.ai connectors such as Gmail and Figma",
+      w: [
+        "Conversation history left over from the previous session",
+        "A large AGENTS.md generated automatically by the harness",
+        "Reasoning tokens produced while the session was starting"
+      ],
+      why: "The /context breakdown showed a ton of MCP tools from claude.ai connectors (Figma, Gmail, Google Calendar, Drive, Slack, Todoist, Zapier). A fresh session has no history, and the course had no generated AGENTS.md at that point.",
+      ref: "starting-context"
+    },
+    {
+      q: "`/context` already shows your token usage by category. Why does the chapter send you to the request logger to kill bloat?",
+      a: "/context lumps all tools together, so you can't see which one costs the most",
+      w: [
+        "/context only counts the tokens that were read from the prefix cache",
+        "/context leaves out the system prompt, which is the biggest category",
+        "/context is only available once the agent has made a tool call"
+      ],
+      why: "The problem is visibility: one number for all tools. The log shows the actual payload, with every tool definition, MCP tool and skill, so you can cut precisely.",
+      ref: "killing-bloat"
+    },
+    {
+      q: "You add `NotebookEdit` to `permissions.deny`. What does the chapter point out about the effect?",
+      a: "Its definition leaves the system prompt, saving tokens on every request",
+      w: [
+        "It's blocked at runtime, but the definition still ships with each request",
+        "It's hidden from the /context view but still counted in your bill",
+        "It's removed only for subagents; the main session keeps the tool"
+      ],
+      why: "The key principle of the lesson: deny isn't just a runtime block. The tool's definition is removed from the system prompt entirely, a context saving on every single request.",
+      ref: "killing-bloat"
+    },
+    {
+      q: "Which statement best captures the attitude the chapter wants you to take from killing bloat?",
+      a: "Notice what shouldn't be in your system prompt, even if you never read all of it",
+      w: [
+        "Read every line of your system prompt before you start each new project",
+        "Disable every bundled feature, since none of them are useful for coding",
+        "Leave the defaults alone, since harness vendors tune them for quality"
+      ],
+      why: "“You don't need to read every single one, but you need to notice if something's there that shouldn't be.” Everything removed in the course was unused anyway, yet it was influencing behaviour and eating tokens. The setting names are agent-specific; the attitude isn't.",
+      ref: "killing-bloat"
+    },
+    {
+      q: "Why does the chapter want your context usage in the status line?",
+      a: "So you can see it at a glance and make decisions about the session",
+      w: [
+        "So the harness can compact automatically at a fixed percentage",
+        "So the model can read its own usage and manage its context",
+        "So your usage limits refresh faster during long sessions"
+      ],
+      why: "Having the number visible gives you the feedback to make good decisions about the session, such as when to clear, hand off or compact. The status line is for you; it doesn't change what the harness or model does.",
+      ref: "status-line"
+    },
+    {
+      q: "At the start of a fresh session, what does the agent automatically know about your project?",
+      a: "Environment details such as the working directory and recent commits, but no file tree",
+      w: [
+        "A full file tree of the repo, but nothing about git or the platform",
+        "Everything it explored in the previous session in this directory",
+        "Nothing at all until it runs its first shell command in the repo"
+      ],
+      why: "It gets platform, working directory, git status and recent commits, shell, and its knowledge cutoff. It gets no file system information: no ls, no tree. That's why exploration quality matters so much.",
+      ref: "exploration"
+    },
+    {
+      q: "In the course, adding “Use subagents.” to a deep-exploration prompt changed what?",
+      a: "Four subagents spent 200k+ tokens, while the parent's context stayed around 65k",
+      w: [
+        "The agent read the same files, but compressed them into its own context",
+        "The exploration got cheaper overall, because subagents share one cache",
+        "The parent stopped exploring, and the subagents edited files directly"
+      ],
+      why: "The agent divided the repo into four areas and dispatched a subagent per area; together they spent over 200k tokens (one used 159k alone), while the orchestrator received dense summaries and stayed at about 65k. It's not cheaper overall; it's cheaper for the main session.",
+      ref: "exploration"
+    },
+    {
+      q: "What made the subagents' exploration reports especially useful to the parent agent?",
+      a: "Dense summaries that included key file paths to read later",
+      w: [
+        "The raw contents of every file each subagent had read",
+        "A complete list of every tool call each subagent made",
+        "A copy of each subagent's full context window, compacted"
+      ],
+      why: "The report is a well-crafted summary, dense in token quality, with patterns, route maps and, crucially, key file paths, so the parent can read exact files if it needs to. Raw files would defeat the purpose.",
+      ref: "exploration"
+    },
+    {
+      q: "Why does a small starting context make subagent exploration more economical?",
+      a: "Every subagent pays your starting context again",
+      w: [
+        "Subagents inherit the parent's full conversation history",
+        "A small context makes the provider's cache last longer",
+        "Subagents can only start once the parent is below 20k"
+      ],
+      why: "Each subagent starts its own context with the harness's baseline, so a bloated start is paid once per subagent. They don't inherit the conversation, and cache lifetime isn't tied to size.",
+      ref: "exploration"
+    },
+    {
+      q: "Which features let `/teach` survive clearing the context mid-learning?",
+      a: [
+        "MISSION.md grounds the agent in your learning goal",
+        "Learning records track where you are in the journey"
+      ],
+      w: [
+        "The skill keeps the whole session in the harness's memory",
+        "Every lesson is pushed into AGENTS.md as it's written",
+        "The agent re-reads the previous session's transcript"
+      ],
+      why: "/teach is stateful in the environment: MISSION.md plus learning-records/ mean you can almost clear at any time and pick up where you left off. Nothing lives in the harness or AGENTS.md.",
+      ref: "teach"
+    },
+    {
+      q: "In the baseline star-ratings build, what caused the critical bug?",
+      a: "A client component imported a constant from a service that imported the database",
+      w: [
+        "The agent forgot to write a migration for the new ratings table",
+        "The rating average was computed in the browser instead of SQL",
+        "The seed script inserted ratings for courses that didn't exist"
+      ],
+      why: "star-rating.tsx imported MAX_RATING from the rating service, which imported the database module and dragged better-sqlite3 into the browser bundle (“promisify is not a function”). The fix moved the constants to a module with no server dependencies.",
+      ref: "baseline"
+    },
+    {
+      q: "Beyond the bug, what troubled the course most about the baseline build?",
+      a: "It went straight from exploring to building without checking it was building the right thing",
+      w: [
+        "It used no tests, so nothing showed whether the code actually worked",
+        "It ran out of smart zone before the feature could be finished",
+        "It explored with subagents, so the main session missed key context"
+      ],
+      why: "The agent did test, typecheck and smoke-test, all in about 75k tokens. What was missing was alignment: no verification that it was building the right thing. That rush is the problem the next sections tackle.",
+      ref: "baseline"
+    },
+    {
+      q: "Why does the chapter say plan mode doesn't solve the problem it's meant to?",
+      a: "The agent just rushes to a different asset: a plan that reads like the implementation",
+      w: [
+        "Plan mode skips exploration, so the plan rests on bad information",
+        "Plan mode can't write files, so the plan is lost once you exit",
+        "Plan mode uses a weaker model, so its plans are less detailed"
+      ],
+      why: "The plan named tables, services, components, routes and tests. Exploration did happen; the issue is the sycophantic rush to produce an asset, now a plan, without a moment of alignment.",
+      ref: "plan-mode"
+    },
+    {
+      q: "What is Brooks's “design concept”, as the chapter uses it?",
+      a: "The shared idea collaborators sharpen through conversation, not an asset",
+      w: [
+        "The written design document a team signs off before building",
+        "The first prototype, used to test the idea with real users",
+        "The architecture diagram that the implementation must follow"
+      ],
+      why: "A design concept is the concept floating in the room while people design something. Everyone holds a slightly different version until conversation sharpens it. It is explicitly not an asset, which is why a plan document doesn't create it.",
+      ref: "plan-mode"
+    },
+    {
+      q: "In the grilling skill, what is the “frontier”?",
+      a: "Every decision whose prerequisites are already settled",
+      w: [
+        "Every decision the agent has flagged as risky or uncertain",
+        "The single most important decision still left to make",
+        "The decisions left once the agent's exploration finishes"
+      ],
+      why: "The skill builds a design tree and asks the whole frontier at once, the decisions whose prerequisites are settled. Answers unlock new decisions. The session ends when the frontier is empty.",
+      ref: "grill-execute-clear"
+    },
+    {
+      q: "In the lesson-comments grill, you chose a flat list, no resolution state, and a queue of unanswered questions. What did the agent do?",
+      a: "Flagged the contradiction and forced a choice between three options",
+      w: [
+        "Picked the simplest of the three and carried on asking questions",
+        "Recorded all three answers and deferred the conflict to the spec",
+        "Dropped the queue, since a flat list was decided in an earlier round"
+      ],
+      why: "With a flat list nothing points at anything, so how do you mark a question answered? The agent pushed back and offered three options; one-level replies won. Grilling uses pressure (contradictions, edge cases, security issues) to force understanding.",
+      ref: "grill-execute-clear"
+    },
+    {
+      q: "During the comments grill, background exploration found something that went straight into the spec. What?",
+      a: "Markdown rendering had no sanitisation, so a student comment could carry a script",
+      w: [
+        "The database had no comments table, so a new migration was needed",
+        "The instructor dashboard already had an unfinished comments queue",
+        "The seed script was coupled to the tests and needed to be split"
+      ],
+      why: "renderMarkdown let raw HTML through, a stored XSS against every reader. The recommendation, a separate restricted renderComment() for student comments, became part of the spec. The seed-coupling check happened in a different grill, for the analytics dashboard.",
+      ref: "grill-execute-clear"
+    },
+    {
+      q: "The grilling ended at about 30k tokens. What happened next in the course, and why?",
+      a: "It continued straight into implementation, keeping the grill as a primary source",
+      w: [
+        "It cleared the context, because the spec had captured every decision",
+        "It compacted first, so implementation started with a clean summary",
+        "It handed off to a fresh agent, so the builder had no bias from the grill"
+      ],
+      why: "At 30k there was plenty of smart zone, and implementation benefits from the full primary source of the grilling, with no secondary-source loss. The loop is grill, execute, then clear once the feature is done and committed.",
+      ref: "grill-execute-clear"
+    },
+    {
+      q: "A grilling question uses jargon you don't follow. What does the chapter suggest?",
+      a: "Ask the agent to “zoom out” and restate it more simply",
+      w: [
+        "Skip the question and let the agent use its recommendation",
+        "End the grill and research the terms in a separate session",
+        "Answer with your best guess and correct it in the spec later"
+      ],
+      why: "“Zoom out” is a leading phrase: the agent restates the question with more context and in plainer terms. The course used it on “duration-weighted progress” and “monotonic funnel”, and the restated questions were easy to answer.",
+      ref: "grill-execute-clear"
+    },
+    {
+      q: "Why does `/compact` take an instruction such as “we're going to do some QA in this area”?",
+      a: "The summariser is a model, so it needs to know what matters for the next phase",
+      w: [
+        "The instruction becomes the system prompt of the new session",
+        "Without it, compaction keeps only your messages and drops the rest",
+        "It tells the harness which files to keep verbatim in the summary"
+      ],
+      why: "The thing doing the summarisation is a language model, so it needs context to highlight what's relevant. One sentence is often enough. It doesn't replace the system prompt.",
+      ref: "compaction"
+    },
+    {
+      q: "Which statements about compaction match the chapter?",
+      a: [
+        "The summary is a secondary source, so some information is lost",
+        "You can queue a message that runs once compaction finishes",
+        "It shines when the next phase validates finished work, such as QA"
+      ],
+      w: [
+        "It can seed a session in another directory or with another agent",
+        "It costs nothing, because the summary is built from the cache"
+      ],
+      why: "Compaction trades nuance for room: a lossy secondary source. Queuing a message saves waiting. Crossing directories or agents is exactly what /handoff is for, and producing a summary costs output tokens (Chapter 5 notes this when comparing it with clearing).",
+      ref: "compaction"
+    },
+    {
+      q: "You implemented a feature with Claude and want Codex to review it. Why can't you use compaction?",
+      a: "Compaction only works within the same agent and directory",
+      w: [
+        "Compaction drops the file references a reviewer would need",
+        "Compaction only works once the session passes 150k tokens",
+        "Compaction can't summarise sessions that contain tool calls"
+      ],
+      why: "That constraint is exactly why /handoff exists: it writes the summary to a portable markdown file you can feed into another agent, another repo or a colleague.",
+      ref: "handoff"
+    },
+    {
+      q: "Why does `/handoff` save its document to the OS temp directory rather than the project?",
+      a: "Handoffs are meant to be ephemeral: never committed, never stored in memory",
+      w: [
+        "The agent lacks permission to write files inside the project",
+        "The temp directory is shared automatically with other agents",
+        "Files in the project would be pushed into AGENTS.md by the harness"
+      ],
+      why: "The temp directory makes handoff documents disposable: not saved in the project, not stored in any memory, cleared when the OS decides. You seed the next session by @-mentioning the file.",
+      ref: "handoff"
+    },
+    {
+      q: "Mid-feature you notice an unrelated bug you want fixed later in a separate session. Which option fits best?",
+      a: "/handoff, to fork off a side task without derailing the session",
+      w: [
+        "Compact, then fix the bug in the same session afterwards",
+        "Clear, then describe the bug from memory in a new session",
+        "Spawn a subagent and let it fix the bug in the background"
+      ],
+      why: "Forking off a side task you discovered mid-phase is one of the chapter's examples for /handoff. The handoff carries the context to a later session; compacting or clearing derails the current work, and the fix isn't yet a well-scoped AFK task.",
+      ref: "handoff"
+    },
+    {
+      q: "At a phase boundary you work down the decision tree. In what order do the questions come?",
+      a: "Continue? → context irrelevant (clear)? → hand off? → AFK (subagent)? → otherwise compact",
+      w: [
+        "Context irrelevant (clear)? → continue? → AFK (subagent)? → hand off? → otherwise compact",
+        "Continue? → hand off? → context irrelevant (clear)? → compact? → otherwise subagent",
+        "AFK (subagent)? → continue? → context irrelevant (clear)? → compact? → otherwise hand off"
+      ],
+      why: "Start with whether you can just continue. If not, ask if the context is disposable (clear), whether you must hand off, whether the task can run AFK in a subagent. Compact is the default at the bottom. The first yes wins.",
+      ref: "phase-boundaries"
+    },
+    {
+      q: "Implementation is done at 150k tokens and you want an automated review before human review. What does the chapter suggest?",
+      a: "Run the review in a subagent, since it needs no human and leaves the main session alone",
+      w: [
+        "Compact, then run the review in the main session with a clean summary",
+        "Clear, since the review only needs the diff and not the conversation",
+        "Hand off to a colleague, since automated review needs a second person"
+      ],
+      why: "Automated review is the chapter's example of an AFK task: well-scoped, no intervention needed. Running it in a subagent gives it its own context window and doesn't affect the main session. Compacting would also work but isn't necessary.",
+      ref: "phase-boundaries"
+    },
+    {
+      q: "When is clearing the right answer at a phase boundary?",
+      a: "When everything in the session is irrelevant to what comes next",
+      w: [
+        "Whenever the session has gone past roughly 80k tokens",
+        "Whenever the next phase will be done by a different agent",
+        "Whenever compaction would take longer than a minute"
+      ],
+      why: "Clearing is the most efficient option, taking zero time and giving the most smart zone, but only if the context is disposable. Clearing relevant context loses the reasoning behind decisions; passing work to another agent is /handoff.",
+      ref: "phase-boundaries"
+    },
+    {
+      q: "Why does the chapter say auto-compaction is so hard to get right?",
+      a: [
+        "It can fire in the middle of a phase, where the agent loses its way",
+        "It gives you no chance to say what to keep or what comes next"
+      ],
+      w: [
+        "It costs more than manual compaction for the same session",
+        "It only ever fires once the request has already failed",
+        "It discards every file reference from the summary it writes"
+      ],
+      why: "Mid-phase compaction makes the agent forget what you just discussed, switch coding style halfway, and drop features. And there's no hook for the summarisation instruction that /compact and /handoff take. Cost and file references aren't the issue.",
+      ref: "auto-compaction"
+    },
+    {
+      q: "If you would have to put a compaction somewhere in a grill-then-implement session, where is the safest place?",
+      a: "At the phase boundary between grilling and implementation",
+      w: [
+        "Halfway through grilling, once the main questions are answered",
+        "Halfway through implementation, once the schema has landed",
+        "At the very start, before any grilling has taken place"
+      ],
+      why: "Compacting mid-phase is where things go wrong: mid-grill the agent forgets the recent discussion; mid-implementation it changes style and forgets features. The boundary is the natural seam.",
+      ref: "auto-compaction"
+    },
+    {
+      q: "What does the chapter conclude if you keep hitting the auto-compact buffer?",
+      a: "Something is probably going wrong; you should be making the decision",
+      w: [
+        "Your auto-compact window is set too low and should be raised",
+        "Your harness is working as designed and no action is needed",
+        "You should switch to a model with a larger context window"
+      ],
+      why: "The attitude is to raise the skill of the human, not the demands on the harness. You decide at each boundary: continue, clear, hand off, delegate or compact. Moving the threshold doesn't fix that.",
+      ref: "auto-compaction"
+    },
+    {
+      q: "Which of these does a compaction summary keep, according to the chapter?",
+      a: [
+        "The primary request and the agreed spec",
+        "File references, with some files kept verbatim",
+        "Every message you sent, and the pending tasks"
+      ],
+      w: [
+        "The full raw output of every tool call in the session",
+        "The original system prompt of the compacted session"
+      ],
+      why: "The summary lists the primary request, the agreed spec, key concepts, file references (some verbatim), errors and fixes, problem solving, all user messages and pending tasks. Raw tool output is exactly the noise it removes; the new session gets its own system prompt.",
+      ref: "compaction"
+    }
+  ]
+};
+</script>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+<script src="quiz.js"></script>
+</body>
+</html>

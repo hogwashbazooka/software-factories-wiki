@@ -12,12 +12,12 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Part 1 › Chapter 3</div>
-    <div class="chapter-tag">Chapter 3</div>
+    <div class="crumbs">Part 2 › Chapter 6</div>
+    <div class="chapter-tag">Chapter 6</div>
     <h1>Code Review</h1>
     <p class="lede">Don't waste human effort reviewing bad code.</p>
-    <p>Work passes through three quality gates: automated checks, automated review and human review. This chapter covers the last two. It explains how a fresh review agent polishes the implementer's draft, how to make human review fast and well prioritised, and how every review comment can feed back into the system.</p>
-    <div class="meta"><a class="chip skill" href="skills.html#code-review">code-review</a><a class="chip skill" href="skills.html#pr">pr</a><a class="chip skill" href="skills.html#retro">retro</a></div>
+    <p>Work passes through three quality gates: automated checks, automated review and human review. This chapter covers the last two, after a look at how <code>/implement</code> and <code>/tdd</code> produce the draft. It explains how a fresh review agent polishes the implementer's draft, how to make human review fast and well prioritised, and how every review comment can feed back into the system.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#implement">implement</a><a class="chip skill" href="skills.html#tdd">tdd</a><a class="chip skill" href="skills.html#code-review">code-review</a><a class="chip skill" href="skills.html#pr">pr</a><a class="chip skill" href="skills.html#retro">retro</a></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 1 -->
@@ -30,14 +30,31 @@
 
   <!-- 2 -->
   <div class="row"><div>
-    <h2 id="automated-review"><span class="sec">§ 2</span>Automated review</h2>
+    <h2 id="implement"><span class="sec">§ 2</span>Implement makes it work</h2>
+    <p>Review needs something to review. <code>/implement</code> is the orchestrator for one piece of work, a ticket or a small spec, and it is deliberately short:</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · /implement</b>Implement the work described in the spec or tickets. Use <code>/tdd</code> where possible, at pre-agreed seams. Run typechecking regularly, single test files regularly, and the full suite once at the end. Once done, use <code>/code-review</code> to review the work. Commit to the current branch.</p></div></div>
+    <p>The quality comes from the two skills it delegates to. <code>/tdd</code> exists because agents do their best work with the most feedback, and a test written first gives immediate feedback on whether the implementation is right.</p>
+    <ul>
+      <li><b>Good tests</b> verify behaviour through public interfaces, not implementation details.</li>
+      <li><b>Seams first.</b> A seam is the public boundary you test at. Before any test, write down the seams under test and confirm them with the user; no test is written at an unconfirmed seam. That keeps effort on the critical paths, not every edge case.</li>
+      <li><b>Rules of the loop:</b> red before green, one slice at a time, and refactoring belongs in review.</li>
+      <li><b>Bad tests:</b> implementation-coupled, horizontally sliced (every test first, then all the code), or <b>tautological</b>.</li>
+    </ul>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Tautological test</b>A test whose assertion recomputes the expected value the way the code does, such as <code>expect(add(a, b)).toBe(a + b)</code>. It passes by construction and can never disagree with the code. Expected values must come from an independent source of truth: a known-good literal, a worked example, the spec.</p></div></div>
+    <figure class="narrow"><img src="assets/ship-05-01.png" alt="A test asserting that the constant PLATFORM_FEE_RATE equals 0.2"><figcaption><b>Fig 6.1</b>Caught in review: a test that only restates configuration.</figcaption></figure>
+    <p>In the course, the TDD loop ran in under a second per test file. The agent named its seams up front (“no tests against route or component internals”), wrote minimal failing tests, then made them pass. The reviewer later deleted a test that just asserted <code>PLATFORM_FEE_RATE</code> was <code>0.2</code>, because the review checks the tests as well as the code.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="automated-review"><span class="sec">§ 3</span>Automated review</h2>
     <h3>Why not get it right first time?</h3>
     <p>Why bother with automated review at all? Because implementation and review are different shapes of job. The agent running <code>/implement</code> has a lot to do:</p>
     <ul><li>explore the codebase</li><li>implement</li><li>debug</li></ul>
     <p>A review agent with a cleared context, looking at the diff that was produced:</p>
     <ul><li>doesn't need to find the diff</li><li>doesn't need to explore, because it's already in the right part of the codebase</li><li>has no files it really needs to change</li></ul>
     <p>So you can load the review agent with lots of instructions: <i>tweak this, do this, find these patterns and remove them or report on them.</i></p>
-    <figure><img src="assets/rv-context.png" alt="Context window bars for /implement and /code-review; the review run has far more free space"><figcaption><b>Fig 3.1</b>Context window usage. The review agent starts with far more free context than the implementer.</figcaption></figure>
+    <figure><img src="assets/rv-context.png" alt="Context window bars for /implement and /code-review; the review run has far more free space"><figcaption><b>Fig 6.2</b>Context window usage. The review agent starts with far more free context than the implementer.</figcaption></figure>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Context pressure</b>The implementer has the most <b>context pressure</b>, because it explores, writes code and debugs. The reviewer has the least: it receives a diff and often needs neither to write code nor to debug. So coding standards should be enforced by the reviewer, not the implementer.</p></div></div>
 
     <h3>Review runs in a sub-agent</h3>
@@ -54,14 +71,16 @@
       <tr><td><code>/implement</code></td><td>Make it work</td></tr>
       <tr><td><code>/code-review</code></td><td>Make it good</td></tr>
     </table></div>
+    <p>Because only the reviewer loads <code>CODING_STANDARDS.md</code>, its size matters far less than an always-on steering file's, so it can grow quite large. A new one can be a single line. Every later line arrives the same way: you noticed the agent doing something you don't like (no leading icon on a context-menu item, a test file inside <code>app/routes</code>) and wrote it down. You can still split it behind <a class="x" href="steering.html#doc-plus-pointer">pointers</a>, such as front-end rules only for front-end work.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Don't shout at the agent</b>When an implementation does something you dislike, don't correct it in the chat. Write it into <code>CODING_STANDARDS.md</code>, and the reviewer catches it every time after that.</p></div></div>
     <div class="callout key"><div class="ic">!</div><div><p><b class="t">Let the reviewer fix things</b>The review agent should fix the issues it finds, not just report them. <code>/code-review</code> only reports by default, so you have to tell it explicitly to fix the issues as well.</p></div></div>
   </div><aside class="refs">
     <div class="lit"><span class="n">1</span><span class="who">Martin Fowler</span><span class="what">Refactoring</span><span class="why">Chapter 3, “Bad Smells in Code”, is the smell baseline used by <code>/code-review</code>.</span></div>
   </aside></div>
 
-  <!-- 3 -->
+  <!-- 4 -->
   <div class="row"><div>
-    <h2 id="human-review"><span class="sec">§ 3</span>Human review with <code>/pr</code></h2>
+    <h2 id="human-review"><span class="sec">§ 4</span>Human review with <code>/pr</code></h2>
     <p>Human review should get better in two ways:</p>
     <div class="compare">
       <div><h4>Speed</h4><p>Whoever reviews a PR should understand it as fast as possible.</p></div>
@@ -118,9 +137,9 @@
     <div class="lit"><span class="n">2</span><span class="who">Jeff Bezos</span><span class="what">2015 Letter to Amazon Shareholders</span><span class="why">“Type 1” (one-way door) and “Type 2” (two-way door) decisions.</span></div>
   </aside></div>
 
-  <!-- 4 -->
+  <!-- 5 -->
   <div class="row"><div>
-    <h2 id="retro"><span class="sec">§ 4</span>Improving the system with <code>/retro</code></h2>
+    <h2 id="retro"><span class="sec">§ 5</span>Improving the system with <code>/retro</code></h2>
     <p>So far, human review has been about speed and priority. But while reviewing, you're not only checking the code does what you want. You should also be improving the <b>system that produced the code</b>.</p>
 
     <h3>Reviewing the process, not just the diff</h3>
@@ -154,8 +173,8 @@
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="wayfinder.html"><small>← Previous</small>2 · Wayfinder</a>
-    <a href="codebase-design.html" style="text-align:right"><small>Next →</small>4 · Code Base Design</a>
+    <a href="wayfinder.html"><small>← Previous</small>5 · Wayfinder</a>
+    <a href="codebase-design.html" style="text-align:right"><small>Next →</small>7 · Code Base Design</a>
   </div>
 </main>
 </div>

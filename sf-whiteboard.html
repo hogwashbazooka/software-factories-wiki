@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part Two › 6.12</div>
-    <div class="chapter-tag">Chapter 6.12</div>
+    <div class="crumbs">Chapter 9 › Part Two › 9.12</div>
+    <div class="chapter-tag">Chapter 9.12</div>
     <h1>Whiteboard Your Own Tasks</h1>
     <p class="lede">Design what the factory does on a whiteboard: every step, tagged with the place it runs.</p>
     <p>The infrastructure is chosen, but nothing yet says what the factory will actually do. That's the job of <b>tasks</b>. Before brainstorming them, this lesson firms up the language and introduces a whiteboard template for sketching tasks as diagrams. The exercises that follow are practice in system design, not implementation.</p>
@@ -36,7 +36,7 @@
   <div class="row"><div>
     <h2 id="template"><span class="sec">§ 2</span>The whiteboard template</h2>
     <p>For this part you leave the agent behind and go back to one of the best thinking tools there is: the whiteboard. The course provides a <a class="x" href="https://www.tldraw.com/p/f55y1hDczxC96pSFHiGTF">TLDraw template</a> for mocking up what the factory will do. It's read-only, so copy it into your own files before you start. Excalidraw or any other drawing app works too. If you've never used a diagramming tool to design software, it's essential, even in the age of AI.</p>
-    <figure><img src="assets/sf2-03-03.png" alt="TLDraw template: on the left a palette of step components tagged Human, Ticket Tracker, Runner, Git Host and Orchestrator plus a curved ellipsis arrow; on the right the start of the Explore Tickets diagram"><figcaption><b>Fig 6.12.1</b>The template: a palette of components on the left, an example diagram on the right.</figcaption></figure>
+    <figure><img src="assets/sf2-03-03.png" alt="TLDraw template: on the left a palette of step components tagged Human, Ticket Tracker, Runner, Git Host and Orchestrator plus a curved ellipsis arrow; on the right the start of the Explore Tickets diagram"><figcaption><b>Fig 9.12.1</b>The template: a palette of components on the left, an example diagram on the right.</figcaption></figure>
     <p>The palette on the left holds the building blocks. Each is a short description with a coloured tag naming where the step happens:</p>
     <div class="terms">
       <div class="term"><b>Human</b><span>A person acts</span></div>
@@ -53,7 +53,7 @@
   <div class="row"><div>
     <h2 id="reading"><span class="sec">§ 3</span>Reading a diagram</h2>
     <p>Each step in a diagram records two things: what happens, and <b>where</b> it happens. The tag is the service the step belongs to. The example is the <a class="x" href="sf-explore.html">explore task</a> from Part One:</p>
-    <figure><img src="assets/sf2-03-01.png" alt="Explore Tickets diagram: Ticket Tracker, user labels multiple tickets agent:explore; Orchestrator, schedules a runner; Runner, groups tickets; Runner, for each group dispatches a subagent; Runner, delivers a verdict; which branches to Ticket Tracker, writes back a comment to the ticket, and to Orchestrator, if it's an easy call, implement it"><figcaption><b>Fig 6.12.2</b>The explore task, diagrammed step by step.</figcaption></figure>
+    <figure><img src="assets/sf2-03-01.png" alt="Explore Tickets diagram: Ticket Tracker, user labels multiple tickets agent:explore; Orchestrator, schedules a runner; Runner, groups tickets; Runner, for each group dispatches a subagent; Runner, delivers a verdict; which branches to Ticket Tracker, writes back a comment to the ticket, and to Orchestrator, if it's an easy call, implement it"><figcaption><b>Fig 9.12.2</b>The explore task, diagrammed step by step.</figcaption></figure>
     <ol class="steps">
       <li><b>Ticket tracker.</b> A user labels one or more tickets <code>agent:explore</code>. This is the trigger for everything that follows.</li>
       <li><b>Orchestrator.</b> It schedules a runner.</li>
@@ -85,8 +85,8 @@
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-choosing-infra.html"><small>← Previous</small>6.11 · Choosing Your Infrastructure</a>
-    <a href="sf-improve-architecture.html" style="text-align:right"><small>Next →</small>6.13 · Improve Codebase Architecture</a>
+    <a href="sf-choosing-infra.html"><small>← Previous</small>9.11 · Choosing Your Infrastructure</a>
+    <a href="sf-improve-architecture.html" style="text-align:right"><small>Next →</small>9.13 · Improve Codebase Architecture</a>
   </div>
 </main>
 </div>

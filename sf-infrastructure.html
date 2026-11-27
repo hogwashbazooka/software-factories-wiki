@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part Two › 6.10</div>
-    <div class="chapter-tag">Chapter 6.10</div>
+    <div class="crumbs">Chapter 9 › Part Two › 9.10</div>
+    <div class="chapter-tag">Chapter 9.10</div>
     <h1>What Infrastructure Do I Need?</h1>
     <p class="lede">Five slots make a software factory. GitHub filled all of them; your own factory can fill each one separately.</p>
     <p>Part One ended with a working <b>software factory</b> whose every moving part you could see. It wasn't yet <i>your</i> factory, though. Part Two takes the concepts into your own setup, your own workplace and your own infrastructure. The first step is to pull apart everything GitHub was quietly doing for us, so each piece can be replaced on its own.</p>
@@ -29,7 +29,7 @@
   <!-- 2 -->
   <div class="row"><div>
     <h2 id="five-pieces"><span class="sec">§ 2</span>The five pieces</h2>
-    <figure><img src="assets/sf2-01-01.png" alt="Five labelled rows: Ticket Tracker, Git Host, Runner, Orchestrator and Observability Platform, each with a one-line description"><figcaption><b>Fig 6.10.1</b>The five parts of software factory infrastructure.</figcaption></figure>
+    <figure><img src="assets/sf2-01-01.png" alt="Five labelled rows: Ticket Tracker, Git Host, Runner, Orchestrator and Observability Platform, each with a one-line description"><figcaption><b>Fig 9.10.1</b>The five parts of software factory infrastructure.</figcaption></figure>
     <div class="terms">
       <div class="term"><b>Ticket tracker</b><span>Where tasks are tracked and agent–human communication happens</span></div>
       <div class="term"><b>Git host</b><span>Where your branches, PRs and reviews live</span></div>
@@ -38,7 +38,7 @@
       <div class="term"><b>Observability platform</b><span>Lets you see the whole factory, to measure costs and success rates</span></div>
     </div>
     <p>In the Part One factory, GitHub fills every one of these slots, though it only half fills the last:</p>
-    <figure><img src="assets/sf2-01-11.png" alt="The five rows mapped to GitHub: Ticket Tracker and Git Host to GitHub, Runner and Orchestrator to GitHub Actions, Observability Platform to 'GitHub Actions - ish', with Langfuse, LangSmith and Model Provider listed as alternatives"><figcaption><b>Fig 6.10.2</b>The Part One factory: GitHub in every slot, and only “GitHub Actions – ish” for observability.</figcaption></figure>
+    <figure><img src="assets/sf2-01-11.png" alt="The five rows mapped to GitHub: Ticket Tracker and Git Host to GitHub, Runner and Orchestrator to GitHub Actions, Observability Platform to 'GitHub Actions - ish', with Langfuse, LangSmith and Model Provider listed as alternatives"><figcaption><b>Fig 9.10.2</b>The Part One factory: GitHub in every slot, and only “GitHub Actions – ish” for observability.</figcaption></figure>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · One language for the factory</b>The <code>/software-factory</code> skill (<a class="x" href="../cohort-005-project/.agents/skills/software-factory/SKILL.md">SKILL.md</a>) is the shared vocabulary for designing a factory, and the rest of Part Two uses its terms:</p><ul><li><b>Task</b>: a kind of work the factory performs, defined once and run many times (review, explore, implement…). A CI workflow file is where a task is wired up, not the task itself.</li><li><b>Trigger</b>: the event that starts a run: a change in the ticket tracker or git host, a clock in the orchestrator, or another run.</li><li><b>Run</b>: one execution of a task on one runner, from trigger to finish. A run never waits for a human; it ends, and the human's later change triggers a new run.</li><li><b>Runner</b>: the disposable machine a run executes on.</li></ul><p style="margin-top:8px">Each service is a <b>slot</b> filled with a product. One product can fill several slots, as GitHub does here.</p></div></div>
   </div><aside class="refs"></aside></div>
 
@@ -113,7 +113,7 @@
       <li><b>Git host.</b> A massive lift to move. Again, work with what you've got.</li>
       <li><b>The bottom three.</b> This is where the real decisions are, because it's likely new infrastructure, or existing infrastructure such as virtual machines or cloud containers used in a new way.</li>
     </ol>
-    <figure><img src="assets/sf2-01-13.png" alt="The five rows with an empty right-hand column; Runner and Orchestrator carry red P1 badges and Observability Platform a yellow P2 badge"><figcaption><b>Fig 6.10.3</b>Runner and orchestrator are P1; the observability platform is P2.</figcaption></figure>
+    <figure><img src="assets/sf2-01-13.png" alt="The five rows with an empty right-hand column; Runner and Orchestrator carry red P1 badges and Observability Platform a yellow P2 badge"><figcaption><b>Fig 9.10.3</b>Runner and orchestrator are P1; the observability platform is P2.</figcaption></figure>
     <p>So the ticket tracker and git host are usually decided already. The runner and the orchestrator are <b>P1</b>. The observability platform is <b>P2</b>, and arguably optional until the factory has proved its worth.</p>
   </div><aside class="refs"></aside></div>
 
@@ -121,7 +121,7 @@
   <div class="row"><div>
     <h2 id="worked-example"><span class="sec">§ 8</span>A worked example</h2>
     <p>The course demonstrates a setup it has been running for a while and that works well:</p>
-    <figure><img src="assets/sf2-01-14.png" alt="The five rows mapped to Linear, GitHub, Daytona, Custom Server and Langfuse"><figcaption><b>Fig 6.10.4</b>An example stack: Linear, GitHub, Daytona, a custom server and Langfuse.</figcaption></figure>
+    <figure><img src="assets/sf2-01-14.png" alt="The five rows mapped to Linear, GitHub, Daytona, Custom Server and Langfuse"><figcaption><b>Fig 9.10.4</b>An example stack: Linear, GitHub, Daytona, a custom server and Langfuse.</figcaption></figure>
     <div class="tbl"><table>
       <tr><th>Slot</th><th>Choice</th><th>Why</th></tr>
       <tr><td><b>Ticket tracker</b></td><td>Linear</td><td>Excellent, with a nice UI for fiddling with tasks</td></tr>
@@ -142,8 +142,8 @@
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-chaining.html"><small>← Previous</small>6.9 · Chaining the Whole Factory</a>
-    <a href="sf-choosing-infra.html" style="text-align:right"><small>Next →</small>6.11 · Choosing Your Infrastructure</a>
+    <a href="sf-chaining.html"><small>← Previous</small>9.9 · Chaining the Whole Factory</a>
+    <a href="sf-choosing-infra.html" style="text-align:right"><small>Next →</small>9.11 · Choosing Your Infrastructure</a>
   </div>
 </main>
 </div>

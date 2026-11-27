@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Part 1 › Chapter 4</div>
-    <div class="chapter-tag">Chapter 4</div>
+    <div class="crumbs">Part 2 › Chapter 7</div>
+    <div class="chapter-tag">Chapter 7</div>
     <h1>Code Base Design</h1>
     <p class="lede">Agents fight the battle. Someone still has to win the war.</p>
     <p>Your codebase is the agent's environment. Agents work tactically, so the strategic work of keeping the codebase healthy falls to you. This chapter gives you a shared vocabulary for that work, built around deep modules, seams and adapters, and the skills that put it to use.</p>
@@ -74,12 +74,12 @@
     <h2 id="deep-modules"><span class="sec">§ 3</span>Deep modules</h2>
     <h3>Module, interface, implementation</h3>
     <p>Codebases are almost always split into chunks; a codebase that is one single chunk is very rare. These chunks are <b>modules</b>, and they usually talk to each other. Each one has an <b>interface</b> and an <b>implementation</b>.</p>
-    <figure><img src="assets/cbd-module.png" alt="A module box with a thin interface band on top and a large implementation body"><figcaption><b>Fig 4.1</b>Module = interface + implementation.</figcaption></figure>
+    <figure><img src="assets/cbd-module.png" alt="A module box with a thin interface band on top and a large implementation body"><figcaption><b>Fig 7.1</b>Module = interface + implementation.</figcaption></figure>
 
     <h3>Depth</h3>
     <p>Depth is how you judge whether a module is good or bad. <code>JSON.parse</code> is a deep module: callers hardly have to learn anything and get a lot of behaviour just by calling it. The bang for your buck is immense.</p>
     <div class="callout def"><div class="ic">D</div><div><p><b class="t">Depth</b>“The amount of behaviour a caller can exercise per unit of interface they have to learn.”<sup class="cite">1</sup></p></div></div>
-    <figure><img src="assets/cbd-depth.png" alt="JSON.parse as a tall deep module next to a short shallow module"><figcaption><b>Fig 4.2</b><code>JSON.parse</code> hides tokenising, escapes, surrogate pairs, number formats and more behind one call.</figcaption></figure>
+    <figure><img src="assets/cbd-depth.png" alt="JSON.parse as a tall deep module next to a short shallow module"><figcaption><b>Fig 7.2</b><code>JSON.parse</code> hides tokenising, escapes, surrogate pairs, number formats and more behind one call.</figcaption></figure>
   </div><aside class="refs"></aside></div>
 
   <div class="row"><div>
@@ -89,7 +89,7 @@
       <div><h4>Locality → maintainers</h4><ul><li>Call order and behaviour live in one place</li><li>To change how something works, edit the one canonical function, not every caller</li><li>Fix it once and it's fixed for every caller</li></ul></div>
     </div>
     <p>With twelve callers of a shallow module, the agent will eventually call things in the wrong order and break something. With a deep module, every call behaves exactly the same way.</p>
-    <figure><img src="assets/cbd-locality-leverage.png" alt="Deep module diagram labelling locality and leverage"><figcaption><b>Fig 4.3</b>What depth gives callers (leverage) and what it gives maintainers (locality).</figcaption></figure>
+    <figure><img src="assets/cbd-locality-leverage.png" alt="Deep module diagram labelling locality and leverage"><figcaption><b>Fig 7.3</b>What depth gives callers (leverage) and what it gives maintainers (locality).</figcaption></figure>
 
     <h3>You can forget the implementation</h3>
     <p>With a deep module, you can forget what's inside and just use the interface. In a codebase made of deep modules, you usually only need to keep the interfaces you call in your head. When you work inside a module, hold its implementation; when you're done, go back to the interface. This benefits two parties:</p>
@@ -128,12 +128,12 @@
       <p><b class="t">Seam</b>A point in code where you can change what happens without editing the code at that point. The change is made at a separate <i>enabling point</i>, such as which object is passed into a constructor, so you can swap in different behaviour (for example, a fake in a test).</p>
       <p>Put more simply: the location where a module's interface lives.</p>
     </div></div>
-    <figure><img src="assets/cbd-seam.png" alt="Modules connected by arrows with dashed seam lines"><figcaption><b>Fig 4.4</b>Seams sit where modules call each other.</figcaption></figure>
+    <figure><img src="assets/cbd-seam.png" alt="Modules connected by arrows with dashed seam lines"><figcaption><b>Fig 7.4</b>Seams sit where modules call each other.</figcaption></figure>
 
     <h3>Adapter</h3>
     <p>The useful thing about a seam is that you can replace whatever sits behind it.</p>
     <div class="callout def"><div class="ic">D</div><div><p><b class="t">Adapter</b>The concrete thing that satisfies an interface at a seam. A live database and a test database are two adapters behind the same seam.</p></div></div>
-    <figure><img src="assets/cbd-adapter.png" alt="Loader calling access.server.ts with live and test database adapters behind a seam"><figcaption><b>Fig 4.5</b>A loader calls <code>access.server.ts</code>, which can sit on a live or a test database.</figcaption></figure>
+    <figure><img src="assets/cbd-adapter.png" alt="Loader calling access.server.ts with live and test database adapters behind a seam"><figcaption><b>Fig 7.5</b>A loader calls <code>access.server.ts</code>, which can sit on a live or a test database.</figcaption></figure>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b>“One adapter means a hypothetical seam. Two adapters means a real one.” <code>/codebase-design</code></p></div></div>
 
     <h3>Finding seams in a legacy codebase</h3>
@@ -194,8 +194,8 @@ In the instructor analytics route, there is a loader that is very difficult to t
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="code-review.html"><small>← Previous</small>3 · Code Review</a>
-    <a href="feedback-loops.html" style="text-align:right"><small>Next →</small>5 · Feedback Loops</a>
+    <a href="code-review.html"><small>← Previous</small>6 · Code Review</a>
+    <a href="feedback-loops.html" style="text-align:right"><small>Next →</small>8 · Feedback Loops</a>
   </div>
 </main>
 </div>

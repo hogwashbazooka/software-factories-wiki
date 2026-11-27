@@ -30,7 +30,7 @@
 <script>
 window.QUIZ = {
   id: "codebase-design",
-  label: "Chapter 4",
+  label: "Chapter 7",
   title: "Code Base Design",
   wiki: "codebase-design.html",
   lede: "33 questions on the agent's environment, the shared design vocabulary, deep modules, tests, seams and adapters, rescuing a codebase, and /improve-codebase-architecture. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
@@ -166,14 +166,14 @@ window.QUIZ = {
       ref: "deep-modules"
     },
     {
-      q: "Fig 4.2 draws `JSON.parse` as a narrow, tall box and a shallow module as a wide, short one. Reading it with Fig 4.1, what does the band across the top of each box stand for?",
+      q: "Fig 7.2 draws `JSON.parse` as a narrow, tall box and a shallow module as a wide, short one. Reading it with Fig 7.1, what does the band across the top of each box stand for?",
       a: "The interface callers must learn to use it",
       w: [
         "The implementation, the module's body of code",
         "The seam where adapters can be swapped in",
         "The set of callers that depend on the module"
       ],
-      why: "Fig 4.1 labels the top band of a module as its interface and the body below as its implementation. So `JSON.parse` is a small interface over a tall body of hidden behaviour (tokenising, escapes, surrogate pairs and more), while the shallow module is a wide interface over very little body. Seams sit between modules (Fig 4.4), not inside one.",
+      why: "Fig 7.1 labels the top band of a module as its interface and the body below as its implementation. So `JSON.parse` is a small interface over a tall body of hidden behaviour (tokenising, escapes, surrogate pairs and more), while the shallow module is a wide interface over very little body. Seams sit between modules (Fig 7.4), not inside one.",
       ref: "deep-modules"
     },
     {

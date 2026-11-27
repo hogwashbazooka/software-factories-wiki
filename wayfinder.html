@@ -12,11 +12,11 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Part 1 › Chapter 2</div>
-    <div class="chapter-tag">Chapter 2</div>
+    <div class="crumbs">Part 2 › Chapter 5</div>
+    <div class="chapter-tag">Chapter 5</div>
     <h1>Wayfinder</h1>
     <p class="lede">If you don't know how you're going to get there, use Wayfinder to find your way.</p>
-    <p>Some work is too big for one agent session and full of unknowns. Wayfinder spreads planning across many sessions as a <b>map</b> of <b>decision tickets</b> on your issue tracker. You resolve the tickets one at a time, at whatever fidelity each question needs, until the way to the destination is clear.</p>
+    <p>Some work is too big for one agent session and full of unknowns. Wayfinder spreads planning across many sessions as a <b>map</b> of <b>decision tickets</b> on your issue tracker. You resolve the tickets one at a time, at whatever fidelity each question needs, until the way to the destination is clear. The second half of the chapter covers what every multi-session effort needs next, with or without a map: writing the spec, slicing it into tickets, executing them, and what to do with the spec afterwards.</p>
     <div class="meta"><a class="chip skill" href="skills.html#wayfinder">wayfinder</a><a class="chip skill" href="skills.html#prototype">prototype</a><a class="chip skill" href="skills.html#research">research</a><a class="chip skill" href="skills.html#wizard">wizard</a><a class="chip skill" href="skills.html#to-spec">to-spec</a><a class="chip skill" href="skills.html#to-tickets">to-tickets</a></div>
   </div><aside class="refs"></aside></div>
 
@@ -60,7 +60,7 @@
   <div class="row"><div>
     <h2 id="map"><span class="sec">§ 2</span>The map and its tickets</h2>
     <p>The skill opens poetically: <i>“A loose idea has arrived, too big for one agent session, and wrapped in fog.”</i> It works with two data structures, a <b>map</b> and the map's <b>decision tickets</b>. Both are issues on your tracker. In the course they are GitHub issues: the map is one issue, and each decision ticket is a child issue beneath it.</p>
-    <figure class="narrow"><img src="assets/wf-map.png" alt="Map issue #1 with child decision tickets #2, #3 and #4"><figcaption><b>Fig 2.1</b>A map with its decision tickets as child issues.</figcaption></figure>
+    <figure class="narrow"><img src="assets/wf-map.png" alt="Map issue #1 with child decision tickets #2, #3 and #4"><figcaption><b>Fig 5.1</b>A map with its decision tickets as child issues.</figcaption></figure>
     <p>You resolve the decision tickets one at a time by closing the issues. When all of them are closed, every decision has been made. You have found your way to the destination.</p>
 
     <h3>The destination</h3>
@@ -68,8 +68,8 @@
     <div class="callout def"><div class="ic">D</div><div><p><b class="t">Destination</b>Where the map is heading. It can be:</p><ul><li>a <b>spec</b> to hand off and iterate on</li><li>a <b>decision</b> to lock in before planning starts</li><li>a <b>change made in place</b>, such as a data-structure migration</li></ul></div></div>
     <p>For coding work, make the destination a <b>spec</b>. Decide everything that might go into it, write a very detailed spec, then hand it to agents to build.</p>
     <div class="figpair">
-      <figure><img src="assets/wf-spec-destination.png" alt="All tickets closed, map turned into a spec issue with /to-spec"><figcaption><b>Fig 2.2</b>With every ticket closed, <code>/to-spec</code> turns the map into a spec.</figcaption></figure>
-      <figure><img src="assets/wf-pipeline.png" alt="Pipeline: wayfinder, to-spec, to-tickets, implement, code-review"><figcaption><b>Fig 2.3</b>The spec then runs through the normal loop.</figcaption></figure>
+      <figure><img src="assets/wf-spec-destination.png" alt="All tickets closed, map turned into a spec issue with /to-spec"><figcaption><b>Fig 5.2</b>With every ticket closed, <code>/to-spec</code> turns the map into a spec.</figcaption></figure>
+      <figure><img src="assets/wf-pipeline.png" alt="Pipeline: wayfinder, to-spec, to-tickets, implement, code-review"><figcaption><b>Fig 5.3</b>The spec then runs through the normal loop.</figcaption></figure>
     </div>
     <p><code>/grill-with-docs</code> works well as a pre-spec ritual for neatly scoped work. Wayfinder is for large projects: it produces big specs that then run through the same loop.</p>
 
@@ -88,22 +88,22 @@
   <div class="row"><div>
     <h2 id="fog"><span class="sec">§ 3</span>Fog of war</h2>
     <p>When you plan a big piece of work, you usually can't see the whole route. If you knew everything you'd have to do and decide, the work would be much easier. Instead you can only see a few decisions ahead at any one time. You can't see the whole board, and moving through the map reveals more of it.</p>
-    <figure><img src="assets/wf-fog.png" alt="Tickets #2 and #3 lead to #4, then unknown steps, then the destination"><figcaption><b>Fig 2.4</b>Only the next few decisions are visible. Beyond them lies fog.</figcaption></figure>
+    <figure><img src="assets/wf-fog.png" alt="Tickets #2 and #3 lead to #4, then unknown steps, then the destination"><figcaption><b>Fig 5.4</b>Only the next few decisions are visible. Beyond them lies fog.</figcaption></figure>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Fog or ticket?</b>The test is whether you can <i>state</i> the question precisely now, not whether you can answer it. If the question is sharp, write a ticket, even if it's blocked. If you can't phrase it sharply yet, leave it in <b>Not yet specified</b>.</p></div></div>
 
     <h3>Blocking and the frontier</h3>
     <p>Tickets can block each other. Two decisions might both be needed before a third. Use the tracker's native dependency tracking for this, such as GitHub's “blocked by”.</p>
     <div class="callout def"><div class="ic">D</div><div><p><b class="t">Unblocked · Frontier</b>A ticket is <b>unblocked</b> when every ticket blocking it is closed. The <b>frontier</b> is the set of open, unblocked, unclaimed tickets. A session <i>claims</i> a ticket by assigning it to the person driving the map.</p></div></div>
     <div class="figpair">
-      <figure><img src="assets/wf-blocked.png" alt="#4 greyed out because #2 and #3 are still open"><figcaption><b>Fig 2.5</b>#4 is blocked. #2 and #3 form the frontier and can be worked in parallel.</figcaption></figure>
-      <figure><img src="assets/wf-unblocked.png" alt="#2 and #3 closed, #4 now unblocked"><figcaption><b>Fig 2.6</b>Once #2 and #3 are closed, #4 is unblocked.</figcaption></figure>
+      <figure><img src="assets/wf-blocked.png" alt="#4 greyed out because #2 and #3 are still open"><figcaption><b>Fig 5.5</b>#4 is blocked. #2 and #3 form the frontier and can be worked in parallel.</figcaption></figure>
+      <figure><img src="assets/wf-unblocked.png" alt="#2 and #3 closed, #4 now unblocked"><figcaption><b>Fig 5.6</b>Once #2 and #3 are closed, #4 is unblocked.</figcaption></figure>
     </div>
 
     <h3>Clearing the fog</h3>
     <p>Decisions reveal further decisions. During the session for #2, a new question appears, so you create #5 and add it to the map. Resolving #5 in turn reveals #6, and at that point you can see the whole way to the destination. Once #6 is closed, the destination is reached and the map can be turned into a spec.</p>
     <div class="figpair">
-      <figure><img src="assets/wf-new-ticket.png" alt="A new ticket #5 is added to the map"><figcaption><b>Fig 2.7</b>Working #2 surfaces a new ticket, #5.</figcaption></figure>
-      <figure><img src="assets/wf-cleared.png" alt="All tickets closed, the path to the destination is clear"><figcaption><b>Fig 2.8</b>The fog has cleared and the way is visible.</figcaption></figure>
+      <figure><img src="assets/wf-new-ticket.png" alt="A new ticket #5 is added to the map"><figcaption><b>Fig 5.7</b>Working #2 surfaces a new ticket, #5.</figcaption></figure>
+      <figure><img src="assets/wf-cleared.png" alt="All tickets closed, the path to the destination is clear"><figcaption><b>Fig 5.8</b>The fog has cleared and the way is visible.</figcaption></figure>
     </div>
     <p>The tickets form a <b>directed acyclic graph</b>. Maps can grow to 50 or 60 tickets and scale to enormous specs and projects.</p>
   </div><aside class="refs"></aside></div>
@@ -111,7 +111,7 @@
   <!-- 4 -->
   <div class="row"><div>
     <h2 id="ticket-types"><span class="sec">§ 4</span>The four ticket types</h2>
-    <figure><img src="assets/wf-ticket-types.png" alt="The ticket graph labelled with types: grilling, research, prototype, grilling, task"><figcaption><b>Fig 2.9</b>Each ticket has a type, set by its <code>wayfinder:&lt;type&gt;</code> label.</figcaption></figure>
+    <figure><img src="assets/wf-ticket-types.png" alt="The ticket graph labelled with types: grilling, research, prototype, grilling, task"><figcaption><b>Fig 5.9</b>Each ticket has a type, set by its <code>wayfinder:&lt;type&gt;</code> label.</figcaption></figure>
     <div class="tbl"><table>
       <tr><th>Type</th><th>Used for</th><th>Mode</th></tr>
       <tr><td><b>Grilling</b></td><td>Answering a list of questions in a standard grilling session</td><td>With you</td></tr>
@@ -176,7 +176,98 @@
 
   <!-- 7 -->
   <div class="row"><div>
-    <h2 id="choosing"><span class="sec">§ 7</span>One-shot vs grill vs Wayfinder</h2>
+    <h2 id="spec"><span class="sec">§ 7</span>Writing the spec</h2>
+    <p>Work that doesn't fit one smart zone (a refactor across every layer, or a feature obviously bigger than one context window) gets split the way developers always have: into chunks that each fit. That takes two documents, both <b>handoff artifacts</b> that outlive any single session:</p>
+    <div class="compare">
+      <div><h4>Spec</h4><p>The <b>destination</b> of a multi-session piece of work. Every session gets it, so it knows how its piece contributes. At the end, review against it.</p></div>
+      <div><h4>Tickets</h4><p>The <b>journey</b>: one ticket per session-sized chunk of the spec, each an implementation plan for its part.</p></div>
+    </div>
+    <figure class="narrow"><img src="assets/ship-01-01.png" alt="A large task bar under four smart-zone boxes, labelled with the definitions of spec and tickets"><figcaption><b>Fig 5.10</b>One spec, several tickets, each sized to a smart zone.</figcaption></figure>
+    <p>Keep both in an issue tracker, outside the repo: GitHub issues read through the <code>gh</code> CLI in the course, but Jira, Linear or anything the agent can reach works too. Your team sees them, and they survive switching worktrees or laptops. <code>/setup-matt-pocock-skills</code> writes the tracker conventions to <code>docs/agents/issue-tracker.md</code> behind a pointer in <code>AGENTS.md</code>.</p>
+    <h3>The template</h3>
+    <p><code>/to-spec</code> is user-invoked and doesn't interview you. It expects the grilling to have happened already in the conversation, and synthesises it into a spec on the tracker:</p>
+    <div class="tbl"><table>
+      <tr><th>Section</th><th>Contents</th></tr>
+      <tr><td>Problem statement</td><td>The problem from the user's perspective: the <i>why</i></td></tr>
+      <tr><td>Solution</td><td>The solution from the user's perspective</td></tr>
+      <tr><td>User stories</td><td>A long, <b>numbered</b> list: “As an &lt;actor&gt;, I want a &lt;feature&gt;, so that &lt;benefit&gt;”</td></tr>
+      <tr><td>Implementation decisions</td><td>Modules and their interfaces, architecture, schema, API contracts. <b>No file paths or code snippets</b>: they go stale fast</td></tr>
+      <tr><td>Testing decisions</td><td>What makes a good test, the seams, which modules are tested, cases that must be covered</td></tr>
+      <tr><td>Out of scope · Further notes</td><td>What isn't being built; anything else worth knowing</td></tr>
+    </table></div>
+    <figure class="narrow"><img src="assets/ship-03-01.png" alt="A GitHub issue 'Instructor Analytics Dashboard' showing its problem statement and solution sections"><figcaption><b>Fig 5.11</b>A spec on the tracker, problem statement first.</figcaption></figure>
+    <ul>
+      <li><b>The why breaks ties.</b> When the implementer hits a case the spec doesn't cover, the problem statement lets it make an informed call.</li>
+      <li><b>Numbering matters.</b> Reviews and tickets can say “this covers user story 35”.</li>
+      <li><b>Write it for a team.</b> Imagine it waiting a while for approval: it says how you plan to build, not which lines to change.</li>
+    </ul>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · The test-seam checkpoint</b>Before writing the spec, <code>/to-spec</code> stops and asks where tests should go: which <a class="x" href="codebase-design.html#seams">seams</a>, as in <i>Working Effectively with Legacy Code</i>. The decision lands in the testing section, so implementers test at agreed boundaries.</p></div></div>
+    <p>In the course's analytics-dashboard grill, the agent pushed back like an engineer with a product owner: there was no earnings concept in the schema, and almost no drop-off data. It caught the empty state for a brand-new instructor, and it asked about test coverage because a project skill (<code>testing-services</code>) steered it there. Planning took only about 40k tokens. The spec came out with 49 user stories.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Don't read your own specs</b>If the spec doesn't drift from the conversation, reading it only tests the agent's ability to summarise what you just said. Skim it only if the grilling took a twisty turn. Splurging on features in a first pass is fine too; you can pull them back in v2.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 8 -->
+  <div class="row"><div>
+    <h2 id="slicing"><span class="sec">§ 8</span>Slicing tickets</h2>
+    <p>There are good and bad ways to cut a spec into tickets, and agents default to the bad one.</p>
+    <div class="figpair">
+      <figure><img src="assets/ship-04-01.png" alt="Horizontal slices: phase 1, phase 2 and phase 3 each span one layer"><figcaption><b>Fig 5.12</b>Horizontal: one layer per phase.</figcaption></figure>
+      <figure><img src="assets/ship-04-02.png" alt="Vertical slices: phases 1, 2 and 3 each cut through every layer"><figcaption><b>Fig 5.13</b>Vertical: every phase crosses all layers.</figcaption></figure>
+    </div>
+    <div class="compare">
+      <div><h4>Horizontal slices</h4><p>Phase 1 the database, phase 2 the service, phase 3 the front end. Looks organised, but you don't learn whether phase 1 is any good until phase 3 crosses the layers. Feedback arrives far too late.</p></div>
+      <div><h4>Vertical slices</h4><p>From the first ticket, touch database, API and front end with a minimal end-to-end path, then build on it. Every later ticket rests on work already known to integrate.</p></div>
+    </div>
+    <p>The phrase “vertical slices”, or <b>tracer bullets</b>,<sup class="cite">2</sup> is a leading word: agents already know what it means. <code>/to-tickets</code> breaks a plan, spec or conversation into tracer-bullet vertical slices, each declaring the tickets that block it, then iterates with you until you approve.</p>
+    <h3>Sizing</h3>
+    <p>Each ticket must fit one fresh context window's smart zone. In the course, <code>/to-tickets</code> first proposed <b>10</b> tickets, about 1.5M tokens of budget at 150k each, for work that felt like 450k at most. It was also horizontally sliced, despite the skill. Asked for at most <b>3</b>, the agent warned that two would exceed a fresh context window. At <b>5</b> the slices were vertical and right-sized: groundwork (indexes, seed rewrite, a prefactor, which is a refactor before the work), a page shell, then panels, with <i>“every ticket lands as something you can look at.”</i></p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">A human checks the slicing</b>Agents keep slicing horizontally even when told not to, and judging size is gut feel built on experience. Check every proposal for horizontal layers and oversized tickets before publishing. You don't need to read the published tickets closely, though: they only split the spec.</p></div></div>
+    <p>Blocking relationships make the tickets a task graph: if tickets 3 and 4 are both blocked only by 2, they can run in parallel in separate context windows. A ticket links to its parent spec, says what to build and lists <b>acceptance criteria</b>, which give the implementer a clear place to stop.</p>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">2</span><span class="who">Andrew Hunt, David Thomas</span><span class="what">The Pragmatic Programmer</span><span class="why">1999. Source of “tracer bullets”: a thin end-to-end path through every layer, built first.</span></div>
+  </aside></div>
+
+  <!-- 9 -->
+  <div class="row"><div>
+    <h2 id="executing"><span class="sec">§ 9</span>Executing tickets</h2>
+    <p>Close the planning session first. Once the spec and tickets exist, the conversation is just a more verbose copy of them, so <b>clear</b> rather than compact. Then, for each unblocked ticket: <code>/implement &lt;ticket url&gt;</code>, watch it build with <code>/tdd</code> and review with <code>/code-review</code> (<a class="x" href="code-review.html#implement">Chapter 6 § 2</a>), close the ticket to unblock the next, and decide what to do with the context.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">If it's 50/50, clear</b>Between tickets the context is mostly disposable: the spec, the next ticket, the previous ticket and the commit history all live outside it. Compacting is slower (you pay output tokens for the summary) and in the course gave nothing measurable; the agent still had to explore. Clearing is faster and cheaper, and easy navigation pointers make re-exploration cheap.</p></div></div>
+    <p>In the course run, the five tickets landed at 125k, 137k, 140k, 144k and 132k tokens: just under the smart zone, because they were sized well. When a ticket blows up to 300k, it's usually something like a rename with a bigger blast radius than expected; treat it as a lesson and improve the skills. Verification loops eat tokens, which is another reason to keep tickets small. Run with auto mode (a classifier approves safe commands) and do something else while the agent cooks.</p>
+    <p>Review each ticket as it lands, or once at the end against the whole spec; both are valid. The reviewer catches real deviations: in one ticket, both review axes flagged the same hard violation, rows filtered in the route instead of on the server. The UI is where quality lagged most, because the agent had no feedback loop for it. Something like a browser MCP server closes that gap.</p>
+    <h3>Who runs the loop</h3>
+    <div class="tbl"><table>
+      <tr><th>Approach</th><th>How</th><th>Downside</th></tr>
+      <tr><td>Manual loop</td><td>You run <code>/implement</code> on each ticket</td><td>You're needed at every step</td></tr>
+      <tr><td>Deterministic script</td><td>A script starts the agent per ticket (Sandcastle)</td><td>Complex to build and maintain; needs sandboxing</td></tr>
+      <tr><td>Orchestrator agent</td><td><code>/implement-spec</code> runs the loop in subagents</td><td>More tokens than a script; makes its own, occasionally odd, decisions</td></tr>
+    </table></div>
+    <p><code>/implement-spec</code> is the easy middle ground (<a class="x" href="sf-implement-spec.html">9.18</a>). In the course it ran an exploration subagent in parallel with the first ticket, writing notes full of exact file paths to a file outside the repo, so implementers reuse code instead of inventing it. It warned parallel implementers about each other's files (both merged without conflicts; it's worth parallelising more aggressively than feels safe) and ran one review over the integration branch at the end. The orchestrator only walks a task graph, so consider running it at <b>lower effort</b> and keeping its context small; ask it to work sequentially to stay within daily limits.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 10 -->
+  <div class="row"><div>
+    <h2 id="after-the-spec"><span class="sec">§ 10</span>After the spec</h2>
+    <h3>Archive, don't keep</h3>
+    <p>Once a spec is in code, <b>close it</b>. The codebase is the primary source, the spec a secondary one (<a class="x" href="domain-language.html#sources">Chapter 4 § 5</a>): a projection that starts drifting from the code immediately. That's the risk in spec-driven development that treats saved specs as the source of truth: an agent finds the old spec, which is smaller and easier to read than the code, and trusts it instead. Code doesn't lie about what it does, apart from dead functions, legacy corners and throwaway prototypes. A closed issue is archived: out of the way, but still there if an agent needs to see why something was built.</p>
+    <figure class="narrow"><img src="assets/ship-06-01.png" alt="Whiteboard: Codebase labelled primary source, Spec labelled secondary source"><figcaption><b>Fig 5.14</b>Specs are temporary artifacts, not the truth about the code.</figcaption></figure>
+    <h3>Rerouting</h3>
+    <p>Two tickets in, you realise it's the wrong approach. <b>Tickets are disposable; the spec is editable.</b> That is why there are two documents.</p>
+    <ol class="steps">
+      <li>Realise the destination has to change.</li>
+      <li>Close the tickets that haven't been implemented. Keep the spec.</li>
+      <li>Edit the spec in a new grilling session, probably in a new session.</li>
+      <li>Regenerate tickets from where you are with <code>/to-tickets</code>. Keep the work done unless it's really bad.</li>
+      <li>Continue with <code>/implement</code>.</li>
+    </ol>
+    <figure class="narrow"><img src="assets/ship-07-01.png" alt="Whiteboard recipe of five steps for changing direction mid-flow"><figcaption><b>Fig 5.15</b>Rerouting when the destination changes.</figcaption></figure>
+    <h3>Why not /goal?</h3>
+    <p>Many harnesses have a <code>/goal</code> command: the agent pursues one goal in a single context window until it's done. A spec looks like a perfect goal. But every implementation so far relies on auto-compaction, so you get a little smart zone and a lot of dumb zone. Tickets keep each chunk in its own smart zone, give you more control, are often cheaper, and take minutes to create. If auto-compaction ever gets good enough, spec plus <code>/goal</code> with one big review at the end becomes attractive.</p>
+    <figure class="narrow"><img src="assets/ship-08-01.png" alt="Four equal boxes each marked Smart, with a shorter duration bar underneath"><figcaption><b>Fig 5.16</b>Tickets: every chunk in a smart zone.</figcaption></figure>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 11 -->
+  <div class="row"><div>
+    <h2 id="choosing"><span class="sec">§ 11</span>One-shot vs grill vs Wayfinder</h2>
     <div class="tbl"><table>
       <tr><th>Option</th><th>What it does</th></tr>
       <tr><td><b>One-shot</b></td><td>The agent writes the code without grilling first.</td></tr>
@@ -184,7 +275,7 @@
       <tr><td><code>/wayfinder</code></td><td>Align over multiple sessions, building prototypes and completing tasks as you go.</td></tr>
     </table></div>
     <h3>Decision tree</h3>
-    <figure><img src="assets/wf-decision-tree.png" alt="Decision tree: is the diff tiny? one-shot; otherwise grill-with-docs; if it gets bigger than expected, switch to wayfinder"><figcaption><b>Fig 2.10</b>Choosing how to start a new piece of work.</figcaption></figure>
+    <figure><img src="assets/wf-decision-tree.png" alt="Decision tree: is the diff tiny? one-shot; otherwise grill-with-docs; if it gets bigger than expected, switch to wayfinder"><figcaption><b>Fig 5.17</b>Choosing how to start a new piece of work.</figcaption></figure>
     <ol class="steps">
       <li><b>Is the diff tiny?</b> Can you review the agent's diff quickly, and does it cost almost nothing to try again? If so, <b>one-shot</b> it: align <i>after</i> you see the diff.</li>
       <li>Otherwise use <b><code>/grill-with-docs</code></b>: align before you build and firm up your domain language.</li>
@@ -193,8 +284,8 @@
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="domain-language.html"><small>← Previous</small>1 · Domain Language</a>
-    <a href="code-review.html" style="text-align:right"><small>Next →</small>3 · Code Review</a>
+    <a href="domain-language.html"><small>← Previous</small>4 · Domain Language</a>
+    <a href="code-review.html" style="text-align:right"><small>Next →</small>6 · Code Review</a>
   </div>
 </main>
 </div>

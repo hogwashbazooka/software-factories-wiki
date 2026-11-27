@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part One › 6.5</div>
-    <div class="chapter-tag">Chapter 6.5</div>
+    <div class="crumbs">Chapter 9 › Part One › 9.5</div>
+    <div class="chapter-tag">Chapter 9.5</div>
     <h1>Your First Implementer</h1>
     <p class="lede">One label turns a vague piece of user feedback into a draft pull request, built unattended on a remote runner.</p>
     <p>With the setup done, the factory runs its first task. A user's complaint arrives as a GitHub issue, a label hands it to the <b>implementer</b>, and an agent builds it on a GitHub Actions runner. This page follows that run from the trigger to the pull request, and reads the workflow, script and prompt that drive it.</p>
@@ -31,7 +31,7 @@ The lesson notes section looks like hot garbage. I don't know how this got
 approved. It looks amateurish and it gives a bad impression to students.
 Maybe it could be more integrated with the bit at the bottom.</pre>
     <p>The real problems behind it are concrete: odd padding at the top of the <i>Your notes</i> card, no character count, and the card sits in the wrong place. It belongs at the bottom, near <i>Questions &amp; Discussion</i>. The agent has to work that out from the vague report.</p>
-    <figure><img src="assets/sf1-05-03.png" alt="GitHub issue #1 titled 'Lesson notes look like garbage.', with a first line saying it was sent from the feedback button on lesson 18, followed by the vague complaint"><figcaption><b>Fig 6.5.1</b>The issue filed by the feedback button. It records which page it came from, then the user's notes.</figcaption></figure>
+    <figure><img src="assets/sf1-05-03.png" alt="GitHub issue #1 titled 'Lesson notes look like garbage.', with a first line saying it was sent from the feedback button on lesson 18, followed by the vague complaint"><figcaption><b>Fig 9.5.1</b>The issue filed by the feedback button. It records which page it came from, then the user's notes.</figcaption></figure>
 
     <h3>Labels as triggers and status</h3>
     <p>Every factory task is started by a label. The colours group them:</p>
@@ -64,7 +64,7 @@ Maybe it could be more integrated with the bit at the bottom.</pre>
   env:
     CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
   run: npx tsx .sandcastle/agent-workflows/implement/implement.ts</pre>
-    <figure><img src="assets/sf1-05s-02.png" alt="GitHub Actions log for the implement job: earlier steps ticked off, and the Build the ticket step showing a Sandcastle Run box (agent implement, no-sandbox, one iteration, branch agent/issue-1) followed by the agent reading the ticket and CODING_STANDARDS.md"><figcaption><b>Fig 6.5.2</b>The implement job. Inside <i>Build the ticket</i>, Sandcastle starts the agent, and its first tool call reads the ticket and the coding standards.</figcaption></figure>
+    <figure><img src="assets/sf1-05s-02.png" alt="GitHub Actions log for the implement job: earlier steps ticked off, and the Build the ticket step showing a Sandcastle Run box (agent implement, no-sandbox, one iteration, branch agent/issue-1) followed by the agent reading the ticket and CODING_STANDARDS.md"><figcaption><b>Fig 9.5.2</b>The implement job. Inside <i>Build the ticket</i>, Sandcastle starts the agent, and its first tool call reads the ticket and the coding standards.</figcaption></figure>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Draft, always</b>“Draft, always: the human checkpoint we removed from the <i>build</i> has not been removed from the <i>merge</i>.” The agent's step holds no GitHub token. Only the steps that push, open the PR and comment get the factory's token, and the push runs with git hooks switched off, so nothing the agent wrote runs while a token is present.</p></div></div>
   </div><aside class="refs"></aside></div>
 
@@ -116,8 +116,8 @@ Maybe it could be more integrated with the bit at the bottom.</pre>
     </ul>
     <p>Eventually the commit goes through. The route is down to about 4,100 tokens, and the agent does a final browser pass over the full view, a quiz lesson and the locked view, to confirm the split broke nothing.</p>
     <div class="figpair">
-      <figure><img src="assets/sf1-05s-05.png" alt="Build the ticket log: agent-browser commands saving /tmp/evidence/before.png, then the agent's message 'I have a before screenshot. Now I'm capturing the notes card and the discussion card up close to see exactly what's off.'"><figcaption><b>Fig 6.5.3</b>The agent takes its before screenshot and looks closer.</figcaption></figure>
-      <figure><img src="assets/sf1-05s-06.png" alt="Build the ticket log: 'The route is down to about 4,100 tokens. Now a browser pass over the full view, a quiz lesson and the locked view, to confirm the split didn't break anything', followed by agent-browser commands"><figcaption><b>Fig 6.5.4</b>After the token hook forced a split, a final browser pass.</figcaption></figure>
+      <figure><img src="assets/sf1-05s-05.png" alt="Build the ticket log: agent-browser commands saving /tmp/evidence/before.png, then the agent's message 'I have a before screenshot. Now I'm capturing the notes card and the discussion card up close to see exactly what's off.'"><figcaption><b>Fig 9.5.3</b>The agent takes its before screenshot and looks closer.</figcaption></figure>
+      <figure><img src="assets/sf1-05s-06.png" alt="Build the ticket log: 'The route is down to about 4,100 tokens. Now a browser pass over the full view, a quiz lesson and the locked view, to confirm the split didn't break anything', followed by agent-browser commands"><figcaption><b>Fig 9.5.4</b>After the token hook forced a split, a final browser pass.</figcaption></figure>
     </div>
     <h3>Comparing the agent to yourself</h3>
     <p>A useful habit when reading traces: ask how you would have behaved under the same rules. With a hard 5,000-token pre-commit limit, would you have gone back to the browser afterwards to check the refactor broke nothing?</p>
@@ -129,9 +129,9 @@ Maybe it could be more integrated with the bit at the bottom.</pre>
   <div class="row"><div>
     <h2 id="results"><span class="sec">§ 6</span>The results</h2>
     <p>Several things happen in quick succession at the end of the run. The workflow comments on the issue with the run's result and a link to its logs, links the new pull request, and removes <code>agent:in-progress</code>.</p>
-    <figure><img src="assets/sf1-05s-07.png" alt="Issue timeline: labels agent:implement and agent:in-progress added and removed, a comment 'Implementer run success — logs. Pull request: #3, from agent/issue-1-39446275038', and a linked pull request that will close the issue"><figcaption><b>Fig 6.5.5</b>The report back on the issue: run status, logs link and the pull request.</figcaption></figure>
+    <figure><img src="assets/sf1-05s-07.png" alt="Issue timeline: labels agent:implement and agent:in-progress added and removed, a comment 'Implementer run success — logs. Pull request: #3, from agent/issue-1-39446275038', and a linked pull request that will close the issue"><figcaption><b>Fig 9.5.5</b>The report back on the issue: run status, logs link and the pull request.</figcaption></figure>
     <p>The pull request is a draft titled with the issue's title, which could be improved. Its body follows the <code>/pr</code> format: a summary, then the evidence. The before screenshot shows a bare “Your notes” box. The after shows the notes card styled like the Questions &amp; Discussion card and sitting directly above it, with a character counter, “Only you can see these” and a “Saved 6m ago” footer.</p>
-    <figure><img src="assets/sf1-05s-08.png" alt="Draft pull request evidence: after screenshot of the lesson page with a restyled Your notes card above Questions and Discussion, showing a character counter (50 / 2000) and 'Saved 6m ago', followed by a note on browser checks and the new describeNoteDraft tests"><figcaption><b>Fig 6.5.6</b>Evidence in the PR: the restyled notes card, the browser checks the agent ran, and the new tests.</figcaption></figure>
+    <figure><img src="assets/sf1-05s-08.png" alt="Draft pull request evidence: after screenshot of the lesson page with a restyled Your notes card above Questions and Discussion, showing a character counter (50 / 2000) and 'Saved 6m ago', followed by a note on browser checks and the new describeNoteDraft tests"><figcaption><b>Fig 9.5.6</b>Evidence in the PR: the restyled notes card, the browser checks the agent ran, and the new tests.</figcaption></figure>
     <p>There is more evidence below it: the new tests, the passing check, and the Merge Danger section, which rates the change a two-way door with a small blast radius:</p>
 <pre class="code">**Door:** two-way
 **Blast Radius:** lesson-page</pre>
@@ -142,8 +142,8 @@ Maybe it could be more integrated with the bit at the bottom.</pre>
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-coding-agent.html"><small>← Previous</small>6.4 · Running Your Own Coding Agent</a>
-    <a href="sf-build-review.html" style="text-align:right"><small>Next →</small>6.6 · Splitting Build From Review</a>
+    <a href="sf-coding-agent.html"><small>← Previous</small>9.4 · Running Your Own Coding Agent</a>
+    <a href="sf-build-review.html" style="text-align:right"><small>Next →</small>9.6 · Splitting Build From Review</a>
   </div>
 </main>
 </div>

@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body data-page="quiz-concepts" data-quiz>
+<div class="layout">
+<nav class="side"></nav>
+<main>
+  <div class="quiz-page">
+    <div class="crumbs"><a href="self-test.html">Self-test</a></div>
+    <div class="chapter-tag"></div>
+    <h1></h1>
+    <p class="lede"></p>
+    <div id="score" class="score"></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button class="btn" id="submit">Submit answers</button>
+      <button class="btn ghost" id="missed" hidden>Show only missed</button>
+      <button class="btn ghost" id="retake" hidden>Retake</button>
+      <span class="hint" id="hint"></span>
+    </div>
+  </div>
+</main>
+</div>
+<script>
+window.QUIZ = {
+  id: "concepts",
+  label: "Chapter 1",
+  title: "Concepts",
+  wiki: "concepts.html",
+  lede: "35 questions on the four parts of an agent, non-determinism, turns and model provider requests, context and sessions, the smart and dumb zones, statelessness, cost and caching, hallucination, effort, choosing a model, and subagents. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "A team moves its agent from Claude Code to the Pi harness but keeps the same Opus model and the same repo. In the chapter's four-part picture, what changed?",
+      a: "The harness; the model and the environment stayed the same",
+      w: [
+        "The model, because an agent's model is defined by its harness",
+        "The environment, because each harness brings its own file system",
+        "Nothing, because an agent is defined by its model alone"
+      ],
+      why: "An agent is a model harnessed in an environment. Swapping Claude Code for Pi swaps the harness, the thing connecting the model to the world. The model (Opus) and the environment (the repo's file system) are untouched. The agent changes as a result, but the model doesn't.",
+      ref: "four-parts"
+    },
+    {
+      q: "Your agent keeps underperforming on your project. According to the chapter, where is most of your leverage?",
+      a: "Improving the harness and, above all, the environment it works in",
+      w: [
+        "Switching to whichever model tops this week's leaderboard",
+        "Training a model of your own on your team's codebase",
+        "Raising the effort level to max on every single request"
+      ],
+      why: "The model is only the engine of the car, and training one is out of reach for almost everyone. Swapping models is what everybody reaches for first, but it leaves the harness and environment untouched, and that's where the work pays off. Max effort is wasteful (§ 9).",
+      ref: "four-parts"
+    },
+    {
+      q: "Your agent can run an `npm run typecheck` script. Which statement matches how the chapter treats such a script?",
+      a: "It lives in the environment, though you could argue it's harness",
+      w: [
+        "It is part of the harness, because the harness is what calls it",
+        "It is part of the model, since the model decides when to call it",
+        "It sits outside the four-part model, which only covers tools"
+      ],
+      why: "The chapter uses the npm script as its example of where the analogy blurs: the script lives in the environment, but some people would put it in the harness. The model only produces text; it never owns anything that runs.",
+      ref: "four-parts"
+    },
+    {
+      q: "You set temperature to zero so your coding agent gives the same, best answer every time. What do you actually get?",
+      a: "Lower-quality output, and still not identical output",
+      w: [
+        "The highest-quality answer it can give, identical on every run",
+        "Identical output on every run, at a slight cost in quality",
+        "Higher-quality output, but identical only on the same GPU"
+      ],
+      why: "Two misconceptions in one. The likelihood trap: removing diversity lowers human-judged quality, which peaks at a moderate temperature. And even at zero, models compute massively in parallel and the order of computation matters, so runs differ even on the same GPU.",
+      ref: "non-determinism"
+    },
+    {
+      q: "Why does a model still return different answers at temperature zero, even on the same hardware?",
+      a: "It computes massively in parallel, and the order of computation matters",
+      w: [
+        "The sampler ignores the temperature setting for code generation",
+        "Providers add random noise to responses to protect their weights",
+        "The harness reshuffles the context window before every request"
+      ],
+      why: "The chapter's explanation is the parallel computation: the order in which operations complete changes the result. That makes non-determinism baked in. None of the other mechanisms are described anywhere in the chapter.",
+      ref: "non-determinism"
+    },
+    {
+      q: "Which of these are consequences of non-determinism that the chapter draws?",
+      a: [
+        "When you follow a recorded example, your agent will do something different",
+        "A capable agent with a good week behind it can still do something bad",
+        "You can make a system more reliable, but not remove the variance"
+      ],
+      w: [
+        "Coding work should run at temperature zero to keep output stable",
+        "An agent's permissions can be loosened once it has proven itself"
+      ],
+      why: "The chapter lists the variance against examples, the non-zero chance of something weird and bad (“a good week is a sample, not a guarantee”), and that non-determinism can be reduced but never removed. Temperature zero is the likelihood trap, and loosening permissions after a good week is exactly what it warns against.",
+      ref: "non-determinism"
+    },
+    {
+      q: "You ask the agent to write a file. It calls the `write` tool, gets the result back, and tells you it's done. How does that break down?",
+      a: "One turn containing two model provider requests",
+      w: [
+        "Two turns, one for each model provider request",
+        "One model provider request that makes up one turn",
+        "Three turns: the message, the tool call and the result"
+      ],
+      why: "A model provider request is one round trip. The first one returned the tool call; the second carried the tool result and got the final message back. A turn is the whole cycle from your message to the agent's answer, so both requests sit in one turn.",
+      ref: "turns"
+    },
+    {
+      q: "The model's response contains a tool-use block with a `file_path` and `content`. Who writes the file to disk?",
+      a: "The harness, after interpreting the tool call",
+      w: [
+        "The model, as part of producing its response",
+        "The model provider, on its own servers",
+        "The request logger, which proxies the call"
+      ],
+      why: "A tool call is the model's instruction, not the execution. The model only produces text and the provider only handles the request. The harness runs locally with access to the environment, executes the tool, and sends the tool result back in the next request.",
+      ref: "turns"
+    },
+    {
+      q: "You type “hello” and the request logger shows several new requests, not one. What explains the extras?",
+      a: "The harness also asks the model for things like a title and next-prompt suggestions",
+      w: [
+        "The harness repeats each request until the prefix cache has warmed up",
+        "Every tool definition is sent to the model as a request of its own",
+        "The logger splits one long request into several smaller log files"
+      ],
+      why: "Everything AI-generated in the interface is a model provider request: a descriptive title for the conversation, and suggestion-mode requests that guess what you'll type next. The other explanations aren't how harnesses or the logger work.",
+      ref: "turns"
+    },
+    {
+      q: "What does the harness send to the model on each new model provider request in a session?",
+      a: "The entire conversation so far, every time",
+      w: [
+        "Only your newest message, since the model remembers the rest",
+        "A rolling summary of the earlier part of the conversation",
+        "The newest message and the system prompt, nothing else"
+      ],
+      why: "The log file for each request grows with every exchange: previous messages, the agent's replies and everything accumulated go out every time. The model remembers nothing (§ 6), and nothing is summarised unless you compact.",
+      ref: "turns"
+    },
+    {
+      q: "A request carries more tokens than the model's context window allows. What happens to that request?",
+      a: "It fails, and you get no output tokens at all",
+      w: [
+        "The oldest messages are dropped and the rest is sent",
+        "The harness trims the largest tool results until it fits",
+        "It goes through but is billed at a higher overflow rate"
+      ],
+      why: "The context window is a hard limit on a single request. Go over it and the request fails. Nothing quietly trims history for you, and you can't pay your way past it. That is why harnesses add auto-compaction as a protection (Chapter 2).",
+      ref: "context"
+    },
+    {
+      q: "You open a brand-new session and haven't typed anything. How much context is already in it?",
+      a: "Some: the harness has already loaded a system prompt and tools",
+      w: [
+        "None: the context window starts at exactly zero",
+        "None until the agent makes its very first tool call",
+        "Only your AGENTS.md file, and nothing else"
+      ],
+      why: "With a harness, the context never starts at zero. The system prompt tells the model what tools exist, what to do and what role to play, and harnesses differ a lot in how much they send. Chapter 2 measures 6.6k to 68k before any work.",
+      ref: "context"
+    },
+    {
+      q: "Roughly how many attention relationships does a model have to track at 100,000 tokens?",
+      a: "About ten billion",
+      w: [
+        "About a hundred thousand",
+        "About ten million",
+        "About a hundred billion"
+      ],
+      why: "Every token relates to every other, so relationships grow quadratically: 1,000 tokens ≈ 1 million, 10,000 ≈ 100 million, 100,000 ≈ 10 billion. That explosion is why attention degrades as the context fills.",
+      ref: "smart-zone"
+    },
+    {
+      q: "At the time of recording, roughly where does the dumb zone start for state-of-the-art models?",
+      a: "Around 150,000 tokens",
+      w: [
+        "Around 100,000 to 120,000 tokens",
+        "Around 1,000,000 tokens",
+        "Around 18,000 tokens"
+      ],
+      why: "The consensus was about 150k. The 100–120k figure is where it sat a course edition earlier; it moves up as models improve. A million is the advertised window, and 18k is a typical interaction, not a threshold.",
+      ref: "smart-zone"
+    },
+    {
+      q: "Your session has just passed 150k tokens and the coding work isn't finished. What does the chapter recommend?",
+      a: "Start working out how to bail out: hand off, clear, or change approach",
+      w: [
+        "Carry on, because quality only drops off a cliff much later on",
+        "Move the session to a model with a two-million-token window",
+        "Raise the effort level so the model can reason through the noise"
+      ],
+      why: "The dumb zone is a slope, not a cliff: you're already losing quality, not waiting for a drop. A bigger window doesn't buy smart zone; it exists for retrieval. More effort burns tokens faster and makes it worse.",
+      ref: "smart-zone"
+    },
+    {
+      q: "If the dumb zone starts around 150k, why do providers advertise context windows of a million tokens?",
+      a: "It's a good headline, and uses like retrieval don't need peak reasoning",
+      w: [
+        "The dumb zone only affects cheaper models, not the flagship ones",
+        "Prefix caching removes attention degradation for long sessions",
+        "Coding agents compact automatically, so the limit is never reached"
+      ],
+      why: "The chapter gives two reasons: the headline, and use cases such as retrieving text from a long document that don't need peak performance. Caching lowers cost, not attention degradation, and the dumb zone applies to every model.",
+      ref: "smart-zone"
+    },
+    {
+      q: "You run `/clear`. Where does anything from the cleared session still survive?",
+      a: "Only in the environment, such as files the agent saved to disk",
+      w: [
+        "In the harness, which keeps the cleared messages for later",
+        "In the model, which learned from the session's requests",
+        "In the prefix cache, which persists from one session to the next"
+      ],
+      why: "The model is stateless, and the harness is stateful only within a session: clearing forgets everything. The environment keeps state indefinitely, which is why the chapter says to save what matters there.",
+      ref: "statelessness"
+    },
+    {
+      q: "Someone wants their agent to remember their preferences across sessions. What does the chapter recommend first?",
+      a: "Save what matters in the environment, such as the codebase, and be wary of bolt-on memory",
+      w: [
+        "Add a memory system so the model can update its weights over time",
+        "Keep a single session open indefinitely so the harness remembers",
+        "Put the preferences into the model provider's account settings"
+      ],
+      why: "“My codebase is my memory system.” Default to statelessness and keep important memory in the environment. Memory systems are ways to augment the environment, but the chapter says to be suspicious of them; nothing updates a model's weights.",
+      ref: "statelessness"
+    },
+    {
+      q: "In a long session, which number on the bill is usually by far the biggest?",
+      a: "Input tokens, because each request carries the whole session",
+      w: [
+        "Output tokens, because they're billed at a much higher rate",
+        "Thinking tokens, because they're hidden from the interface",
+        "Cache creation tokens, which are written on every request"
+      ],
+      why: "Output is pricier per token, but a response is often only a few hundred tokens. The input is the entire session so far, re-sent on every request, so it dominates. Cache creation happens mainly on the first request; later ones read the cache.",
+      ref: "cost"
+    },
+    {
+      q: "A request reads 22,000 tokens from the prefix cache and sends about 500 uncached input tokens. With cache reads at a tenth of the input price, roughly what input is it billed as?",
+      a: "About 2,700 input tokens",
+      w: [
+        "About 22,500 input tokens",
+        "About 500 input tokens",
+        "About 220 input tokens"
+      ],
+      why: "22,000 cached tokens cost about as much as 2,200 normal ones; add the 500 uncached and you get about 2,700. Billing it as 22,500 ignores the cache; 500 forgets the cached tokens still cost something.",
+      ref: "cost"
+    },
+    {
+      q: "You take an hour's break between turn 2 and turn 3 of a session. What is likely to happen to the cost of turn 3?",
+      a: "The cache has expired, so the session's tokens are paid at full price again",
+      w: [
+        "Nothing changes: cached tokens are kept for the whole session",
+        "The harness clears the session automatically to save on cost",
+        "The provider bills the idle time as extra output tokens"
+      ],
+      why: "The chapter lists exactly this as one of the variables that make session billing hard: after a long break the cache times out, so the next request has to write it again. Nothing is cleared or billed for idle time.",
+      ref: "cost"
+    },
+    {
+      q: "Why are requests built with what rarely changes at the start and what changes often further down?",
+      a: [
+        "Requests that begin with the same tokens can be read from the prefix cache",
+        "Sessions only append, so each request extends the previous one"
+      ],
+      w: [
+        "The model pays the most attention to the start of the context",
+        "Providers bill the first ten thousand tokens of a request at zero",
+        "Output tokens get cheaper when the request prefix is stable"
+      ],
+      why: "A prefix cache rewards requests that start like a recent one, and sessions grow by appending, so a stable start keeps hitting the cache. The chapter makes no claim about attention favouring the start, and output pricing doesn't depend on the prefix.",
+      ref: "cost"
+    },
+    {
+      q: "The agent writes a call to a library function with a signature that doesn't exist. The library's docs were never in the context. What kind of hallucination is it, and what's the fix?",
+      a: "Factuality; load the information into context",
+      w: [
+        "Faithfulness; clear the context window",
+        "Faithfulness; raise the effort level",
+        "Factuality; lower the temperature"
+      ],
+      why: "The first question of the decision tree: was the information in context? No, so it's a factuality problem: the model was relying on blurry parametric knowledge. The fix is contextual knowledge, such as the docs or a web search. Temperature doesn't add missing facts.",
+      ref: "hallucination"
+    },
+    {
+      q: "You pasted the API docs an hour ago. The session is at 180k tokens, and the agent keeps using a signature that contradicts them. What now?",
+      a: "Treat it as faithfulness: get out of the dumb zone by clearing",
+      w: [
+        "Treat it as factuality: paste the same docs in again",
+        "Treat it as factuality: have the agent search the web",
+        "Treat it as faithfulness: set the temperature to zero"
+      ],
+      why: "The information was in context, so it's faithfulness. At 180k the agent can't find the relevant tokens among all the attention relationships. Pasting more makes it worse. Clear (or hand off) and start lean.",
+      ref: "hallucination"
+    },
+    {
+      q: "In the course example, the model confidently gave outdated X API pricing, even though the change happened before its knowledge cutoff. Why?",
+      a: "Parametric knowledge is a lossy compression, a blurry image rather than a database",
+      w: [
+        "Its knowledge cutoff was in fact earlier than the pricing change",
+        "The web search tool returned stale results from an old cache",
+        "The session was already deep in the dumb zone at that moment"
+      ],
+      why: "The change was before the cutoff, so it was in the training data, but parametric knowledge stores “fuzzy vibes”, not facts. That's the second source of factuality errors: things before the cutoff that the model only holds as a blurry image.",
+      ref: "hallucination"
+    },
+    {
+      q: "Which statements about parametric knowledge are true?",
+      a: [
+        "It is frozen at the model's knowledge cutoff",
+        "It can't be patched without retraining the model",
+        "It's stored in the weights, not as a database of facts"
+      ],
+      w: [
+        "It's updated each time the agent saves a file to the environment",
+        "It's more reliable than the contextual knowledge in the window"
+      ],
+      why: "Training encodes knowledge into frozen parameters at a cutoff, and new information means retraining. Saving files changes the environment, never the weights. Agents hallucinate far less from contextual knowledge.",
+      ref: "hallucination"
+    },
+    {
+      q: "What does raising the effort level actually make the model do?",
+      a: "Produce more reasoning tokens before its answer",
+      w: [
+        "Use a larger context window for the request",
+        "Sample with a lower temperature for accuracy",
+        "Spawn more subagents to divide up the task"
+      ],
+      why: "Effort controls how much the model “shows its working”: the reasoning tokens behind chain-of-thought prompting. It doesn't change the window, the temperature or delegation.",
+      ref: "effort"
+    },
+    {
+      q: "Besides cost, what does the chapter call the critical downside of high effort?",
+      a: "The extra tokens fill the context, so you reach the dumb zone sooner",
+      w: [
+        "Reasoning tokens are billed at the cached-input rate instead",
+        "It switches off the prefix cache for the rest of the session",
+        "It makes the model ignore parts of the system prompt"
+      ],
+      why: "Effort is a latency trade-off too: more tokens per task means burning through the smart zone faster and leaving less room for the actual work. Reasoning tokens are billed like output, not cached input.",
+      ref: "effort"
+    },
+    {
+      q: "Which effort strategy does the chapter recommend for everyday work?",
+      a: "Pick one setting, usually medium, and stick with it",
+      w: [
+        "Max for anything that matters, low for everything else",
+        "Tune the effort per task to keep the bill at a minimum",
+        "Extra high everywhere, since quality is what matters most"
+      ],
+      why: "Avoid max and mostly extra high: they mainly buy benchmark points. Constant per-task tuning is min-maxing; consistency matters more, and the author runs one model at medium effort for everything.",
+      ref: "effort"
+    },
+    {
+      q: "How much of the result does the chapter attribute to the model, versus the harness plus environment?",
+      a: "About half and half",
+      w: [
+        "Almost all of it; the harness barely matters",
+        "Almost none of it; any model will do",
+        "About a tenth; the environment is the rest"
+      ],
+      why: "The author considers the model roughly 50-50 with the harness plus environment. A bad model gets you nowhere, so it isn't negligible, but any top-tier model will probably do, and harness and environment work transfers across models.",
+      ref: "choosing-a-model"
+    },
+    {
+      q: "You want to know which of two models is better for your team. What does the chapter say is the strongest evidence?",
+      a: "Run the same task on both setups several times and compare",
+      w: [
+        "Each model's position on a reputable public leaderboard",
+        "Each model's price per million output tokens on the API",
+        "How many tokens each model spends to finish one task"
+      ],
+      why: "Public graphs are an analogy for your own assessment, and they don't look like your daily tasks. Same inputs, two setups (models, effort levels or harnesses), several runs, notes: that beats any chart. Raw price and token counts ignore what you get for them.",
+      ref: "choosing-a-model"
+    },
+    {
+      q: "A model spends a lot of tokens per task, but each token is cheap. How does the chapter say you should judge it?",
+      a: "By cost per task against the quality it delivers",
+      w: [
+        "As inefficient, because token count is what matters",
+        "As efficient only on a subscription plan, never the API",
+        "As efficient only when it's run at a low effort level"
+      ],
+      why: "Efficiency is the key: not raw tokens, but what you get for the money. A token-hungry model can be cheap per task. You're also choosing a pricing structure (subscriptions are much cheaper than API rates), but that's a separate factor.",
+      ref: "choosing-a-model"
+    },
+    {
+      q: "The chapter compares the model to an employee. What is the lesson?",
+      a: "Invest in infrastructure any model can succeed in, because models come and go",
+      w: [
+        "Onboard each new model by training it on your team's codebase",
+        "Keep the same model forever to avoid having to onboard another",
+        "Hire the model with the most experience in your tech stack"
+      ],
+      why: "Employees come and go, so invest in the company infrastructure that lets any of them succeed. Improve the harness and environment so you can swap models freely. Nobody trains models on their codebase here.",
+      ref: "choosing-a-model"
+    },
+    {
+      q: "What is the core trick that makes subagents save context?",
+      a: "They spend tokens in their own context window and return only a summary",
+      w: [
+        "They share the parent's context window, so nothing is resent",
+        "They run on a cheaper model, so the parent can skip the work",
+        "They keep a permanent memory that persists between sessions"
+      ],
+      why: "The orchestrator delegates, a junior researcher goes off and reports back. The subagent's tokens never enter the parent's window; only the summary does. Model choice is configurable but isn't the trick, and subagents don't persist.",
+      ref: "subagents"
+    },
+    {
+      q: "Which statements about subagents match the chapter?",
+      a: [
+        "An orchestrator can run several of them in parallel",
+        "Each can get its own system prompt, model and effort level",
+        "Some harnesses let them spawn subagents of their own"
+      ],
+      w: [
+        "They see the orchestrator's full context while they work",
+        "They should only be used once the parent is in the dumb zone"
+      ],
+      why: "Subagents can run in parallel, be configured individually, and in some harnesses recurse (others allow one level). They start with a fresh context, not the parent's, and they're a technique for staying out of the dumb zone, not for after you're in it.",
+      ref: "subagents"
+    }
+  ]
+};
+</script>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+<script src="quiz.js"></script>
+</body>
+</html>

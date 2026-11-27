@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part One › 6.8</div>
-    <div class="chapter-tag">Chapter 6.8</div>
+    <div class="crumbs">Chapter 9 › Part One › 9.8</div>
+    <div class="chapter-tag">Chapter 9.8</div>
     <h1>Explore Before You Commit</h1>
     <p class="lede">Not every issue should go straight to implementation. A cheap, read-only explore run verifies the claims, finds the code, and surfaces the open questions first.</p>
     <p>So far the factory has taken an issue, implemented it, reviewed it and merged it. But feedback from outside your repo is vague, rude, sometimes wrong, and often duplicated. It needs an <b>explore</b> phase before anyone builds anything. Explore is the front door of the software factory.</p>
@@ -24,7 +24,7 @@
   <div class="row"><div>
     <h2 id="why-explore"><span class="sec">§ 1</span>Why explore first</h2>
     <p>Work arrives from many places: public issues, bug reports from tools like Bugsnag or Sentry, slow-query alerts, scheduled jobs. Very little of it is ready to implement.</p>
-    <figure class="narrow"><img src="assets/sf1-08-01.png" alt="Public issues, bug reports and cron jobs all feed arrows into an Explore step"><figcaption><b>Fig 6.8.1</b>Every source of work enters the factory through Explore.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf1-08-01.png" alt="Public issues, bug reports and cron jobs all feed arrows into an Explore step"><figcaption><b>Fig 9.8.1</b>Every source of work enters the factory through Explore.</figcaption></figure>
     <p>To see the problem, the course project has a <b>Send feedback</b> button on every page. It files a GitHub issue with the page it was sent from on the first line. The lesson fills the tracker with about nine issues written as an outsider would: vague, rude, hard to specify, some depending on a decision from the dev team, and including a near-duplicate pair. A few of them:</p>
     <div class="tbl"><table>
       <tr><th>Page</th><th>Title</th><th>What happened?</th></tr>
@@ -43,7 +43,7 @@
     <h2 id="batch"><span class="sec">§ 2</span>One run, the whole batch</h2>
     <p>The trigger is the <code>agent:explore</code> label. Label all the issues at once in a bulk edit. The run then ignores which issue fired it: it explores <b>every open issue</b> labelled <code>agent:explore</code>, together, as one batch.</p>
     <p>Batching matters for two reasons. One agent can handle a lot of information at once. And only an agent that sees the whole batch can recognise patterns and duplicates: one run per ticket would read the same code three times and never notice.</p>
-    <p>The workflow has two jobs. <b>explore</b> runs the agent, which holds no GitHub token at all. <b>apply</b> runs no agent: it checks the plan the agent returned, and only then writes comments, moves labels and closes duplicates. The explore job's steps include the retro's additions from <a class="x" href="sf-retro-run.html#findings">6.7</a>:</p>
+    <p>The workflow has two jobs. <b>explore</b> runs the agent, which holds no GitHub token at all. <b>apply</b> runs no agent: it checks the plan the agent returned, and only then writes comments, moves labels and closes duplicates. The explore job's steps include the retro's additions from <a class="x" href="sf-retro-run.html#findings">9.7</a>:</p>
 <pre class="code">- name: Cache agent-browser's Chrome
 - name: Install agent-browser
 - name: Explore
@@ -73,7 +73,7 @@
 
 Include filenames, and lines of code. Remember that the agent that implements will use your exploration as an input.</pre>
     <p>That last line matters. The work done during exploration feeds the implement step: the implementer gets the file names and lines it needs, so it doesn't have to explore the codebase as hard.</p>
-    <figure class="narrow"><img src="assets/sf1-08s-05.png" alt="A pipeline of five steps: Explore, Approve, Implement, Review, Merge"><figcaption><b>Fig 6.8.2</b>The factory pipeline. Explore's findings are the input to Implement.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf1-08s-05.png" alt="A pipeline of five steps: Explore, Approve, Implement, Review, Merge"><figcaption><b>Fig 9.8.2</b>The factory pipeline. Explore's findings are the input to Implement.</figcaption></figure>
   </div><aside class="refs"></aside></div>
 
   <div class="row"><div>
@@ -103,7 +103,7 @@ Include filenames, and lines of code. Remember that the agent that implements wi
     <p>The apply job acts on the plan with a little bash, posting each comment (and attaching that issue's screenshots):</p>
 <pre class="code">jq -r '.comment' &lt;&lt;&lt; "$entry" &gt; /tmp/comment.md
 gh issue comment "$n" --body-file /tmp/comment.md "${attach[@]}"</pre>
-    <p>Before that, apply checks the whole plan: every issue in the batch exactly once, no empty comments, and every duplicate pointing at a surviving issue. A plan that breaks a rule is refused and nothing is written. The schema later gains a <code>tag</code> field for the verdict (see <a class="x" href="sf-chaining.html">6.9</a>).</p>
+    <p>Before that, apply checks the whole plan: every issue in the batch exactly once, no empty comments, and every duplicate pointing at a surviving issue. A plan that breaks a rule is refused and nothing is written. The schema later gains a <code>tag</code> field for the verdict (see <a class="x" href="sf-chaining.html">9.9</a>).</p>
     <div class="callout personal"><div class="ic">✎</div><div><p><b class="t">Personal note</b>Worth reading the explore task's source directly: the workflow <a class="x" href="../cohort-005-project/.github/workflows/agent-explore.yml">agent-explore.yml</a> (its header comments explain the design), the prompt <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/explore/prompt.md">explore/prompt.md</a>, and the schema <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/explore/plan-schema.ts">explore/plan-schema.ts</a>.</p></div></div>
   </div><aside class="refs"></aside></div>
 
@@ -111,24 +111,24 @@ gh issue comment "$n" --body-file /tmp/comment.md "${attach[@]}"</pre>
   <div class="row"><div>
     <h2 id="results"><span class="sec">§ 5</span>Reading the results</h2>
     <p>In the run log you can watch the explorers use <code>agent-browser</code> to open the dev servers they started and click through the app to test what people reported. Six minutes in, nine issues had become six groups, and all six explorers were done.</p>
-    <figure><img src="assets/sf1-08s-06.png" alt="GitHub Actions log of the Explore step: the agent notes all six explorers are done, then drives agent-browser against a local dev server to capture a toast screenshot"><figcaption><b>Fig 6.8.3</b>The explore log: agent-browser driving a dev server to gather evidence.</figcaption></figure>
+    <figure><img src="assets/sf1-08s-06.png" alt="GitHub Actions log of the Explore step: the agent notes all six explorers are done, then drives agent-browser against a local dev server to capture a toast screenshot"><figcaption><b>Fig 9.8.3</b>The explore log: agent-browser driving a dev server to gather evidence.</figcaption></figure>
     <p>The log also shows where the agent struggled. One line reads: “The save didn't persist. That's likely because I edited Monaco programmatically rather than through the UI, so I won't claim a save bug.” That's a good target for a retro.</p>
-    <figure><img src="assets/sf1-08s-07.png" alt="GitHub issue list with eight open issues, each showing one comment"><figcaption><b>Fig 6.8.4</b>After the run: one explore comment on each surviving issue.</figcaption></figure>
+    <figure><img src="assets/sf1-08s-07.png" alt="GitHub issue list with eight open issues, each showing one comment"><figcaption><b>Fig 9.8.4</b>After the run: one explore comment on each surviving issue.</figcaption></figure>
 
     <h3>Examples</h3>
     <p><b>“My name isn't Emma...”</b> The comment says the claim holds, but the cause is CSS, not code. “Even the shortest seeded name, ‘Hana Kim’ (64px), overflows, so <b>every user</b> is affected.” A screenshot shows “Emma ...” cut off in the bottom left: exactly the evidence needed to decide.</p>
     <p><b>“Editing a course looks ugly.”</b> Nothing is objectively broken in dark mode: “The ‘grim’ and ‘too much information’ feeling is subjective: low contrast between the dark-grey cards and the near-black background, a dense Content tab.” Screenshots of every tab let you judge for yourself.</p>
     <p><b>“Confetti.”</b> The claim holds: the welcome page is a static card with a static party-popper icon, there's no confetti library, and nothing in the app handles <code>prefers-reduced-motion</code>. It's a two-way door: add a dependency such as <code>canvas-confetti</code>.</p>
     <div class="figpair">
-      <figure><img src="assets/sf1-08s-08.png" alt="Explore comment on issue 5 with an Evidence screenshot of the app where the user name in the bottom-left footer is truncated to 'Emma ...', followed by Door: two-way and Blast Radius"><figcaption><b>Fig 6.8.5</b>“My name isn't Emma...”: screenshot evidence, door and blast radius.</figcaption></figure>
-      <figure><img src="assets/sf1-08s-10.png" alt="Explore comment on the Confetti issue: the claim holds, paths into the welcome page, and a screenshot of the static welcome card"><figcaption><b>Fig 6.8.6</b>“Confetti”: the claim holds, with the code paths and UI evidence.</figcaption></figure>
+      <figure><img src="assets/sf1-08s-08.png" alt="Explore comment on issue 5 with an Evidence screenshot of the app where the user name in the bottom-left footer is truncated to 'Emma ...', followed by Door: two-way and Blast Radius"><figcaption><b>Fig 9.8.5</b>“My name isn't Emma...”: screenshot evidence, door and blast radius.</figcaption></figure>
+      <figure><img src="assets/sf1-08s-10.png" alt="Explore comment on the Confetti issue: the claim holds, paths into the welcome page, and a screenshot of the static welcome card"><figcaption><b>Fig 9.8.6</b>“Confetti”: the claim holds, with the code paths and UI evidence.</figcaption></figure>
     </div>
-    <figure><img src="assets/sf1-08s-09.png" alt="Screenshot in the explore comment of the course editor's Content tab in dark mode, showing modules and lessons"><figcaption><b>Fig 6.8.7</b>“Editing a course looks ugly”: screenshots of the editor so a human can judge.</figcaption></figure>
+    <figure><img src="assets/sf1-08s-09.png" alt="Screenshot in the explore comment of the course editor's Content tab in dark mode, showing modules and lessons"><figcaption><b>Fig 9.8.7</b>“Editing a course looks ugly”: screenshots of the editor so a human can judge.</figcaption></figure>
     <div class="callout key"><div class="ic">!</div><div><p><b class="t">Seed data pays off</b>Runs like this repay good seeded data. With realistic data, the screenshots show how the app really looks to users.</p></div></div>
 
     <h3>Duplicates</h3>
     <p>“App is in dark mode, my computer is in light mode” was closed as a duplicate of #12, with a one-line reason. On #12 the comment reads: “The claim holds. The app never reads the OS theme.”</p>
-    <figure><img src="assets/sf1-08s-11.png" alt="Issue closed as duplicate, with the comment 'Same root cause as #12: app/root.tsx only reads localStorage and never checks prefers-color-scheme' and 'Closed as duplicate of #12'"><figcaption><b>Fig 6.8.8</b>A duplicate closed onto the oldest issue, with a one-line reason.</figcaption></figure>
+    <figure><img src="assets/sf1-08s-11.png" alt="Issue closed as duplicate, with the comment 'Same root cause as #12: app/root.tsx only reads localStorage and never checks prefers-color-scheme' and 'Closed as duplicate of #12'"><figcaption><b>Fig 9.8.8</b>A duplicate closed onto the oldest issue, with a one-line reason.</figcaption></figure>
   </div><aside class="refs"></aside></div>
 
   <!-- 6 -->
@@ -139,8 +139,8 @@ gh issue comment "$n" --body-file /tmp/comment.md "${attach[@]}"</pre>
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-retro-run.html"><small>← Previous</small>6.7 · Retro a Run</a>
-    <a href="sf-chaining.html" style="text-align:right"><small>Next →</small>6.9 · Chaining the Whole Factory</a>
+    <a href="sf-retro-run.html"><small>← Previous</small>9.7 · Retro a Run</a>
+    <a href="sf-chaining.html" style="text-align:right"><small>Next →</small>9.9 · Chaining the Whole Factory</a>
   </div>
 </main>
 </div>

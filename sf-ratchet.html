@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part Two › 6.14</div>
-    <div class="chapter-tag">Chapter 6.14</div>
+    <div class="crumbs">Chapter 9 › Part Two › 9.14</div>
+    <div class="chapter-tag">Chapter 9.14</div>
     <h1>The Ratchet</h1>
     <p class="lede">Roll out a lint rule over an existing repo one small PR at a time.</p>
     <p>A common question is how to roll out a new lint rule over a repo that doesn't pass it yet. This page designs a factory task for that, the <b>lint rule ratchet</b>: once a day, find a failing lint rule and make a PR that fixes one instance of it. Like the previous design, it is a whiteboard exercise with the same building blocks: orchestrator, runner, git host, ticket tracker and human.</p>
@@ -22,7 +22,7 @@
   <!-- 1 -->
   <div class="row"><div>
     <h2 id="gap"><span class="sec">§ 1</span>The gap being closed</h2>
-    <p>The <a class="x" href="feedback-loops.html#pre-commit">file size check</a> from Chapter 5 runs through <code>lint-staged</code>, so it only sees the files in a commit:</p>
+    <p>The <a class="x" href="feedback-loops.html#pre-commit">file size check</a> from Chapter 8 runs through <code>lint-staged</code>, so it only sees the files in a commit:</p>
 <pre class="code">"lint-staged": {
   "*": [
     "biome format --no-errors-on-unmatched --files-ignore-unknown=true",
@@ -50,8 +50,8 @@
       <li>A <b>human</b> reviews the PR.</li>
     </ol>
     <div class="figpair">
-      <figure><img src="assets/sf2-05s-01.png" alt="Whiteboard under the heading Lint Rule Ratchet: Orchestrator 'Once a day, spawn a runner' and Git Host 'Fetch existing ratchet PRs' both point into Runner 'Stop if >5 existing PRs'"><figcaption><b>Fig 6.14.1</b>The start of each run: the daily clock and the fetch of open ratchet PRs.</figcaption></figure>
-      <figure><img src="assets/sf2-05s-05.png" alt="Whiteboard flow: Runner 'Run lint rules and find failures', Runner 'Fix one failure', Git Host 'Make a PR with the failure, with the ratchet label', Human 'Reviews the PR'"><figcaption><b>Fig 6.14.2</b>The rest of the run: find failures, fix one, open a labelled PR for human review.</figcaption></figure>
+      <figure><img src="assets/sf2-05s-01.png" alt="Whiteboard under the heading Lint Rule Ratchet: Orchestrator 'Once a day, spawn a runner' and Git Host 'Fetch existing ratchet PRs' both point into Runner 'Stop if >5 existing PRs'"><figcaption><b>Fig 9.14.1</b>The start of each run: the daily clock and the fetch of open ratchet PRs.</figcaption></figure>
+      <figure><img src="assets/sf2-05s-05.png" alt="Whiteboard flow: Runner 'Run lint rules and find failures', Runner 'Fix one failure', Git Host 'Make a PR with the failure, with the ratchet label', Human 'Reviews the PR'"><figcaption><b>Fig 9.14.2</b>The rest of the run: find failures, fix one, open a labelled PR for human review.</figcaption></figure>
     </div>
     <p>The ratchet label answers two design questions at once. Because the runner sees every open ratchet PR, it can avoid fixing a failure that already has a PR, so no work is duplicated. And if a human stops reviewing, the open PRs pile up until there are more than five, and the ratchet pauses itself.</p>
   </div><aside class="refs"></aside></div>
@@ -69,7 +69,7 @@
     <p>With five fixes per run, each is still its own PR, and the human reviews each one individually.</p>
     <h3>A second trigger: on merge</h3>
     <p>Another option is a second trigger. When the human <b>merges</b> a ratchet PR, the merge is an event the orchestrator picks up, and it immediately spawns another runner. A developer who likes what they see and wants to move faster just keeps merging, and the ratchet keeps churning.</p>
-    <figure class="narrow"><img src="assets/sf2-05s-06.png" alt="Whiteboard: the flow now ends with Human 'Merges the PR', which points to Orchestrator 'On merge, spawn another runner', which loops back up to Runner 'Stop if >5 existing PRs'"><figcaption><b>Fig 6.14.3</b>A merge-triggered loop: each merge spawns the next run.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-05s-06.png" alt="Whiteboard: the flow now ends with Human 'Merges the PR', which points to Orchestrator 'On merge, spawn another runner', which loops back up to Runner 'Stop if >5 existing PRs'"><figcaption><b>Fig 9.14.3</b>A merge-triggered loop: each merge spawns the next run.</figcaption></figure>
     <div class="callout key"><div class="ic">!</div><div><p><b class="t">An accelerator that adapts</b>The merge trigger is a particularly nice accelerator because it adapts to the speed the developer wants to move that day.</p></div></div>
   </div><aside class="refs"></aside></div>
 
@@ -80,8 +80,8 @@
 <pre class="code">npm run lint:all      # every rule, including the ones known to fail
 npm run lint:strict   # only the rules expected to pass</pre>
     <p>The whole point of the ratchet is moving rules from the first bucket into the second, until the two are equivalent. That needs a <b>graduation step</b>: when the runner runs a rule and <b>none of its instances fail</b>, it moves the rule into <code>lint:strict</code> and makes a PR with the graduation, which the human merges.</p>
-    <figure class="narrow"><img src="assets/sf2-05s-08.png" alt="Whiteboard: beside the runner steps are the commands 'npm run lint:all' and 'npm run lint:strict'; from Runner 'Run lint rules and find failures' a new branch leads to Runner 'If none fail, graduate to lint:strict' and Git Host 'Make a PR with the graduation'"><figcaption><b>Fig 6.14.4</b>The graduation branch: a rule with no remaining failures moves into the strict set.</figcaption></figure>
-    <p>Over time the ratchet tightens. Eventually there is no difference between <code>all</code> and <code>strict</code>, and <code>lint:all</code> can be deleted. The result is a reproducible ratchet for adopting any lint rule, including the <a class="x" href="feedback-loops.html#lint-rules">custom lint rules</a> from Chapter 5.</p>
+    <figure class="narrow"><img src="assets/sf2-05s-08.png" alt="Whiteboard: beside the runner steps are the commands 'npm run lint:all' and 'npm run lint:strict'; from Runner 'Run lint rules and find failures' a new branch leads to Runner 'If none fail, graduate to lint:strict' and Git Host 'Make a PR with the graduation'"><figcaption><b>Fig 9.14.4</b>The graduation branch: a rule with no remaining failures moves into the strict set.</figcaption></figure>
+    <p>Over time the ratchet tightens. Eventually there is no difference between <code>all</code> and <code>strict</code>, and <code>lint:all</code> can be deleted. The result is a reproducible ratchet for adopting any lint rule, including the <a class="x" href="feedback-loops.html#lint-rules">custom lint rules</a> from Chapter 8.</p>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Ratchet task</b>The <code>/software-factory</code> <a class="x" href="../cohort-005-project/.agents/skills/software-factory/EXAMPLE-TASKS.md">example tasks</a> describe the same idea with an <b>exception list</b> instead of two scripts: the rule enforces on passing files, and failing ones sit on the list. Triggered by a daily clock, a run takes one file off the list, fixes it until the stricter check passes, and opens a PR, which triggers an automated review run. Once the list is empty, the run has nothing to take and the migration is done. “One small PR a day keeps human review cheap, and the check only ever gets stricter.”</p></div></div>
   </div><aside class="refs"></aside></div>
 
@@ -89,7 +89,7 @@ npm run lint:strict   # only the rules expected to pass</pre>
   <div class="row"><div>
     <h2 id="board"><span class="sec">§ 5</span>The finished board</h2>
     <p>The final board drops the merge trigger to keep the diagram simple, and shows only <code>npm run lint:strict</code> beside the runner.</p>
-    <figure><img src="assets/sf2-05s-09.png" alt="Final Lint Rule Ratchet whiteboard: Orchestrator 'Once a day, spawn a runner' and Git Host 'Fetch existing ratchet PRs' feed Runner 'Stop if >5 existing PRs', then 'Run lint rules and find failures', which branches to 'Fix one failure' and 'Make a PR with the failure, with the ratchet label', or to 'If none fail, graduate to lint:strict' and 'Make a PR with the graduation'; both end at Human 'Merges the PR'"><figcaption><b>Fig 6.14.5</b>The finished ratchet: fix one failure per run, or graduate the rule once nothing fails.</figcaption></figure>
+    <figure><img src="assets/sf2-05s-09.png" alt="Final Lint Rule Ratchet whiteboard: Orchestrator 'Once a day, spawn a runner' and Git Host 'Fetch existing ratchet PRs' feed Runner 'Stop if >5 existing PRs', then 'Run lint rules and find failures', which branches to 'Fix one failure' and 'Make a PR with the failure, with the ratchet label', or to 'If none fail, graduate to lint:strict' and 'Make a PR with the graduation'; both end at Human 'Merges the PR'"><figcaption><b>Fig 9.14.5</b>The finished ratchet: fix one failure per run, or graduate the rule once nothing fails.</figcaption></figure>
     <h3>What the design shows</h3>
     <ul>
       <li>The orchestrator can run <b>loops</b>.</li>
@@ -109,8 +109,8 @@ npm run lint:strict   # only the rules expected to pass</pre>
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-improve-architecture.html"><small>← Previous</small>6.13 · Improve Codebase Architecture</a>
-    <a href="sf-morning-rebase.html" style="text-align:right"><small>Next →</small>6.15 · The Morning Rebase</a>
+    <a href="sf-improve-architecture.html"><small>← Previous</small>9.13 · Improve Codebase Architecture</a>
+    <a href="sf-morning-rebase.html" style="text-align:right"><small>Next →</small>9.15 · The Morning Rebase</a>
   </div>
 </main>
 </div>

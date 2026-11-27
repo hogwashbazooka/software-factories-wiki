@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part Two › 6.15</div>
-    <div class="chapter-tag">Chapter 6.15</div>
+    <div class="crumbs">Chapter 9 › Part Two › 9.15</div>
+    <div class="chapter-tag">Chapter 9.15</div>
     <h1>The Morning Rebase</h1>
     <p class="lede">Rebase every stale PR overnight, and call an agent only when a script can't.</p>
     <p>Some PRs get left out to dry. A two-week-old PR sits on the list while the codebase churns underneath it, and nobody is sure what it would take to get it ready. This page designs a factory task called <b>Auto-Rebase</b>: once a day, maybe at midnight, every open PR gets rebased against its base branch, so that by morning the merge conflicts are hopefully solved. It is a whiteboard design built from the same five roles as before: human, ticket tracker, runner, git host and orchestrator.</p>
@@ -24,7 +24,7 @@
     <h2 id="fan-out"><span class="sec">§ 1</span>Fetch the stale PRs, one runner each</h2>
     <p>The flow starts with the <b>git host fetching the PRs that are out of date with their bases</b>, once a day at midnight. Midnight is assumed to be a safe moment: if all the developers share a time zone, there's no need to hunt for a slot, and CI is quieter. Depending on the design, it might be safe enough to run during the day too.</p>
     <p>The orchestrator counts those PRs and <b>schedules one runner per PR</b>. The idea is to fetch only PRs that the git host (GitHub, say) has flagged as having merge conflicts, so every runner has real work to do.</p>
-    <figure class="narrow"><img src="assets/sf2-06s-02.png" alt="Whiteboard: Git Host 'Fetch PRs that are out of date with their bases' and Orchestrator 'Once per day, at midnight' both point to Orchestrator 'Orchestrator schedules one runner per PR', which leads to Runner 'One runner per PR'"><figcaption><b>Fig 6.15.1</b>A midnight clock and a fetch of stale PRs fan out into one runner per PR.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-06s-02.png" alt="Whiteboard: Git Host 'Fetch PRs that are out of date with their bases' and Orchestrator 'Once per day, at midnight' both point to Orchestrator 'Orchestrator schedules one runner per PR', which leads to Runner 'One runner per PR'"><figcaption><b>Fig 9.15.1</b>A midnight clock and a fetch of stale PRs fan out into one runner per PR.</figcaption></figure>
     <h3>Why one runner per PR</h3>
     <p>There could be a hundred PRs that all need sorting out at once, and one runner probably shouldn't handle all of them. Every PR needs a runner anyway, even for a scripted rebase, because the code has to be checked out to test that the rebase works. Runners are cheap to spin up, so one per PR is the simple choice.</p>
   </div><aside class="refs"></aside></div>
@@ -37,9 +37,9 @@
       <li><b>If it works</b>, the runner force-pushes back to the git host and the run is done, without spending a single token.</li>
       <li><b>If it conflicts</b>, the runner spins up an agent at that moment to fix the conflicts. If the agent succeeds, it also force-pushes back to the git host.</li>
     </ul>
-    <figure class="narrow"><img src="assets/sf2-06s-04.png" alt="Whiteboard: Runner 'One runner per PR' leads to Runner 'Attempt to rebase via a script', which branches to Runner 'If it works...' then Git Host 'Force-push back to the git host', and to Runner 'If it conflicts, spin up an agent to fix the conflicts'"><figcaption><b>Fig 6.15.2</b>The happy path: a scripted rebase first, an agent only on conflicts, and a force-push either way.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-06s-04.png" alt="Whiteboard: Runner 'One runner per PR' leads to Runner 'Attempt to rebase via a script', which branches to Runner 'If it works...' then Git Host 'Force-push back to the git host', and to Runner 'If it conflicts, spin up an agent to fix the conflicts'"><figcaption><b>Fig 9.15.2</b>The happy path: a scripted rebase first, an agent only on conflicts, and a force-push either way.</figcaption></figure>
     <div class="callout def"><div class="ic">D</div><div><p><b class="t">Force-with-lease</b>The force-push is always <code>--force-with-lease</code>. It only lands if nobody has pushed to the PR since the run read it, so a rebase can never overwrite a developer's newer commits.</p></div></div>
-    <div class="callout key"><div class="ic">!</div><div><p><b class="t">If you have the option of determinism, take it</b>Or at least give it a go. The agent is the fallback for the cases a script can't handle, the same trade as <a class="x" href="feedback-loops.html#determinism">determinism first</a> in Chapter 5.</p></div></div>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">If you have the option of determinism, take it</b>Or at least give it a go. The agent is the fallback for the cases a script can't handle, the same trade as <a class="x" href="feedback-loops.html#determinism">determinism first</a> in Chapter 8.</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 3 -->
@@ -58,14 +58,14 @@
       <li>It <b>labels the PR as blocked</b> on the git host, for visibility.</li>
     </ul>
     <p>The blocked label feeds back into the orchestrator, which from then on <b>schedules one runner per unblocked PR</b>. The label also helps people scanning the PR list see which PRs are current and which aren't.</p>
-    <figure class="narrow"><img src="assets/sf2-06s-06.png" alt="Whiteboard: Runner 'If it conflicts, spin up an agent to fix the conflicts' leads to Runner 'If conflicts can't be easily resolved, or the PR is superseded...', which leads to Ticket Tracker 'Add an issue to the ticket tracker to resolve it'"><figcaption><b>Fig 6.15.3</b>When the agent can't resolve the conflicts, or the PR is superseded, the work goes to a human through the ticket tracker.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf2-06s-06.png" alt="Whiteboard: Runner 'If it conflicts, spin up an agent to fix the conflicts' leads to Runner 'If conflicts can't be easily resolved, or the PR is superseded...', which leads to Ticket Tracker 'Add an issue to the ticket tracker to resolve it'"><figcaption><b>Fig 9.15.3</b>When the agent can't resolve the conflicts, or the PR is superseded, the work goes to a human through the ticket tracker.</figcaption></figure>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · A run never waits for a human</b>“It ends, and the human's later change to the ticket tracker or git host triggers a new run.” The blocked path follows this exactly: the run files an issue, labels the PR and ends. Nothing sits waiting on a human.</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 5 -->
   <div class="row"><div>
     <h2 id="board"><span class="sec">§ 5</span>The finished board</h2>
-    <figure><img src="assets/sf2-06s-07.png" alt="Final Auto-Rebase whiteboard: Git Host fetches out-of-date PRs and Orchestrator fires once per day at midnight; Orchestrator schedules one runner per unblocked PR; Orchestrator 'Label added to a PR' also feeds the runner; Runner attempts a scripted rebase; if it works or an agent fixes the conflicts, Git Host force-pushes; if conflicts can't be resolved or the PR is superseded, Ticket Tracker gets an issue and Git Host labels the PR as blocked"><figcaption><b>Fig 6.15.4</b>The finished Auto-Rebase task, with both triggers, the scripted rebase, the agent fallback and the blocked path.</figcaption></figure>
+    <figure><img src="assets/sf2-06s-07.png" alt="Final Auto-Rebase whiteboard: Git Host fetches out-of-date PRs and Orchestrator fires once per day at midnight; Orchestrator schedules one runner per unblocked PR; Orchestrator 'Label added to a PR' also feeds the runner; Runner attempts a scripted rebase; if it works or an agent fixes the conflicts, Git Host force-pushes; if conflicts can't be resolved or the PR is superseded, Ticket Tracker gets an issue and Git Host labels the PR as blocked"><figcaption><b>Fig 9.15.4</b>The finished Auto-Rebase task, with both triggers, the scripted rebase, the agent fallback and the blocked path.</figcaption></figure>
     <h3>Accelerating or decelerating</h3>
     <p>The main lever is the <b>loop</b>: run it every couple of days, once a week, or only when a certain number of PRs are stale. There are many possible start conditions. Fetching only the relevant PRs is a brake as well.</p>
     <h3>What the design shows</h3>
@@ -94,8 +94,8 @@
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-ratchet.html"><small>← Previous</small>6.14 · The Ratchet</a>
-    <a href="sf-slow-query.html" style="text-align:right"><small>Next →</small>6.16 · The Slow-Query Monitor</a>
+    <a href="sf-ratchet.html"><small>← Previous</small>9.14 · The Ratchet</a>
+    <a href="sf-slow-query.html" style="text-align:right"><small>Next →</small>9.16 · The Slow-Query Monitor</a>
   </div>
 </main>
 </div>

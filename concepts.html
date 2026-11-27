@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concepts · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="concepts">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Part 1 › Chapter 1</div>
+    <div class="chapter-tag">Chapter 1</div>
+    <h1>Concepts</h1>
+    <p class="lede">You get more out of an agent once you know what is actually happening on every request.</p>
+    <p>This chapter is the vocabulary the rest of the wiki builds on: what an agent is made of, how a model picks its words, what travels over the wire on every turn, why long sessions get worse, what you pay for, how agents go wrong, and the dials you can turn. Most of it comes down to one constraint: the context window, and how quickly quality falls as it fills.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="four-parts"><span class="sec">§ 1</span>Model, harness, agent, environment</h2>
+    <p>Every agent setup has four parts:</p>
+    <div class="terms">
+      <div class="term"><b>Model</b><span>The thinking engine. Text in, text out. It sits on a provider's server and charges per request.</span></div>
+      <div class="term"><b>Harness</b><span>What connects the model to the world: Claude Code, Codex, Pi, ChatGPT. It is designed around its environment.</span></div>
+      <div class="term"><b>Environment</b><span>The outside world the agent acts on: usually the file system, or a chat app's documents and web search.</span></div>
+      <div class="term"><b>Agent</b><span>Not a separate thing. It's the name for a model harnessed in an environment.</span></div>
+    </div>
+    <figure class="narrow"><img src="assets/con-01-01.png" alt="Concentric circles: the model at the centre, the harness around it, the agent as a dashed ring around both, and the environment as the large outer circle"><figcaption><b>Fig 1.1</b>The model sits inside the harness. Together they are the agent, which acts inside an environment.</figcaption></figure>
+    <p>Examples: Opus running in Claude Code on your file system, Grok on the Pi harness on your file system, or GPT in ChatGPT with documents, web search and MCP servers. The analogy blurs at the edges. Is an npm script part of the harness or the environment? It lives in the environment, but you could argue either way.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Your leverage is the harness and the environment</b>Everyone reaches for the newest model first, but the model is only the engine of the car. Training your own is out of reach for almost everyone. So the work that pays off is improving the harness and, above all, the environment the agent works in. The rest of this wiki is mostly about the environment.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="non-determinism"><span class="sec">§ 2</span>Non-determinism</h2>
+    <p>A model does <b>next-token prediction</b>. Given the tokens so far (“my favourite colour is”), it scores every candidate for the next token and assigns each a probability: red 32%, blue 28%, orange 14%. A <b>sampler</b> then picks one. It does not always take the most likely candidate. Most samplers use a weighted randomness, so sometimes they pick a less likely or even an unlikely token.</p>
+    <p>The <b>temperature</b> setting controls how random that choice is: high temperature chooses more randomly, low temperature sticks to the most likely option. So why not set it to zero for code, where there is usually one best answer?</p>
+    <div class="figpair">
+      <figure><img src="assets/con-02-01.png" alt="Tokens 'My favourite colour is' with candidates red 30%, blue 28%, orange 14%, a temperature input feeding a sampler, which outputs blue"><figcaption><b>Fig 1.2</b>The sampler picks from the candidates, shaped by temperature.</figcaption></figure>
+      <figure><img src="assets/con-02-02.png" alt="The paper 'Trading Off Diversity and Quality in Natural Language Generation' with a scatter plot of quality against diversity"><figcaption><b>Fig 1.3</b>The likelihood trap: quality peaks at a moderate temperature, not at zero.</figcaption></figure>
+    </div>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">The likelihood trap</b>As you remove diversity and always take the most likely token, human-judged quality first rises, peaks, then falls again.<sup class="cite">1</sup> Fully deterministic output is worse, not better.</p></div></div>
+    <p>Even at temperature zero, a model does not give the same answer twice: it computes massively in parallel and the order of computation matters, so the same model on the same GPU still varies. Non-determinism is baked in. Three consequences:</p>
+    <ul>
+      <li>When you follow an example, your agent will do something different. Get used to the variance.</li>
+      <li>There is always a non-zero chance that a very capable agent does something weird and bad. A good week is a sample, not a guarantee, so it is not a reason to loosen permissions.</li>
+      <li>You can make a system <i>more reliable</i>, but you cannot remove the non-deterministic engine at its base.</li>
+    </ul>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">1</span><span class="who">Hugh Zhang, Daniel Duckworth, Daphne Ippolito, Arvind Neelakantan</span><span class="what">Trading Off Diversity and Quality in Natural Language Generation</span><span class="why">2020. Names the likelihood trap. arxiv.org/abs/2004.10450</span></div>
+  </aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="turns"><span class="sec">§ 3</span>Turns and model provider requests</h2>
+    <p>The harness usually runs on your machine; the model sits in the cloud. The course's <b>request logger</b> is a local proxy you point the agent at, which writes every request and response to a file. Reading those logs is the fastest way to see how an agent really works.</p>
+    <p>A plain “hello” already produces several requests: the reply, a title for the conversation, and suggestions of what you might type next. Everything AI-generated in the interface is a request to the model. And every request carries the <mark>entire conversation so far</mark>: your messages, the agent's replies, and everything accumulated along the way. The file grows with every exchange.</p>
+    <p>Ask the agent to write a file and the model doesn't reply with text. It replies with a <b>tool use</b> block: the <code>write</code> tool with a <code>file_path</code> and <code>content</code>, following the JSON schema the harness sent in the same request. The harness executes it and sends the outcome back in a second request.</p>
+    <div class="tbl"><table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td>Model provider request</td><td>One round trip: a request to the model and its response</td></tr>
+      <tr><td>Model provider</td><td>The service that handles the request (Anthropic, Ollama, …)</td></tr>
+      <tr><td>Tool call</td><td>The model's <i>instruction</i> to use a tool, not its execution</td></tr>
+      <tr><td>Tool result</td><td>The output of the harness executing that tool</td></tr>
+      <tr><td>Turn</td><td>The whole cycle from your message to the agent's answer, including every tool call and result</td></tr>
+    </table></div>
+    <div class="figpair">
+      <figure><img src="assets/con-03-01.png" alt="Diagram titled 'A Single Turn': one model provider request sends a message and receives a tool call, a second sends the tool result and receives a message"><figcaption><b>Fig 1.4</b>One turn, two model provider requests.</figcaption></figure>
+      <figure><img src="assets/con-03-02.png" alt="Request log showing a tool-use block named Write with a JSON body containing file_path and content"><figcaption><b>Fig 1.5</b>In the log, a tool call is just structured output from the model.</figcaption></figure>
+    </div>
+    <p>A single turn can last hours and contain hundreds of model provider requests. The model never touches your disk: it only produces text, and the harness turns that text into actions.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="context"><span class="sec">§ 4</span>Sessions and the context</h2>
+    <p>Everything the agent can see on a request (instructions, tool definitions, parameters, earlier tool calls and results) is its <b>context</b>. It is turned into tokens, and the model predicts a little more text after all of it.</p>
+    <div class="terms">
+      <div class="term"><b>Context window</b><span>The maximum number of tokens a model accepts in one request. A somewhat arbitrary limit set by the provider. Go over it and the request fails with no output at all; nothing trims it for you.</span></div>
+      <div class="term"><b>System prompt</b><span>The instructions the harness sends before you type anything: the tools on offer, the role, high-level rules. The context never starts at zero, and harnesses differ a lot in how much they send.</span></div>
+      <div class="term"><b>Session</b><span>A run of turns in which context accumulates. It ends when you clear it; you can also compact it, or leave and resume it later.</span></div>
+    </div>
+    <figure class="narrow"><img src="assets/con-04-01.png" alt="Diagram titled 'A Session' with three turns, each a row of model provider requests: five, three and four"><figcaption><b>Fig 1.6</b>A session: turns of model provider requests, each one carrying everything before it.</figcaption></figure>
+    <p>Two costs follow from every piece of text in the context: you are billed for it on every request, and too much of it distracts the model the same way it distracts a person. Keep what you send worth sending and relevant to the task.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="smart-zone"><span class="sec">§ 5</span>Smart zone and dumb zone</h2>
+    <p>Modern models accept up to a million tokens. Can they really reason over all of it at once? Think about what the model tracks. One token has no relationships. Two tokens have one. Three have three, five have ten: every new token must be related to every other one, so the number of <b>attention relationships</b> grows quadratically. A thousand tokens is about a million relationships; 100,000 tokens is about ten billion.</p>
+    <div class="figpair">
+      <figure><img src="assets/con-05-01.png" alt="Five token boxes with ten arcs connecting every pair"><figcaption><b>Fig 1.7</b>Five tokens, ten relationships.</figcaption></figure>
+      <figure><img src="assets/con-05-02.png" alt="A curve of quality falling as tokens increase, with a dotted red line at 150k marking where the dumb zone starts"><figcaption><b>Fig 1.8</b>Quality falls as the context fills. Around 150k, you are in the dumb zone.</figcaption></figure>
+    </div>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Attention degradation</b>The more relationships the attention mechanism has to track, the worse it gets at finding the ones that matter: a crowded room with everyone shouting. In practice, the more context you pass, the dumber the agent's decisions get.</p></div></div>
+    <ul>
+      <li><b>Smart zone:</b> early in the window. The agent plans, builds complex software and makes strategic decisions well.</li>
+      <li><b>Dumb zone:</b> later in the window. Results still come, but not the agent's best. Every request also costs more, because it re-sends a huge payload.</li>
+    </ul>
+    <p>At the time of recording, the consensus for state-of-the-art models puts the start of the dumb zone at around <b>150,000 tokens</b>, up from about 100–120k a course edition earlier. The number moves with every model; the mechanism doesn't. Why advertise a million tokens then? It's a good headline, and some uses, such as retrieving text from a long document, don't need peak reasoning. Coding does.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">A slope, not a cliff</b>Quality doesn't drop off a cliff at 150k; it declines slowly. Treat the mark as a signal to start working out how to bail out: hand off, clear, or change approach. Design the whole workflow around making the most of the smart zone.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="statelessness"><span class="sec">§ 6</span>Statelessness</h2>
+    <p>All the state of a session lives in the <b>harness</b>. The model is completely stateless: it processes one request from the context it is given and remembers nothing. The harness keeps the messages and resends them every time, but only until you clear the session.</p>
+    <div class="tbl"><table>
+      <tr><th></th><th>Stateful?</th><th>Scope</th></tr>
+      <tr><td>Model</td><td>No</td><td>One request</td></tr>
+      <tr><td>Harness</td><td>Yes</td><td>One session</td></tr>
+      <tr><td>Environment</td><td>Yes</td><td>Indefinitely: files on disk survive a cleared session</td></tr>
+    </table></div>
+    <figure class="narrow"><img src="assets/con-06-01.png" alt="Two definitions: Stateful carries information forward, sessions are stateful across turns; Stateless carries no information forward, the model is stateless across requests"><figcaption><b>Fig 1.9</b>Sessions are stateful across turns; the model is stateless across requests.</figcaption></figure>
+    <p>Many people want agents to remember them and improve over time, so they bolt on <b>memory systems</b>. The simpler route is to save what matters in the environment, so the harness and model can pull it back out. As Mario Zechner, the creator of Pi, puts it: <i>“my codebase is my memory system.”</i> Default to statelessness, keep important memory in the codebase, and be suspicious of add-on memory.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="cost"><span class="sec">§ 7</span>What it costs</h2>
+    <p>The bill climbs without telling you why, but the numbers are there: the provider returns usage on every model provider request.</p>
+    <ul>
+      <li><b>Input tokens:</b> what you send, which is the whole session so far. Usually by far the bigger number.</li>
+      <li><b>Output tokens:</b> what the model produces, often a few hundred per request. Billed at a much higher rate: five times input at the time of recording. Thinking tokens count as output.</li>
+      <li><b>Cached input tokens:</b> most providers keep a <b>prefix cache</b>. When a request starts with the same tokens as a recent one, the provider reuses that work and bills those tokens at a fraction of the input price (a tenth at the time of recording).</li>
+    </ul>
+    <figure class="narrow"><img src="assets/con-07-01.png" alt="Request log usage block showing input_tokens 504, cache_creation_input_tokens 59 and cache_read_input_tokens 22,331"><figcaption><b>Fig 1.10</b>The second request reads 22k tokens from the cache and pays full price for only about 500.</figcaption></figure>
+    <p>The first request of a session is a <b>cache write</b> (<code>cache_creation_input_tokens</code>); later ones mostly <b>read</b> it. In the example, 22,000 cached tokens cost about as much as 2,200 normal ones. This suits sessions, which only ever append, and it is why harnesses put what rarely changes at the start of a request. It also makes billing hard to reason about: a turn with lots of output is expensive, and an hour's break lets the cache expire.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Sediment rides along on every request</b>Every input token in the first request is re-sent on every request after it. Keeping context small and relevant is good for the agent and for your wallet.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 8 -->
+  <div class="row"><div>
+    <h2 id="hallucination"><span class="sec">§ 8</span>Hallucination</h2>
+    <p>A <b>hallucination</b> is confidently wrong model output. In code it means broken code, a product direction you didn't want, or an insecure API. It comes in two flavours.</p>
+    <div class="compare">
+      <div><h4>Factuality</h4><p>Invented or wrong facts about the world: a function that doesn't exist, a wrong signature, a made-up citation. The cause is a gap in <b>parametric knowledge</b>.</p></div>
+      <div><h4>Faithfulness</h4><p>The right information is in the context, but the model ignores it, drifts from it or does something odd with it. Attention degradation makes it much worse.</p></div>
+    </div>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Parametric vs contextual knowledge</b>Parametric knowledge is what training encoded in the model's weights. It is frozen at a <b>knowledge cutoff</b>, can't be patched without retraining, and is a lossy compression of terabytes into billions of numbers: “fuzzy vibes”, not a database. Contextual knowledge is whatever sits in the context window. Models hallucinate far less when the answer is in front of them.</p></div></div>
+    <p>So factuality hallucinations come from asking about things after the cutoff, or about things before it that the model only holds as a blurry image. In the course example, asked from memory about X API pricing, the model confidently listed tiers that had changed months earlier, still before its cutoff. A web search fixed it.</p>
+    <figure class="narrow"><img src="assets/con-08-01.png" alt="Decision tree: Hallucination! Was the information in context? No leads to Factuality, load the information into context. Yes leads to Faithfulness, get out of the dumb zone. Both lead to Fixed."><figcaption><b>Fig 1.11</b>Diagnosing a hallucination.</figcaption></figure>
+    <div class="tbl"><table>
+      <tr><th>Was the information in the context?</th><th>Problem</th><th>Fix</th></tr>
+      <tr><td>No</td><td>Factuality</td><td>Load it into context. Never trust an unsourced LLM.</td></tr>
+      <tr><td>Yes</td><td>Faithfulness</td><td>Clear the context to get out of the dumb zone</td></tr>
+    </table></div>
+    <p>Faithfulness errors are rare in the smart zone, but because models are non-deterministic they still happen occasionally. Fixing a factuality problem can lead straight into a faithfulness one if you load in too much.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 9 -->
+  <div class="row"><div>
+    <h2 id="effort"><span class="sec">§ 9</span>Effort</h2>
+    <p>Almost every provider now offers an <b>effort</b> dial (<code>/effort</code> in Claude Code), from faster to smarter. In the course example, exploring the repo at <i>low</i> took 1m11s and 11k tokens and got the basics; at <i>max</i> it took 2m15s and 41k tokens, went deeper and even found documentation drift. Slightly better, at four times the tokens.</p>
+    <p>The mechanism is <b>reasoning tokens</b>: the model's own train of thought, produced before its text and tool calls (hidden in Claude Code). The idea goes back to <b>chain-of-thought prompting</b>:<sup class="cite">2</sup> a model asked to show its working gets the cafeteria-apples sum right (23 − 20 + 6 = 9) where a direct answer said 27. Higher effort means more reasoning tokens.</p>
+    <div class="figpair">
+      <figure><img src="assets/con-09-01.png" alt="Chain-of-Thought paper figure comparing standard prompting, which answers 27, with chain-of-thought prompting, which reasons to 9"><figcaption><b>Fig 1.12</b>Showing the working fixes the answer.</figcaption></figure>
+      <figure><img src="assets/con-09-02.png" alt="DeepSWE graph of score against average cost per task, with one model's effort levels joined by a line that flattens at the top"><figcaption><b>Fig 1.13</b>Benchmark score against cost per task across effort levels.</figcaption></figure>
+    </div>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Effort burns smart zone too</b>Effort isn't only a quality-for-cost trade. Every extra reasoning token fills the context, so higher effort reaches the dumb zone sooner and is slower.</p></div></div>
+    <ul>
+      <li><b>Avoid max</b>, and mostly extra-high. They exist largely to win a few benchmark points.</li>
+      <li><b>Medium</b> is the sweet spot for everyday work; low suits mechanical edits; high suits genuinely hard problems.</li>
+      <li>Check benchmarks such as DeepSWE (and their “updated” date), but remember they don't look like your daily work.</li>
+      <li><b>Pick one setting and stick with it.</b> The course author runs one model at medium effort for everything. Consistency beats min-maxing, and tuning the harness and environment pays off across every model.</li>
+    </ul>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">2</span><span class="who">Jason Wei et al.</span><span class="what">Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</span><span class="why">2022. Showing intermediate steps improves reasoning; the idea behind reasoning tokens. arxiv.org/abs/2201.11903</span></div>
+  </aside></div>
+
+  <!-- 10 -->
+  <div class="row"><div>
+    <h2 id="choosing-a-model"><span class="sec">§ 10</span>Choosing a model</h2>
+    <p>The model is roughly <b>half</b> of the result; the harness and environment are the other half. A bad model gets you nowhere, but any model in the top tier will probably be fine, and improving the harness and environment means you can swap to any model and still do well. Think of the model as an employee: employees come and go, so invest in the company infrastructure that lets any of them succeed.</p>
+    <figure class="narrow"><img src="assets/con-10-01.png" alt="DeepSWE scatter plot of score against average cost per task, with the most efficient models grouped toward the top right"><figcaption><b>Fig 1.14</b>Efficiency means score per unit of cost per task, not raw tokens.</figcaption></figure>
+    <ul>
+      <li><b>Judge efficiency, not raw cost.</b> A model that spends lots of tokens can still be cheap if its tokens are cheap. You are also choosing a pricing structure: subscriptions are much cheaper than API rates.</li>
+      <li><b>Match quality to the task.</b> Exploration, research and summaries may only need low effort; detailed planning and code review may justify high. That can mean one model for planning and another for implementation.</li>
+      <li><b>Assess with your own data.</b> Watch your bill like a hawk, and run the same task on two setups (models, effort levels or harnesses), several times, and compare. That beats any public chart.</li>
+      <li><b>Then stop.</b> The longer you work with one model at one effort level, the better you get at prompting it.</li>
+    </ul>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 11 -->
+  <div class="row"><div>
+    <h2 id="subagents"><span class="sec">§ 11</span>Subagents</h2>
+    <p>Every phase of a session (exploration, then implementation) takes a chunk of the context. Doing less legwork in exploration would leave more smart zone for implementation, but worse exploration means worse implementation. Harnesses bridge this by <b>delegating to another agent</b>.</p>
+    <p>The main agent, the <b>orchestrator</b>, spawns a <b>subagent</b> with its own fresh context window. The subagent spends as many tokens as it needs, say exploring the codebase in depth, and reports back a summary. Like a senior developer asking a junior: “research this and report your findings.”</p>
+    <div class="figpair">
+      <figure><img src="assets/con-11-01.png" alt="An orchestrator's context with a small yellow block, linked by dashed lines to a subagent whose large yellow block does the work"><figcaption><b>Fig 1.15</b>The subagent spends the tokens; the orchestrator keeps only the summary.</figcaption></figure>
+      <figure><img src="assets/con-11-02.png" alt="An orchestrator spawning a subagent, which in turn spawns its own subagent"><figcaption><b>Fig 1.16</b>Subagents can spawn subagents, in harnesses that allow it.</figcaption></figure>
+    </div>
+    <ul>
+      <li><b>Parallel:</b> an orchestrator can run several subagents at once on different questions.</li>
+      <li><b>Configurable:</b> each can have its own system prompt, model and effort level.</li>
+      <li><b>Recursive:</b> some harnesses let subagents spawn their own; others allow only one level.</li>
+    </ul>
+    <p>Both benefits of a smaller context apply: less money spent and more smart zone left in the main session. Chapter 2 puts subagents to work.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="index.html"><small>← Previous</small>Overview &amp; workflow</a>
+    <a href="fundamentals.html" style="text-align:right"><small>Next →</small>2 · Fundamentals</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

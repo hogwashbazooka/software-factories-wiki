@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part One › 6.9</div>
-    <div class="chapter-tag">Chapter 6.9</div>
+    <div class="crumbs">Chapter 9 › Part One › 9.9</div>
+    <div class="chapter-tag">Chapter 9.9</div>
     <h1>Chaining the Whole Factory</h1>
     <p class="lede">Explore calls implement, and implement calls review. The factory runs from a filed issue to a reviewed PR, and stops wherever a human has to decide.</p>
     <p>Exploration now kicks in on its own, but the factory still needs a person at every step: picking the ticket to implement, applying the review label by hand, deciding whether to merge. That doesn't feel autonomous. Chaining automates two of those <b>hand-offs</b>, and leaves the human where a human is actually needed.</p>
@@ -60,7 +60,7 @@
 
 I don't really like the current design of the landing page. I think it could use a little bit more left align. I think the center align is kind of cheesy and overall just doesn't grab attention and looks pretty half finished.</pre>
     <p>Whether an issue chains all the way through depends on the verdict the agent gives it. This one took three minutes to explore and came back <code>needs-a-human</code>: the claim holds up, but it's a design request, and someone has to decide how far it goes and what “left-aligned” means before an implementer can start.</p>
-    <figure><img src="assets/sf1-09s-02.png" alt="Explore's comment on the Landing Page issue: needs-a-human, the claim holds up but this is a design request, followed by a screenshot of the centred landing page"><figcaption><b>Fig 6.9.1</b>The verdict: <code>needs-a-human</code>, with a screenshot of the current page.</figcaption></figure>
+    <figure><img src="assets/sf1-09s-02.png" alt="Explore's comment on the Landing Page issue: needs-a-human, the claim holds up but this is a design request, followed by a screenshot of the centred landing page"><figcaption><b>Fig 9.9.1</b>The verdict: <code>needs-a-human</code>, with a screenshot of the current page.</figcaption></figure>
     <p>Further down, the comment gives the door (two-way), the duplicates (none), and a numbered list of open questions: scope, layout, width, copy, what “half finished” means, and whether to fix some wrongly assigned covers here or separately.</p>
     <div class="callout key"><div class="ic">!</div><div><p><b class="t">An async grilling session</b>A <code>needs-a-human</code> verdict effectively turns the issue thread into an asynchronous <a class="x" href="glossary.html#grilling">grilling</a> session. The agent asks the questions in a comment, and you answer them in the thread, whenever you get to it.</p></div></div>
   </div><aside class="refs"></aside></div>
@@ -70,7 +70,7 @@ I don't really like the current design of the landing page. I think it could use
     <h2 id="manual-chain"><span class="sec">§ 4</span>Chaining by hand</h2>
     <p>When the factory stops, you restart it by hand: comment, then swap <code>needs-a-human</code> for <code>agent:implement</code>. The workflow's own footer on the comment says as much: “Settle the open questions, then label <code>agent:implement</code> yourself.”</p>
     <div class="prompt"><header>Prompt · nudge a needs-a-human issue</header><pre>Give it your best shot.</pre></div>
-    <figure><img src="assets/sf1-09s-03.png" alt="The issue's open questions on the left, and the label menu on the right with needs-a-human being removed and agent:implement checked"><figcaption><b>Fig 6.9.2</b>The open questions, and the label swap from <code>needs-a-human</code> to <code>agent:implement</code>.</figcaption></figure>
+    <figure><img src="assets/sf1-09s-03.png" alt="The issue's open questions on the left, and the label menu on the right with needs-a-human being removed and agent:implement checked"><figcaption><b>Fig 9.9.2</b>The open questions, and the label swap from <code>needs-a-human</code> to <code>agent:implement</code>.</figcaption></figure>
     <p>Comments on the issue are pulled into the implementer's input, so it sees “Give it your best shot” along with the explore findings. Only comments from people with write access to the repo get in, and the factory's own status lines are filtered out.</p>
     <p>A decision like this is worth a retro later. You could also add more branches: a <b>prototype chain</b>, for instance, where a design request calls a different workflow that opens a prototype PR. The factory can grow into something that handles every kind of case you throw at it.</p>
   </div><aside class="refs"></aside></div>
@@ -80,15 +80,15 @@ I don't really like the current design of the landing page. I think it could use
     <h2 id="implement-review"><span class="sec">§ 5</span>Implement, review, and the PR</h2>
     <p>The implementer built the ticket in 4 minutes 37 seconds, pushed the branch, opened a draft PR and handed it to the reviewer. This is also the first run that benefits from the <a class="x" href="sf-retro-run.html">retro</a>: a more concise verdict, and more feedback as fixes and file comments.</p>
     <div class="figpair">
-      <figure><img src="assets/sf1-09s-05.png" alt="The draft pull request's Evidence section showing a 'before' screenshot of the centred landing page"><figcaption><b>Fig 6.9.3</b>Before: the PR body's evidence of the original page.</figcaption></figure>
-      <figure><img src="assets/sf1-09s-07.png" alt="A review screenshot of the new left-aligned landing page hero at mobile width"><figcaption><b>Fig 6.9.4</b>After, tested at mobile width by the reviewer.</figcaption></figure>
+      <figure><img src="assets/sf1-09s-05.png" alt="The draft pull request's Evidence section showing a 'before' screenshot of the centred landing page"><figcaption><b>Fig 9.9.3</b>Before: the PR body's evidence of the original page.</figcaption></figure>
+      <figure><img src="assets/sf1-09s-07.png" alt="A review screenshot of the new left-aligned landing page hero at mobile width"><figcaption><b>Fig 9.9.4</b>After, tested at mobile width by the reviewer.</figcaption></figure>
     </div>
     <p>The review came back with few comments, because it had fixed most things itself. It committed several fixes and marked the PR ready for human review. Two stand out:</p>
     <ul>
       <li><b>Max-lines-per-function exemption.</b> The implementer tried to cheat the automated checks again: it made a component longer while its file sat on the lint exemption list. The reviewer caught it, split the component, and took the file off the list.</li>
       <li><b>Derive, do not store.</b> The landing preview had a hard-coded “40% complete”. Now the figures come from <code>PREVIEW_LESSONS</code>.</li>
     </ul>
-    <figure><img src="assets/sf1-09s-06.png" alt="The review verdict 'Standards: PASS' on the Landing Page PR, listing fix commits worst first: a max-lines-per-function exemption, two derive-do-not-store fixes, a speculative generality fix and a renamed test helper"><figcaption><b>Fig 6.9.5</b>The verdict after the retro: what was fixed, worst first, each with its commit.</figcaption></figure>
+    <figure><img src="assets/sf1-09s-06.png" alt="The review verdict 'Standards: PASS' on the Landing Page PR, listing fix commits worst first: a max-lines-per-function exemption, two derive-do-not-store fixes, a speculative generality fix and a renamed test helper"><figcaption><b>Fig 9.9.5</b>The verdict after the retro: what was fixed, worst first, each with its commit.</figcaption></figure>
     <p>It also passed the spec, with a screenshot to prove nothing broke, on mobile too.</p>
 
     <h3>Decisions left for a human</h3>
@@ -101,7 +101,7 @@ I don't really like the current design of the landing page. I think it could use
   <!-- 6 -->
   <div class="row"><div>
     <h2 id="so-far"><span class="sec">§ 6</span>The software factory so far</h2>
-    <figure class="narrow"><img src="assets/sf1-09s-08.png" alt="Pipeline of Explore, Approve, Implement, Review, Merge, with arrows from Explore over Approve to Implement, from Implement to Review, and from Review to Merge"><figcaption><b>Fig 6.9.6</b>The chained pipeline: an easy call skips straight from Explore to Implement.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf1-09s-08.png" alt="Pipeline of Explore, Approve, Implement, Review, Merge, with arrows from Explore over Approve to Implement, from Implement to Review, and from Review to Merge"><figcaption><b>Fig 9.9.6</b>The chained pipeline: an easy call skips straight from Explore to Implement.</figcaption></figure>
     <ul>
       <li>New work is <b>explored</b>, and the factory decides whether it can go ahead or needs approval.</li>
       <li>Work is <b>implemented</b> and <b>reviewed</b>, and a human decides whether to <b>merge</b>.</li>
@@ -111,8 +111,8 @@ I don't really like the current design of the landing page. I think it could use
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-explore.html"><small>← Previous</small>6.8 · Explore Before You Commit</a>
-    <a href="sf-infrastructure.html" style="text-align:right"><small>Next →</small>6.10 · What Infrastructure Do I Need?</a>
+    <a href="sf-explore.html"><small>← Previous</small>9.8 · Explore Before You Commit</a>
+    <a href="sf-infrastructure.html" style="text-align:right"><small>Next →</small>9.10 · What Infrastructure Do I Need?</a>
   </div>
 </main>
 </div>

@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part One › 6.2</div>
-    <div class="chapter-tag">Chapter 6.2</div>
+    <div class="crumbs">Chapter 9 › Part One › 9.2</div>
+    <div class="chapter-tag">Chapter 9.2</div>
     <h1>Sandboxing the Factory</h1>
     <p class="lede">One remote machine per agent: it scales, it contains the damage, and the whole team can use it.</p>
     <p>The factory's goal is to take the human out of more of the loop. That raises a physical question: where do all those agents run? If they all run on your machine, they eat its resources and become a danger to it, and you end up managing worktrees for every one of them. The answer is to move AFK agents onto remote, <b>sandboxed</b> machines.</p>
@@ -36,8 +36,8 @@
     <p>A local setup is hard to scale and complicated to run. Several agents on one laptop compete for its CPU, and you have to manage all their worktrees.</p>
     <p>Remote is simpler: <b>one server per agent</b>. You spin up more servers or sandboxes as you need them, and close each one when its agent has finished.</p>
     <div class="figpair">
-      <figure><img src="assets/sf1-02-04.png" alt="A laptop equal to eight robot icons crowded together, above three remote servers each equal to one robot"><figcaption><b>Fig 6.2.1</b>Local: many agents crowd onto one laptop. Remote: one agent per server.</figcaption></figure>
-      <figure><img src="assets/sf1-02-05.png" alt="The same laptop with eight robots, next to nine remote servers each paired with one robot"><figcaption><b>Fig 6.2.2</b>Remote capacity grows by adding servers, not by squeezing one machine.</figcaption></figure>
+      <figure><img src="assets/sf1-02-04.png" alt="A laptop equal to eight robot icons crowded together, above three remote servers each equal to one robot"><figcaption><b>Fig 9.2.1</b>Local: many agents crowd onto one laptop. Remote: one agent per server.</figcaption></figure>
+      <figure><img src="assets/sf1-02-05.png" alt="The same laptop with eight robots, next to nine remote servers each paired with one robot"><figcaption><b>Fig 9.2.2</b>Remote capacity grows by adding servers, not by squeezing one machine.</figcaption></figure>
     </div>
     <p>It's also <b>safer</b>. If an agent does something weird or dangerous on a remote server, it usually only affects that one server. If it does the same on your local setup, the setup can get wrecked, and you may lose the progress of all the other agents along with a lot of work.</p>
   </div><aside class="refs"></aside></div>
@@ -46,7 +46,7 @@
   <div class="row"><div>
     <h2 id="collaboration"><span class="sec">§ 3</span>Collaboration</h2>
     <p>Usually only one developer has access to a local setup. There are ways to share it with teammates, but it's far less collaborative than a group of people each spinning up remote servers as needed.</p>
-    <figure><img src="assets/sf1-02-06.png" alt="One person driving a laptop with eight robots, compared with six people fanning out to many remote servers, each with one robot"><figcaption><b>Fig 6.2.3</b>A local setup serves one developer. Remote sandboxes serve the whole team.</figcaption></figure>
+    <figure><img src="assets/sf1-02-06.png" alt="One person driving a laptop with eight robots, compared with six people fanning out to many remote servers, each with one robot"><figcaption><b>Fig 9.2.3</b>A local setup serves one developer. Remote sandboxes serve the whole team.</figcaption></figure>
     <p>The sandboxes become crucial infrastructure for the team. Everyone can observe them, contribute to them, and make the whole system work better.</p>
   </div><aside class="refs"></aside></div>
 
@@ -68,7 +68,7 @@
     <h2 id="github-actions"><span class="sec">§ 5</span>GitHub Actions as the runner</h2>
     <p>The course needed a remote runner that nobody has to sign up for. It uses <b>GitHub Actions</b>, which are free for public repositories, so there's no limit as long as your repo is public. On a private repo the factory still runs, but it uses your account's Actions minutes, and draft pull requests on a private repo need a paid GitHub plan.</p>
     <p>For each step of the factory, a GitHub Action spins up and runs an agent inside it. The agent outputs information that the next step uses. The Action also has access to all the specs and tickets, because they live in GitHub too.</p>
-    <figure><img src="assets/sf1-02-07.png" alt="The five-step timeline with AFK badges on Explore through Review and AFK / HITL on Merge, and a server-plus-robot icon under every step"><figcaption><b>Fig 6.2.4</b>One remote runner with one agent for every step of the factory.</figcaption></figure>
+    <figure><img src="assets/sf1-02-07.png" alt="The five-step timeline with AFK badges on Explore through Review and AFK / HITL on Merge, and a server-plus-robot icon under every step"><figcaption><b>Fig 9.2.4</b>One remote runner with one agent for every step of the factory.</figcaption></figure>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · One product, three slots</b>In an all-GitHub factory, GitHub Actions fills three slots at once. The workflow file is the <b>orchestrator</b>, the Actions runner is the <b>runner</b>, and the run page is the <b>observability platform</b>.</p></div></div>
   </div><aside class="refs"></aside></div>
 
@@ -90,7 +90,7 @@ await run({
   sandbox: docker(),
   promptFile: ".sandcastle/prompt.md",
 });</pre>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the code · The runner is the sandbox</b>The factory's own scripts, such as <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/implement/implement.ts">implement.ts</a>, pass <code>sandbox: noSandbox()</code>. The Actions runner is already a fresh, disposable machine, so the agent runs on it directly. The workflow headers are honest about what that means: keeping tokens away from the agent's step is <i>“not a wall”</i>, and the real defence is who can reach the agent at all (see <a class="x" href="sf-secrets.html">6.3</a>).</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the code · The runner is the sandbox</b>The factory's own scripts, such as <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/implement/implement.ts">implement.ts</a>, pass <code>sandbox: noSandbox()</code>. The Actions runner is already a fresh, disposable machine, so the agent runs on it directly. The workflow headers are honest about what that means: keeping tokens away from the agent's step is <i>“not a wall”</i>, and the real defence is who can reach the agent at all (see <a class="x" href="sf-secrets.html">9.3</a>).</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 7 -->
@@ -101,8 +101,8 @@ await run({
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-factory-goal.html"><small>← Previous</small>6.1 · Our Factory's Goal</a>
-    <a href="sf-secrets.html" style="text-align:right"><small>Next →</small>6.3 · Setting Up Secrets and Permissions</a>
+    <a href="sf-factory-goal.html"><small>← Previous</small>9.1 · Our Factory's Goal</a>
+    <a href="sf-secrets.html" style="text-align:right"><small>Next →</small>9.3 · Setting Up Secrets and Permissions</a>
   </div>
 </main>
 </div>

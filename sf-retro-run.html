@@ -12,8 +12,8 @@
 <main>
 
   <div class="row"><div>
-    <div class="crumbs">Chapter 6 › Part One › 6.7</div>
-    <div class="chapter-tag">Chapter 6.7</div>
+    <div class="crumbs">Chapter 9 › Part One › 9.7</div>
+    <div class="chapter-tag">Chapter 9.7</div>
     <h1>Retro a Run</h1>
     <p class="lede"><code>/retro</code> works on remote runs too. Point it at the run logs and tune the factory to how you want it.</p>
     <p>The factory has produced a PR, and the review agent has reviewed it. The result works, but the review isn't as good as it could be. The verdict is a wall of text, it repeats the inline comments, and the action logs are full of detail that shows where the agents struggled. So the next step is a retrospective on the factory itself.</p>
@@ -24,7 +24,7 @@
   <div class="row"><div>
     <h2 id="remote-retro"><span class="sec">§ 1</span>Retros aren't only for local sessions</h2>
     <p>Locally, <a class="x" href="code-review.html#retro"><code>/retro</code></a> reads the session files your harness saves on your machine. A remote run leaves the same kind of raw material behind: its <b>run logs</b> in GitHub Actions, with every turn, tool call and tool result. The skill doesn't care where the logs live. Give it the run URLs and it reads them.</p>
-    <figure class="narrow"><img src="assets/sf1-07-01.png" alt="Two kinds of agents: local agents run on your computer and are great for HITL; remote agents run in sandboxes and are great for AFK"><figcaption><b>Fig 6.7.1</b>Local agents suit HITL work, remote sandboxes suit AFK work. <code>/retro</code> works on both.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf1-07-01.png" alt="Two kinds of agents: local agents run on your computer and are great for HITL; remote agents run in sandboxes and are great for AFK"><figcaption><b>Fig 9.7.1</b>Local agents suit HITL work, remote sandboxes suit AFK work. <code>/retro</code> works on both.</figcaption></figure>
     <p>A retro on one PR needs the two runs that produced it: the <b>implement run</b> that opened the PR, and the <b>review run</b> that found and pushed fixes. Runs of sibling workflows that were skipped (they fire on any label change) can be ignored.</p>
     <p>The prompt passes both run URLs, then says how you feel about the result. Tell the agent what you care about, so it doesn't only report what it happens to notice:</p>
     <div class="prompt"><header>Prompt · retro a remote run</header><pre><span class="sk">/retro</span> &lt;review-run-url&gt; &lt;implement-run-url&gt; I found that the code review contains a lot of duplication between the summary and the code comments. The code review also pulled up a bunch of stuff that we could potentially add into coding standards. You should also check out the runs themselves to check for any inefficiencies.</pre></div>
@@ -34,7 +34,7 @@
   <!-- 2 -->
   <div class="row"><div>
     <h2 id="review-problems"><span class="sec">§ 2</span>What was wrong with the review</h2>
-    <figure><img src="assets/sf1-07-02.png" alt="A long PR review comment on GitHub headed Standards: CHANGES REQUESTED, listing fixed findings and a long list of findings left for the human"><figcaption><b>Fig 6.7.2</b>The verdict before the retro: a long wall of text under the Standards heading.</figcaption></figure>
+    <figure><img src="assets/sf1-07-02.png" alt="A long PR review comment on GitHub headed Standards: CHANGES REQUESTED, listing fixed findings and a long list of findings left for the human"><figcaption><b>Fig 9.7.2</b>The verdict before the retro: a long wall of text under the Standards heading.</figcaption></figure>
     <ul>
       <li><b>A wall of text.</b> The verdict is far longer than a human wants to read. A skill such as <code>show-me</code> could make it simpler.</li>
       <li><b>Duplicated findings.</b> Each finding left for the human appears twice: once as an inline comment on the code, and again in full in the verdict.</li>
@@ -50,7 +50,7 @@
   <div class="row"><div>
     <h2 id="findings"><span class="sec">§ 3</span>What the retro found</h2>
     <p>The retro comes back with findings ordered by severity. The first is the one you pointed out.</p>
-    <figure><img src="assets/sf1-07s-02.png" alt="Terminal output of the retro: item 1, the verdict repeats every inline comment, with what happened, the root cause in review.ts, and a fix in prompt.md and review.ts"><figcaption><b>Fig 6.7.3</b>Finding 1: the verdict repeats every inline comment, with its root cause and a fix.</figcaption></figure>
+    <figure><img src="assets/sf1-07s-02.png" alt="Terminal output of the retro: item 1, the verdict repeats every inline comment, with what happened, the root cause in review.ts, and a fix in prompt.md and review.ts"><figcaption><b>Fig 9.7.3</b>Finding 1: the verdict repeats every inline comment, with its root cause and a fix.</figcaption></figure>
     <p><b>The verdict repeats every inline comment.</b> The root cause is in the code: the review script dropped any comment whose line wasn't in the diff, so the verdict was the only place a finding was sure to survive, and the agent wrote everything twice to be safe. The fix gives each finding one home. In <code>prompt.md</code> the agent writes only the entries it <i>fixed</i>, with one line of reasoning per axis. The script adds the findings left for the human from its structured output.</p>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · The verdict after the retro</b>The review prompt (<a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/review/prompt.md">review/prompt.md</a>) now asks for “one line of reasoning, then each finding you fixed, worst first: its commit, citing the rule by heading”, under <b>Standards</b> and <b>Spec</b>. The workflow adds the findings left for the human: “They appear there once, not in your text.”</p></div></div>
 
@@ -79,14 +79,14 @@
   <div class="row"><div>
     <h2 id="checks-vs-review"><span class="sec">§ 4</span>When checks and review disagree</h2>
     <p>The token check in the pre-commit hook forced a refactor late in the implement run: about seven minutes in, with the feature finished, the agent learned that it couldn't commit an oversized file, and spent the rest of the run moving code. Then the reviewer flagged that refactor as <b>scope creep</b>, because the issue didn't ask for it.</p>
-    <figure class="narrow"><img src="assets/sf1-07s-03.png" alt="Three layers: automated checks are deterministic checks on code quality; automated review is LLM-as-a-judge on the output; human review is a human checking the code"><figcaption><b>Fig 6.7.4</b>The three layers. Here, automated checks and automated review pulled in opposite directions.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf1-07s-03.png" alt="Three layers: automated checks are deterministic checks on code quality; automated review is LLM-as-a-judge on the output; human review is a human checking the code"><figcaption><b>Fig 9.7.4</b>The three layers. Here, automated checks and automated review pulled in opposite directions.</figcaption></figure>
     <p>The automated checks and the automated review disagree. The retro's fix is a coding standard that settles it:</p>
     <blockquote><p>“A split the token check forced is in scope for any ticket. Confirm that no behavior changed and do not flag it as scope creep.”</p></blockquote>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the coding standards · A split the token check forced is in scope</b>The rule as it landed in <a class="x" href="../cohort-005-project/CODING_STANDARDS.md">CODING_STANDARDS.md</a>: a one-line fix to an oversized file arrives with a split, and “that split belongs to every ticket. Review it as a move: the code arrives unchanged in its new home, and the new files follow every rule here, function length included.”</p></div></div>
 
     <h3>Not on every file edit</h3>
     <p>The retro also suggested a line in the implement prompt: before editing a file, run the token script on it, and if it fails, do the split first as its own commit. That's the same reason the factory uses a pre-commit hook rather than harness hooks: a check that fires on every file edit is too frequent and too noisy for the agent. Batching checks until commit time works better.</p>
-    <figure class="narrow"><img src="assets/sf1-07s-04.png" alt="A timeline of four file edits followed by a commit, with the check bracketed at the commit"><figcaption><b>Fig 6.7.5</b>Many file edits, one commit. Checks run at the commit, not on every edit.</figcaption></figure>
+    <figure class="narrow"><img src="assets/sf1-07s-04.png" alt="A timeline of four file edits followed by a commit, with the check bracketed at the commit"><figcaption><b>Fig 9.7.5</b>Many file edits, one commit. Checks run at the commit, not on every edit.</figcaption></figure>
     <p>A short warning in <code>AGENTS.md</code> is enough, so the implementer knows in advance. The agent's first attempt still told it to run the script before editing a large file, which was exactly the heavy version. After a correction, the line reads:</p>
 <pre class="code">The pre-commit hook refuses any file over 5000 tokens, including one you only touched, so editing a large file means splitting it in the same change.</pre>
   </div><aside class="refs"></aside></div>
@@ -139,7 +139,7 @@
   <div class="row"><div>
     <h2 id="closing-loop"><span class="sec">§ 7</span>Shipping it and closing the loop</h2>
     <p>The change is fairly large. It could have become a spec and tickets, but the work isn't complicated, so it fits in one session without heading into the <a class="x" href="glossary.html#dumb-zone">dumb zone</a>. It lands as a separate PR to <code>main</code>.</p>
-    <figure><img src="assets/sf1-07s-06.png" alt="GitHub PR titled 'Make the reviewer fix more, list its findings once, and add the checks it asked for', with a summary explaining that each unfixed finding now appears once"><figcaption><b>Fig 6.7.6</b>The PR from the retro: the reviewer fixes more, lists each finding once, and gains new checks.</figcaption></figure>
+    <figure><img src="assets/sf1-07s-06.png" alt="GitHub PR titled 'Make the reviewer fix more, list its findings once, and add the checks it asked for', with a summary explaining that each unfixed finding now appears once"><figcaption><b>Fig 9.7.6</b>The PR from the retro: the reviewer fixes more, lists each finding once, and gains new checks.</figcaption></figure>
     <p>The agent didn't test the workflow changes, and couldn't: workflows run from the default branch, so they only change once the PR is merged. It describes the change as a <a class="x" href="glossary.html#two-way-door">two-way door</a> whose <a class="x" href="glossary.html#blast-radius">blast radius</a> is only the factory.</p>
 
     <h3>Retro bigger chunks</h3>
@@ -148,8 +148,8 @@
   </div><aside class="refs"></aside></div>
 
   <div class="xref">
-    <a href="sf-build-review.html"><small>← Previous</small>6.6 · Splitting Build From Review</a>
-    <a href="sf-explore.html" style="text-align:right"><small>Next →</small>6.8 · Explore Before You Commit</a>
+    <a href="sf-build-review.html"><small>← Previous</small>9.6 · Splitting Build From Review</a>
+    <a href="sf-explore.html" style="text-align:right"><small>Next →</small>9.8 · Explore Before You Commit</a>
   </div>
 </main>
 </div>

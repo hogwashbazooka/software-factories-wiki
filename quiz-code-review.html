@@ -30,10 +30,10 @@
 <script>
 window.QUIZ = {
   id: "code-review",
-  label: "Chapter 3",
+  label: "Chapter 6",
   title: "Code Review",
   wiki: "code-review.html",
-  lede: "27 questions on the review pipeline, automated review with `/code-review`, human review with `/pr` (Summary, Evidence, Merge Danger), and improving the system with `/retro`. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  lede: "36 questions on the review pipeline, `/implement` and `/tdd`, automated review with `/code-review`, human review with `/pr` (Summary, Evidence, Merge Danger), and improving the system with `/retro`. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
   questions: [
     {
       q: "To save tokens, a teammate proposes that a human approves each PR first, and only then does the LLM reviewer run over the approved code. What is wrong with this, according to the chapter?",
@@ -83,7 +83,7 @@ window.QUIZ = {
       ref: "automated-review"
     },
     {
-      q: "Fig 3.1 shows two context-usage bars. The `/code-review` bar ends in a long empty segment that the `/implement` bar barely has. What does that segment show, and why does it matter?",
+      q: "Fig 6.2 shows two context-usage bars. The `/code-review` bar ends in a long empty segment that the `/implement` bar barely has. What does that segment show, and why does it matter?",
       a: "Free context, which leaves room to load the reviewer with many instructions",
       w: [
         "Context saved by running review on a smaller model, which makes each review cheaper",
@@ -352,6 +352,108 @@ window.QUIZ = {
       ],
       why: "Most harnesses save their sessions to local files, so `/retro` finds them, reads the raw material the agent saw and suggests improvements. Nothing in the chapter has `/retro` relying on PR bodies or steering files as a session log.",
       ref: "retro"
+    },
+    {
+      q: "What role does `/implement` itself play in building a ticket?",
+      a: "A short orchestrator that delegates the real work to /tdd and /code-review",
+      w: [
+        "A long checklist that the implementer works through line by line",
+        "A planner that writes the spec before any code is touched",
+        "A reviewer that checks the work after /tdd has committed it"
+      ],
+      why: "/implement says: implement the work, use /tdd at pre-agreed seams, typecheck and run tests as you go, use /code-review when done, commit. It's deliberately simple; the quality comes from the skills it calls.",
+      ref: "implement"
+    },
+    {
+      q: "According to `/tdd`, when may a test be written at a particular seam?",
+      a: "Only once that seam has been written down and confirmed with the user",
+      w: [
+        "Whenever the seam sits on a module's public interface",
+        "Once the implementation behind the seam has gone green",
+        "Only after the code review has approved that module"
+      ],
+      why: "Before any test, the agent writes down the seams under test and confirms them; no test is written at an unconfirmed seam. That keeps testing effort on critical paths and complex logic rather than every edge case.",
+      ref: "implement"
+    },
+    {
+      q: "A test reads `expect(add(a, b)).toBe(a + b)`. What is wrong with it?",
+      a: "It's tautological: it recomputes the expected value the way the code does",
+      w: [
+        "It's implementation-coupled, because it calls an internal helper",
+        "It's horizontally sliced, because it tests one layer in isolation",
+        "Nothing: it checks the public interface with generated inputs"
+      ],
+      why: "The assertion repeats the implementation, so the test passes by construction and can never disagree with the code. Expected values must come from an independent source of truth.",
+      ref: "implement"
+    },
+    {
+      q: "Where should a test's expected values come from, according to `/tdd`?",
+      a: "An independent source, such as a known-good literal, a worked example or the spec",
+      w: [
+        "The current output of the code, captured once as a snapshot",
+        "The same helper functions that the implementation itself uses",
+        "Whatever value the agent predicts the code will return"
+      ],
+      why: "Independence is the point: a known-good literal, a worked example or the spec can disagree with the code. Snapshots of current output and shared helpers bake the code's answer into the test.",
+      ref: "implement"
+    },
+    {
+      q: "In the course run, the reviewer deleted a test asserting that `PLATFORM_FEE_RATE` equals `0.2`. Why?",
+      a: "It only restated configuration, so it could never catch a real bug",
+      w: [
+        "It slowed the suite down past the pre-commit time budget",
+        "It tested a private constant instead of the public interface",
+        "It duplicated a test that already existed in another file"
+      ],
+      why: "Asserting a constant equals its own value is a classic tautological test: configuration, not behaviour. The review checks the tests as well as the code.",
+      ref: "implement"
+    },
+    {
+      q: "Which of these does `/tdd` count as bad tests?",
+      a: [
+        "Tests coupled to implementation details",
+        "Tautological tests that recompute the expected value",
+        "Horizontally sliced tests, all written before any code"
+      ],
+      w: [
+        "Tests that verify behaviour through a public interface",
+        "Tests written one slice at a time, red before green"
+      ],
+      why: "Good tests verify behaviour through public interfaces, one slice at a time, red before green. The anti-patterns are implementation-coupled, tautological and horizontal slicing.",
+      ref: "implement"
+    },
+    {
+      q: "In `/tdd`'s rules of the loop, where does refactoring belong?",
+      a: "In review",
+      w: [
+        "In the green step",
+        "Before the first test",
+        "In a separate ticket"
+      ],
+      why: "The rules are red before green, one slice at a time, and refactoring belongs in review. The implementer makes it work; the reviewer makes it good.",
+      ref: "implement"
+    },
+    {
+      q: "Why can `CODING_STANDARDS.md` grow much larger than an always-on steering file without the same harm?",
+      a: "Only the reviewer loads it, so it isn't paid for on every implementation request",
+      w: [
+        "The harness compresses it before it's sent to the model",
+        "Coding standards are cached, so they don't cost any tokens",
+        "The implementer reads it once and then forgets it"
+      ],
+      why: "Size matters far less because the file is loaded only during code review, where context pressure is lowest. You can still split it behind pointers, such as front-end rules only for front-end work.",
+      ref: "automated-review"
+    },
+    {
+      q: "An implementation keeps leaving out leading icons on context-menu items. What habit does the chapter want you to build?",
+      a: "Write the rule into CODING_STANDARDS.md so the reviewer catches it every time",
+      w: [
+        "Correct the agent firmly in the chat so it remembers next session",
+        "Add the rule to AGENTS.md so the implementer can't miss it",
+        "Fix it by hand each time, since the reviewer can't judge UI"
+      ],
+      why: "Don't shout at the agent: a stateless agent won't remember the correction. Every line of a mature standards file arrives this way. The icon rule is a real example from a course repo.",
+      ref: "automated-review"
     }
   ]
 };

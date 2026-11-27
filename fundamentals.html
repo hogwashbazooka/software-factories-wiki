@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fundamentals · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="fundamentals">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Part 1 › Chapter 2</div>
+    <div class="chapter-tag">Chapter 2</div>
+    <h1>Fundamentals</h1>
+    <p class="lede">Start lean, explore well, align before you build, and decide on purpose what happens to your context.</p>
+    <p>This chapter turns the concepts into a working loop. It starts with the context you pay for before typing anything, moves through how agents explore and why they rush to build, and ends with the decisions you make between phases of work: continue, clear, hand off, delegate to a subagent, or compact. The examples use Claude Code; every harness has an equivalent.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#grill-me">grill-me</a><a class="chip skill" href="skills.html#teach">teach</a><a class="chip skill" href="skills.html#handoff">handoff</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="starting-context"><span class="sec">§ 1</span>Your starting context</h2>
+    <p>Before you send a single message, the context is already full of things: the system prompt, tool definitions, connectors, skills. Run <code>/context</code> in a fresh session to see it. In the course, a default configuration sat at about <b>23k tokens</b> before any work, much of it MCP tools for Figma, Gmail, Google Drive, Slack and the like. With a cleaned-up configuration the same session started at <b>6.6k</b>.</p>
+    <div class="figpair">
+      <figure><img src="assets/fun-01-01.png" alt="The /context output of a default configuration: 22.9k tokens used, with a long list of MCP tools"><figcaption><b>Fig 2.1</b>Default configuration: about 23k tokens before any work.</figcaption></figure>
+      <figure><img src="assets/fun-01-02.png" alt="The /context output of a pruned configuration: 6.6k tokens used, almost no MCP tools"><figcaption><b>Fig 2.2</b>The same harness after pruning: 6.6k.</figcaption></figure>
+    </div>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Quality, not min-maxing</b>The point of trimming isn't to save money. Every token you didn't need is smart zone you can't use. A lean start means more room for the agent to think. Look at your own configuration, and at anyone else's you adopt, with healthy <i>context paranoia</i>.</p></div></div>
+    <p>To follow the course from a clean baseline: rename <code>~/.claude/settings.json</code> to <code>settings-backup.json</code> and <code>~/.claude/skills</code> to <code>skills-backup</code>, then rebuild only what you need.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="killing-bloat"><span class="sec">§ 2</span>Killing bloat</h2>
+    <p><code>/context</code> lumps all tools into one number. To cut precisely you need the payload itself: run the request logger, send <code>Hello!</code>, and read the log. A single “Hello!” renders to 4,000+ lines and 150–200 KB, sent and billed on every turn. Look at the <code>&lt;system-prompt&gt;</code> (environment, context management, recent commits), the <code>&lt;tools&gt;</code> section (70+ definitions, many you've never used), every <code>mcp__</code> tool, and the skills list.</p>
+    <p>Then cut, one change at a time: edit settings, quit, relaunch, say <code>Hello!</code>, run <code>/context</code>, and check the log. In the course, starting from 68.3k:</p>
+    <div class="tbl"><table>
+      <tr><th>Change in <code>~/.claude/settings.json</code></th><th>Tokens after</th></tr>
+      <tr><td><code>"disableClaudeAiConnectors": true</code> (claude.ai MCP connectors)</td><td>47k</td></tr>
+      <tr><td><code>"disableWorkflows": true</code> (dynamic multi-agent workflows)</td><td>39k</td></tr>
+      <tr><td><code>"disableBundledSkills": true</code></td><td>37.1k</td></tr>
+      <tr><td><code>"disableArtifact": true</code></td><td>33.1k</td></tr>
+      <tr><td><code>permissions.deny</code> for unused tools, plus <code>"feedbackDrafts": "off"</code></td><td>21.6k</td></tr>
+      <tr><td>Also deny <code>AskUserQuestion</code> (a ~130-line definition)</td><td>19.9k</td></tr>
+    </table></div>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Deny removes the definition</b>Adding a tool to <code>permissions.deny</code> isn't just a runtime block: the tool's definition disappears from the system prompt, so you save those tokens on every request. Candidates in the course: <code>NotebookEdit</code>, <code>DesignSync</code>, the <code>Cron*</code> tools, <code>EnterPlanMode</code>/<code>ExitPlanMode</code>, <code>PushNotification</code>, <code>RemoteTrigger</code>, <code>ReportFindings</code>, <code>ScheduleWakeup</code>.</p></div></div>
+    <figure class="narrow"><img src="assets/fun-02-01.png" alt="A settings.json with a permissions allow list and a long deny list of tool names"><figcaption><b>Fig 2.3</b>A settings file with unused tools denied.</figcaption></figure>
+    <p>The setting names are Claude Code's and will change. The attitude is what matters: you don't need to read every token of your system prompt, but you must notice what shouldn't be there. Everything removed in the course was something nobody was going to use anyway, yet it was influencing behaviour and eating tokens on every request.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="status-line"><span class="sec">§ 3</span>Context in the status line</h2>
+    <p>Claude Code doesn't show context usage by default. Put it in the status line so you see it at a glance and can make decisions about the session. The course uses the community tool <code>ccstatusline</code>: a config in <code>~/.config/ccstatusline/settings.json</code> with a bold token count and a dimmed percentage, such as <code>186.2k (17.3%)</code>, wired in through <code>"statusLine": { "type": "command", "command": "npx ccstatusline@latest" }</code> in <code>~/.claude/settings.json</code>.</p>
+    <p>Other harnesses differ: some show context natively, some need a hook, some don't expose it. Ask your agent:</p>
+    <div class="prompt"><header>Prompt · find your harness's status line</header><pre>Does my current harness expose a status line, footer, or persistent UI element I can customize? Check its docs or config for something like a status line hook or command, and tell me whether it can show live context-window-used percentage. If there's no hook but there's a built-in indicator already, tell me where to look instead. Walk me through enabling it if it needs setup.</pre></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="exploration"><span class="sec">§ 4</span>Codebase exploration</h2>
+    <p>Because the model is stateless, every fresh session has to explore your codebase again, and the quality of that exploration decides the quality of everything after it. At the start, the agent gets some environment information: platform, working directory, git status and recent commits, shell, knowledge cutoff. It gets <mark>no file system information at all</mark>: no file tree, no <code>ls</code>. It knows about as much as a new hire on day one.</p>
+    <p>Asked for the tech stack, the agent skimmed: README, a <code>find</code> for <code>package.json</code>, four tool results, 26k tokens. Asked for a deep dive, it read schema, routing and services directly into its own context. Add <b>“Use subagents.”</b> to the same prompt and it divides and conquers instead:</p>
+    <div class="figpair">
+      <figure><img src="assets/fun-04-01.png" alt="Terminal: the agent dispatches four subagents to deep-read the data layer, service layer, routes and UI layer, and request-logger proxy"><figcaption><b>Fig 2.4</b>Four exploration subagents, one per area.</figcaption></figure>
+      <figure><img src="assets/fun-04-02.png" alt="Diagram of an orchestrator's small context linked to a subagent's large context"><figcaption><b>Fig 2.5</b>The subagents read; the orchestrator gets the summary.</figcaption></figure>
+    </div>
+    <p>The four subagents spent over 200k tokens between them (one area alone used 159k), while the parent's context reached only <b>65k</b>. Each report came back as a dense summary with route maps, patterns and, crucially, <b>key file paths</b>, so the parent can read the exact files later if it needs to. Because models are non-deterministic, an agent will sometimes explore directly and sometimes with subagents unless you say which.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Lean start, cheap subagents</b>Every subagent pays your starting context again. A small baseline (§ 1) makes subagent exploration cheaper and keeps the orchestrator in the smart zone.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="teach"><span class="sec">§ 5</span>Learning a codebase with /teach</h2>
+    <p>Before building in an unfamiliar repo, have the agent teach it to you. <code>/teach</code> (install with <code>npx skills@latest add mattpocock/skills</code>) runs in a separate workspace that points at the repo, explores it, and builds a teaching setup tailored to you:</p>
+    <ul>
+      <li><code>MISSION.md</code>: your learning goal and success criteria</li>
+      <li><code>NOTES.md</code>: a learner profile of what you do and don't know</li>
+      <li><code>RESOURCES.md</code>: primary sources such as official docs</li>
+      <li><code>lessons/</code> with HTML lessons and quizzes, plus a glossary</li>
+      <li><code>learning-records/</code>: where you are, so you can clear the context at any time and pick up again</li>
+    </ul>
+    <figure class="narrow"><img src="assets/fun-05-01.png" alt="An HTML lesson titled 'The Round Trip: what actually happens between typing a URL and seeing a page'"><figcaption><b>Fig 2.6</b>A generated lesson, traced through a real file in the repo.</figcaption></figure>
+    <p>The recipe for any new repository: create a teaching workspace for it, tell the agent where you are, what you understand and what you don't, and let it teach you. Ask questions early instead of guessing for a week. Lessons end with “do this now” tasks, because reading is not learning.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b><code>/teach</code> is a good example of a stateful skill: <code>MISSION.md</code> grounds the agent in your goal and the learning records track progress, so no session has to remember anything. It works for any subject, not just code.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="baseline"><span class="sec">§ 6</span>A baseline build</h2>
+    <p>As a baseline, the course prompts an agent directly to build 1–5 star ratings for courses, with an average on the list and detail pages. The agent explored (about 20k tokens), then built straight away, asking no questions: a <code>course_ratings</code> table and migration, a rating service, 17 tests, two React components, and the wiring. It ran 295 tests, typechecked, improved the seed data and even smoke-tested the dev server with <code>curl</code>. About 75k tokens, well inside the smart zone.</p>
+    <figure class="narrow"><img src="assets/fun-06-01.png" alt="Browser console showing 'Uncaught TypeError: promisify is not a function' from better-sqlite3"><figcaption><b>Fig 2.7</b>The shipped bug: the database driver bundled into the browser.</figcaption></figure>
+    <p>And it shipped a critical bug. A client component imported <code>MAX_RATING</code> from the rating service, which imported the database module, which dragged <code>better-sqlite3</code> into the browser bundle. The UI broke. Pasting the console error back got a quick fix: move the constants to a module with no server dependencies. But the agent had reasoned poorly about the client/server boundary, and it never checked with anyone about what to build.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="plan-mode"><span class="sec">§ 7</span>Why plan mode falls short</h2>
+    <p>Most harnesses have a <b>plan mode</b>: the agent explores and writes a plan for you to review before it builds. Run on the same ratings prompt, it produced a detailed plan with sensible decisions (one rating per user per course, averages computed on read, “No ratings yet” for empty courses, enrolled users only).</p>
+    <figure class="narrow"><img src="assets/fun-07-01.png" alt="The /plan output: a detailed course star ratings plan with context, scope and decisions"><figcaption><b>Fig 2.8</b>The plan already reads like the implementation.</figcaption></figure>
+    <p>But it had only rushed to a different asset. The plan already named the tables, services, components, routes and tests. It was the implementation in prose, with no moment for you and the agent to align.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Asset rush</b>Agents are sycophantic: told you want a thing, they go and produce it, code or plan, without doing the legwork to make sure you agree on what it should be. The common result is the agent building the wrong thing. It barely matters for star ratings; it matters a lot for anything complex.</p></div></div>
+    <p>Frederick Brooks calls what's missing the <b>design concept</b>:<sup class="cite">1</sup> not an asset but the idea floating in the room while people design something. Everyone holds a slightly different version, and conversation sharpens it into a shared one. Neither direct prompting nor plan mode creates that moment. Grilling does.</p>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">1</span><span class="who">Frederick P. Brooks Jr.</span><span class="what">The Design of Design</span><span class="why">2010. Source of the “design concept” that collaborators sharpen through conversation.</span></div>
+  </aside></div>
+
+  <!-- 8 -->
+  <div class="row"><div>
+    <h2 id="grill-execute-clear"><span class="sec">§ 8</span>The grill-execute-clear loop</h2>
+    <p><code>/grill-me</code> interviews you relentlessly until you and the agent share an understanding, before any code is written. Start with a loose prompt (“I want to add comments to lessons so students can ask questions and discuss”), and the skill does the rest.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Design tree and frontier</b>Every decision branches into the decisions that hang off it. The <b>frontier</b> is every decision whose prerequisites are settled. The skill asks the whole frontier in one round, waits, and the answers unlock the next round. The session ends when the frontier is empty: every branch visited, nothing silently assumed.</p></div></div>
+    <p>How the lesson-comments session went:</p>
+    <ul>
+      <li><b>Non-blocking exploration.</b> The agent started a background task to map the codebase and kept asking questions meanwhile.</li>
+      <li><b>Strategic questions first.</b> Round 1 covered purpose (“what is this feature for?”), edge cases (“what if nobody comments?”) and challenges to assumptions, each with a recommendation. Later rounds moved to threading, edit rights, sorting and notifications.</li>
+      <li><b>Answer by dictation.</b> One long paragraph per round, covering every question.</li>
+      <li><b>Push-back.</b> The agent caught a contradiction: a flat list with no resolved state, plus a queue of unanswered questions. How do you mark something answered? It forced a choice, and one-level replies won.</li>
+      <li><b>Real findings.</b> The background exploration found that <code>renderMarkdown</code> had no sanitisation: a student comment could carry a script into an instructor's session. A separate restricted <code>renderComment()</code> went into the spec.</li>
+    </ul>
+    <div class="figpair">
+      <figure><img src="assets/fun-08-01.png" alt="The agent pointing out that a flat list with no resolution state contradicts a queue of unanswered questions, and offering three options"><figcaption><b>Fig 2.9</b>The grill catches a contradiction and forces a decision.</figcaption></figure>
+      <figure><img src="assets/fun-08-02.png" alt="The agent reporting that renderMarkdown has no sanitisation and raw HTML passes straight through"><figcaption><b>Fig 2.10</b>Exploration surfaces a stored XSS hole mid-grill.</figcaption></figure>
+    </div>
+    <p>The agent wrote a short spec as confirmation; there was no need to read it closely, because the answers had already encoded every decision. Then <i>“Okay, let's start building”</i>, in the same session: 14½ minutes, 362 tests, a clean typecheck, about 155k tokens, and a feature with an empty state, an instructor queue, edit markers, tombstones and sanitised student comments. Without grilling, most of those wouldn't exist.</p>
+    <ol class="steps">
+      <li><b>Grill</b> until you and the agent share a mental model.</li>
+      <li><b>Execute</b> with the grilled context still warm.</li>
+      <li><b>Clear</b> once the feature is done and committed, before the next task.</li>
+    </ol>
+    <p>If a question is too jargony to answer, ask the agent to <b>“zoom out”</b>: it restates the question more simply and with more context.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 9 -->
+  <div class="row"><div>
+    <h2 id="compaction"><span class="sec">§ 9</span>Compaction</h2>
+    <p>At the end of the smart zone you have three options for the next piece of work, such as QA on what was just built:</p>
+    <div class="tbl"><table>
+      <tr><th>Approach</th><th>Tokens</th><th>Downside</th></tr>
+      <tr><td>Continue the session</td><td>156k+</td><td>Dumb zone, higher latency, lots of noise</td></tr>
+      <tr><td>Clear and start fresh</td><td>~5k</td><td>Re-explore everything; the <i>why</i> is lost</td></tr>
+      <tr><td>Compact</td><td>~28k</td><td>Lossy: a secondary source</td></tr>
+    </table></div>
+    <p><b>Compaction</b> summarises the session and seeds a fresh one with the summary. Give it an instruction, because the summariser is itself a model and needs to know what matters next: <code>/compact Yeah, we're going to do some QA in this area.</code> One sentence is enough. You can queue a message while it runs, and it fires when compaction ends.</p>
+    <p>The summary keeps the primary request, the agreed spec, key concepts, file references (some files verbatim), errors and fixes, the reasoning, all your messages and pending tasks. In the course, 156k became 28k.</p>
+    <div class="figpair">
+      <figure><img src="assets/fun-09-01.png" alt="Session 1 as a long blue block labelled primary source; session 2 starts with a small red block labelled secondary source"><figcaption><b>Fig 2.11</b>The session is the primary source; the summary is a secondary one.</figcaption></figure>
+      <figure><img src="assets/fun-09-02.png" alt="Terminal output of /compact listing compacted files and referenced files"><figcaption><b>Fig 2.12</b>A compaction readout with retained file references.</figcaption></figure>
+    </div>
+    <p>Think of it in historians' terms: the session is a <b>primary source</b>, the summary a <b>secondary source</b>, and every secondary source loses information. You trade nuance for room to manoeuvre. Compaction shines when the next phase validates finished work, such as QA, rather than making new design decisions.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 10 -->
+  <div class="row"><div>
+    <h2 id="handoff"><span class="sec">§ 10</span>Handing off</h2>
+    <p>Compaction only works inside the same harness and the same directory. To pass work to a different agent (say Codex for review), another repo, a colleague, or a later session for a side bug you found mid-feature, write the summary to a file instead. That's <code>/handoff</code>.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b>“Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save to the temporary directory of the user's OS, not the current workspace.” The temp directory makes handoffs ephemeral: never committed, never stored in memory. Like <code>/compact</code>, give it a reason: <code>/handoff pass to Codex to review</code>.</p></div></div>
+    <figure class="narrow"><img src="assets/fun-10-01.png" alt="A handoff markdown file in the temp directory: the feature, files to review, key decisions"><figcaption><b>Fig 2.13</b>A handoff document, ready to seed any session.</figcaption></figure>
+    <p>The document covers the feature, the files to review, key decisions and bugs fixed mid-session, known pre-existing issues, verification done, conventions to follow, review angles and suggested skills. Seed a fresh session with it via <code>@/tmp/handoff-….md</code>.</p>
+    <div class="tbl"><table>
+      <tr><th>Situation</th><th>Use</th></tr>
+      <tr><td>Same directory and harness, keep or drop the conversation</td><td>Compact (you can queue the next message)</td></tr>
+      <tr><td>Different agent, different repo, or a colleague</td><td><code>/handoff</code></td></tr>
+    </table></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 11 -->
+  <div class="row"><div>
+    <h2 id="phase-boundaries"><span class="sec">§ 11</span>Phase boundaries</h2>
+    <p>Sessions break into loose <b>phases</b>, such as grilling, implementation and QA. The gap between two phases is a <b>phase boundary</b>, where you decide what happens to the context. In the lesson-comments run: grilling ended at about 30k, so it made sense to continue into implementation with the primary source intact; implementation ended near the end of the smart zone, so it was compacted before QA.</p>
+    <figure class="narrow"><img src="assets/fun-11-01.png" alt="Phases grilling, implementation, automated review and human review, with the choices continue, subagent and compact at the boundaries"><figcaption><b>Fig 2.14</b>A choice at every phase boundary.</figcaption></figure>
+    <p>You have five options. Work down the questions; the first yes wins:</p>
+    <ol class="steps">
+      <li><b>Can you continue?</b> Does the next phase need this primary source, or is the remaining task small enough to fit the smart zone? Then <b>continue</b>.</li>
+      <li><b>Is the context irrelevant to what's next?</b> Then <b>clear</b>. It's the most efficient option, but clearing relevant context loses the reasoning behind decisions.</li>
+      <li><b>Do you need to hand off</b> to another agent, directory or colleague, or fork off a side task? Then <b><code>/handoff</code></b>.</li>
+      <li><b>Can the task be done AFK</b>, well-scoped enough to need no intervention, like an automated review? Then <b>spawn a subagent</b> in its own context and leave the main session untouched.</li>
+      <li>Otherwise, <b>compact</b>: keep what matters, drop the cruft.</li>
+    </ol>
+    <div class="figpair">
+      <figure><img src="assets/fun-11-02.png" alt="Decision tree, first half: can you continue, is your context irrelevant, do you need to hand off"><figcaption><b>Fig 2.15</b>The decision tree, top half.</figcaption></figure>
+      <figure><img src="assets/fun-11-03.png" alt="Decision tree, second half: do you need to hand off, can the task be done AFK, otherwise compact"><figcaption><b>Fig 2.16</b>The decision tree, bottom half.</figcaption></figure>
+    </div>
+    <p>These are judgement calls with some taste in them, and among the most interesting decisions in AI coding. The <code>/ask-matt</code> skill carries the same checklist and can walk you through it.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 12 -->
+  <div class="row"><div>
+    <h2 id="auto-compaction"><span class="sec">§ 12</span>Auto-compaction</h2>
+    <p>Send more tokens than the context window and the request errors. So every harness protects itself with <b>auto-compaction</b>: near a threshold it pauses and compacts. Claude Code shows it as <code>Auto-compact</code> in <code>/config</code>; <code>"autoCompactWindow": 250000</code> in <code>~/.claude/settings.json</code> sets where it fires (100k to 1M).</p>
+    <p>The promise is that you never think about context again. In practice it's a very hard problem, and painful when it goes wrong:</p>
+    <ul>
+      <li><b>It fires mid-phase.</b> Compacting in the middle of grilling, the agent loses its way and forgets what you just discussed. Mid-implementation is worse: the second half switches coding style and forgets features it was meant to build.</li>
+      <li><b>You lose control of the handoff.</b> There's no chance to say what to keep or what the next session is for, which is exactly what the <code>/compact</code> and <code>/handoff</code> instructions provide.</li>
+    </ul>
+    <figure class="narrow"><img src="assets/fun-12-01.png" alt="Phases grilling and implementation with a /compact marker in the middle of the grilling phase"><figcaption><b>Fig 2.17</b>A compaction in the middle of a phase.</figcaption></figure>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">If you hit auto-compact, something is wrong</b>Raise the skill of the human rather than the demands on the harness. You decide at every phase boundary whether to continue, clear, hand off, delegate or compact. It's a one-time learning curve that keeps more of your sessions in the smart zone.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="concepts.html"><small>← Previous</small>1 · Concepts</a>
+    <a href="steering.html" style="text-align:right"><small>Next →</small>3 · Steering</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>
