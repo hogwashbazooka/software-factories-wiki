@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body data-page="quiz-sf-part-two" data-quiz>
+<div class="layout">
+<nav class="side"></nav>
+<main>
+  <div class="quiz-page">
+    <div class="crumbs"><a href="self-test.html">Self-test</a></div>
+    <div class="chapter-tag"></div>
+    <h1></h1>
+    <p class="lede"></p>
+    <div id="score" class="score"></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button class="btn" id="submit">Submit answers</button>
+      <button class="btn ghost" id="missed" hidden>Show only missed</button>
+      <button class="btn ghost" id="retake" hidden>Retake</button>
+      <span class="hint" id="hint"></span>
+    </div>
+  </div>
+</main>
+</div>
+<script>
+window.QUIZ = {
+  id: "sf-part-two",
+  label: "6 · Part Two",
+  title: "Software Factories · Part Two",
+  wiki: "sf-infrastructure.html",
+  lede: "34 questions on the five infrastructure slots, choosing your services, whiteboarding tasks, and the architecture loop, ratchet, morning rebase, slow-query monitor, prototyping and implement-spec designs. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "Your all-GitHub factory has run for a month, and you want to know whether the review task's new prompt succeeds more often than the old one. Which slot is GitHub failing to fill here?",
+      a: "The observability platform, as Actions has no global metrics across runs",
+      w: [
+        "The orchestrator: Actions can't start a run when an issue's label changes",
+        "The runner: Actions machines keep their state between runs of one task",
+        "The ticket tracker: Issues has no labels for sorting runs by their prompt"
+      ],
+      why: "GitHub only half fills the observability slot: you can dig into individual runs, but there are no global metrics, so you can't see that one approach is working and another isn't. Actions does fill the orchestrator slot, setting up a runner when an issue is labelled `agent:explore` or `agent:implement`.",
+      ref: "sf-infrastructure.html#observability"
+    },
+    {
+      q: "An implementer run saves a half-finished analysis to the runner's disk so tomorrow's run can pick it up. What does the course say is wrong with this?",
+      a: "State must go back to the git host or ticket tracker, never live on the runner",
+      w: [
+        "Nothing, as long as the runner is your own VPS rather than a CI machine",
+        "It belongs in the observability platform, where later runs can read it",
+        "It belongs in the runner's image, so every later run starts with a copy"
+      ],
+      why: "Runners are disposable: any state a run creates goes back to the git host as commits, branches and PRs, or is stored in the ticket tracker, and nothing should live on the runner. The observability platform is the tempting distractor, but the skill says a run never acts on what it shows until something writes it into the ticket tracker or git host.",
+      ref: "sf-infrastructure.html#runner"
+    },
+    {
+      q: "Which statements about the skill's five runner types are correct?",
+      a: [
+        "A CI runner such as GitHub Actions can also fill the orchestrator slot",
+        "With a bundled agent platform, the vendor owns the agent loop",
+        "A CI runner for review runs and a microVM for implementer runs is normal"
+      ],
+      w: [
+        "A microVM API such as E2B also fills part of the orchestrator slot",
+        "With a bring-your-own worker, you own the loop and the vendor the machine"
+      ],
+      why: "RUNNERS.md sorts runners by who owns the agent loop and who owns the machine. A CI runner also fills the orchestrator and observability slots, a bundled platform runs the vendor's loop on the vendor's machine, and runner choice is per run. A microVM API fills nothing else, and a bring-your-own worker is the other way round: the vendor's loop on your machine.",
+      ref: "sf-infrastructure.html#runner"
+    },
+    {
+      q: "Your company runs Jira and Bitbucket and has no agent infrastructure yet. Where does the course say your factory's real decisions are?",
+      a: "In the runner and orchestrator, keeping Jira and Bitbucket as they are",
+      w: [
+        "In moving to Linear and GitHub first, since they're the most agent-shaped",
+        "In the observability platform, so costs are visible from the first run",
+        "In the git host, since Bitbucket can't hold the branches agents push"
+      ],
+      why: "The ticket tracker and git host are usually decided already, and migrating either is a massive lift, so you work with what you've got. The runner and orchestrator are P1; the observability platform is P2, and arguably optional until the factory has proved its worth. Bitbucket is listed as a git host in its own right, usually paired with Jira.",
+      ref: "sf-infrastructure.html#priorities"
+    },
+    {
+      q: "Your grilling prompt says “creating a new /software-factory”, yet the agent's first question asks “what runs the control plane?”. Why, and what fixes it?",
+      a: "The skill sets `disable-model-invocation: true`; invoke it as a command",
+      w: [
+        "The skill has no steps, so it loads only once you name a task to design",
+        "The agent read `.github/workflows/` first; restart without those files",
+        "The skill only loads after `/grill-me`'s first round, so answer and carry on"
+      ],
+      why: "`/software-factory` is user-invoked, so naming it mid-sentence doesn't load it; one more line, `/software-factory use the language here`, turns the question into what fills the orchestrator slot. Being a reference skill with no steps doesn't stop it loading; it just means it holds vocabulary rather than a procedure.",
+      ref: "sf-choosing-infra.html#grilling"
+    },
+    {
+      q: "The factory makes a few runs a day, not thousands. Which jobs does the page say the orchestrator still has to get right?",
+      a: [
+        "Deduplicating triggers, since Linear and GitHub both resend webhooks",
+        "Noticing hung runs, timing them out and deciding whether to retry",
+        "Capturing every trigger, even ones sent while it was down"
+      ],
+      w: [
+        "Scaling to thousands of concurrent runs without falling behind",
+        "Keeping each run's transcript after its sandbox is deleted"
+      ],
+      why: "Fig 6.11.2's five are: capture every trigger, deduplicate triggers, handle hung runs, cap concurrency and loops, and show the current state. Scale is explicitly what doesn't matter at a few runs a day, and keeping transcripts is the gap the observability platform fills, not the orchestrator.",
+      ref: "sf-choosing-infra.html#orchestrator"
+    },
+    {
+      q: "The code Inngest calls needs git and a filesystem, and its steps may run long. Which setup does the agent recommend for that function host?",
+      a: "A `connect()` worker on Fly.io, with no public URL and no request timeouts",
+      w: [
+        "A `serve()` endpoint on Vercel, since Inngest calls serverless code over HTTP",
+        "A `connect()` worker on Cloudflare, as outbound links avoid the timeouts",
+        "A `serve()` endpoint on Fly.io, so Inngest can reach it at a public URL"
+      ],
+      why: "With `connect()`, a long-lived worker opens an outbound connection to Inngest and takes work from it, so there's no public URL and no request timeout; `serve()` fits serverless hosts but limits each step to the platform's request timeout. Fly.io wins because the host needs git and a filesystem, which a serverless function on Vercel or Cloudflare probably wouldn't have.",
+      ref: "sf-choosing-infra.html#inngest"
+    },
+    {
+      q: "Why does the course pick running the whole script on a throwaway runner over running Sandcastle on the worker next to Inngest?",
+      a: "Steps stay short, so deploying the worker never kills a run underway",
+      w: [
+        "The runner needs no write token, since the worker pushes the commits",
+        "Compute costs more than model tokens, so short-lived runners save money",
+        "It hands the agent loop to the vendor, who then handles every retry"
+      ],
+      why: "With Sandcastle on the worker, the Inngest step stays open for the whole run, so a deploy mid-run kills it and Inngest retries from scratch, and you will deploy the factory very often. The price of the throwaway runner is the opposite of the first distractor: it needs a write token, because it writes back to the git host. Handing the loop to a vendor is the third option, with its lock-in.",
+      ref: "sf-choosing-infra.html#runner"
+    },
+    {
+      q: "Langfuse's paid pricing is “fairly brutal”. Why is running this factory with no observability platform still ruled out?",
+      a: "Each sandbox is deleted after its run, along with the agent's transcript",
+      w: [
+        "Inngest keeps no run state, so nothing would record which runs happened",
+        "Linear can't show a run's progress unless a tracing platform feeds it",
+        "The orchestrator can't cap concurrency without traces from every run"
+      ],
+      why: "Daytona's sandboxes are ephemeral, so each run's agent log disappears with it, and without somewhere to keep transcripts a retro on agent sessions would be close to useless. Inngest does record run state, and keeps traces and logs for 24 hours, but that isn't the agent's transcript. So the choice is Langfuse Cloud, bought rather than self-hosted.",
+      ref: "sf-choosing-infra.html#observability"
+    },
+    {
+      q: "Why does the spec rebuild the factory in a new private repo instead of inside the project it works on?",
+      a: "A company's one factory should be able to pull many repos into a sandbox",
+      w: [
+        "Linear's agent app can only be installed on a repo that holds no app code",
+        "Inngest requires its function code to live apart from the code it edits",
+        "The project's pre-commit hook would refuse the factory's large files"
+      ],
+      why: "Each company probably needs its own software factory, able to pull many repos into a single sandbox so one agent can commit across several of them, since not everyone works in a monorepo. The spec's problem statement also names the factory sitting inside the one repo it works on as a flaw of the all-GitHub setup.",
+      ref: "sf-choosing-infra.html#to-spec"
+    },
+    {
+      q: "In an explore diagram, the runner's verdict is that a ticket needs more input, so it writes a comment. Which tag does the comment step get?",
+      a: "Ticket Tracker, because that is where the comment's effect lives",
+      w: [
+        "Runner, because the runner is the one that decided to write it",
+        "Orchestrator, because it hands the ticket back to a human",
+        "Human, because a person has to read and answer the comment"
+      ],
+      why: "The tag says where the effect lives, not who made the decision: writing a comment happens on the ticket tracker, even though the runner decided to write it. In the same way, starting the next run is tagged Orchestrator.",
+      ref: "sf-whiteboard.html#branching"
+    },
+    {
+      q: "An explore run's verdict is `needs-a-human`. By the skill's definition of a run, what happens to that run?",
+      a: "It ends; the human's later change on the ticket starts a new run",
+      w: [
+        "It pauses on the runner until the human replies on the ticket",
+        "It stays queued in the orchestrator, polling the ticket for a reply",
+        "It hands over to an implement run that waits for the human's reply"
+      ],
+      why: "A run never waits for a human: it ends, and the human's later change to the ticket tracker or git host triggers a new run. So the needs-more-input branch always ends the run, and the reply on the ticket is the trigger for whatever comes next. A paused runner would also break disposability, since nothing should live on it.",
+      ref: "sf-whiteboard.html#branching"
+    },
+    {
+      q: "Which of these are among the five questions the skill asks of every task you diagram?",
+      a: [
+        "What triggers it?",
+        "Where does a human re-enter?",
+        "What stops two runs doing the same work?"
+      ],
+      w: [
+        "Which model does each run use?",
+        "How many tokens does a run spend?"
+      ],
+      why: "The five are: what triggers it, what it does and which services it reads and writes, what it triggers next, where a human re-enters, and what stops two runs doing the same work. Model choice and token spend matter when choosing infrastructure, but they aren't among the task design questions.",
+      ref: "sf-whiteboard.html#designing"
+    },
+    {
+      q: "A week into the daily architecture loop, the tracker holds seven near-identical deepening tickets. Which safeguard is missing?",
+      a: "Labelling the flow's tickets and passing the open ones into each run",
+      w: [
+        "A stop condition that ends each run as soon as it has filed one ticket",
+        "A notes file on the runner listing every candidate suggested so far",
+        "A human reading the HTML report before the runner files any ticket"
+      ],
+      why: "Without knowing what it suggested before, `/improve-codebase-architecture` gives you endless versions of the same ticket, so each ticket gets the flow's label and each run starts by fetching the labelled tickets. A notes file on the runner can't work: nothing on the runner survives the run, so its only memory is the ticket tracker, the git host and the orchestrator.",
+      ref: "sf-improve-architecture.html#safeguards"
+    },
+    {
+      q: "The whole team is away for two weeks and nobody reviews tickets. What does the safeguarded architecture loop do?",
+      a: "It pauses itself once too many of its labelled tickets await review",
+      w: [
+        "It keeps filing tickets daily, and they wait in the tracker for review",
+        "It stops once the orchestrator sees that no new labels are being added",
+        "It switches to the no-human-review design and opens PRs instead"
+      ],
+      why: "The stop condition ends each run early when more than five (or 20) labelled tickets are already open, so if humans stop paying attention the loop pauses itself, and picks up again once someone closes some tickets. The orchestrator isn't watching for new labels; the count of open labelled tickets is the brake.",
+      ref: "sf-improve-architecture.html#safeguards"
+    },
+    {
+      q: "You want the architecture loop to produce less work for its reviewers. Which of these are knobs the design gives you?",
+      a: [
+        "Run the loop every two days instead of daily",
+        "Lower the stop condition's open-ticket threshold",
+        "Tell the runner to file only strong candidates"
+      ],
+      w: [
+        "Shrink the runner's context window for each scan",
+        "Have two humans review every ticket before labelling"
+      ],
+      why: "The design exposes loop frequency, the stop condition and candidate strength, and the skill already rates each candidate Strong, Worth exploring or Speculative, so filtering on that turns the third knob. Context-window size isn't a knob on the page, and a second reviewer doesn't change how many tickets the loop files.",
+      ref: "sf-improve-architecture.html#tuning"
+    },
+    {
+      q: "In the less conservative design, ready-to-go candidates are implemented in the scanning runner. What does the page call the bigger worry?",
+      a: "Refactors are very context hungry, so it may hit limits or the dumb zone",
+      w: [
+        "The runner judges its own candidates, so its verdicts can't be trusted",
+        "Implemented candidates get no ticket, so their reasoning is lost later",
+        "Several PRs from one runner can't each be reviewed by a human alone"
+      ],
+      why: "Letting the scanning runner judge its own candidates is only “a little iffy”; the bigger worry is size, since the skill often proposes big changes and refactors are very context hungry, so implementing them all in one runner risks context-window limits or work in the dumb zone. Every candidate still gets a labelled ticket, so the information is kept.",
+      ref: "sf-improve-architecture.html#no-human"
+    },
+    {
+      q: "Why does the course roll out a new lint rule as a ratchet rather than as one PR that fixes every violation?",
+      a: "A repo-wide fix is one big, risky PR; small daily ones stay cheap to review",
+      w: [
+        "lint-staged can only run the new rule on files that are staged in a commit",
+        "The implementer can't resize oversized files while it works on its own ticket",
+        "An agent can't run a lint rule across a whole repo in one session"
+      ],
+      why: "Fixing everything in one go would free the implementer from resizing files as it works, but a repo-wide change is a big, risky PR, so the ratchet takes the opposite route: many small PRs, one per day. “One small PR a day keeps human review cheap.” lint-staged only seeing staged files is the gap being closed, not a reason against the big fix.",
+      ref: "sf-ratchet.html#gap"
+    },
+    {
+      q: "Two ratchet runs could each pick the same failing file and open duplicate PRs. What prevents that?",
+      a: "The ratchet label, since each run first sees every open ratchet PR",
+      w: [
+        "The stop condition, since it halts the run at more than five open PRs",
+        "The `lint:strict` script, since it stops reporting rules once fixed",
+        "The merge trigger, since only one run can start for each merged PR"
+      ],
+      why: "The ratchet label answers two design questions at once: the runner sees every open ratchet PR, so it can avoid fixing a failure that already has one, and the pile of open PRs is what the stop condition counts. The stop condition is the brake that pauses the ratchet, not what prevents duplicate work.",
+      ref: "sf-ratchet.html#loop"
+    },
+    {
+      q: "A ratchet run checks the rule it's working on and finds no failing instances left. What should it do?",
+      a: "Graduate the rule into `lint:strict` and open a PR with the graduation",
+      w: [
+        "Delete `lint:all` at once, since the ratchet has finished its job",
+        "End the run early, since the stop condition counts zero failures",
+        "Move on to another rule's failures and fix one in the same PR"
+      ],
+      why: "That is the graduation branch: a rule with no remaining failures moves into the strict set, in a PR the human merges. `lint:all` is deleted only once there is no difference between all and strict, which is when every rule has graduated.",
+      ref: "sf-ratchet.html#graduation"
+    },
+    {
+      q: "At midnight, a stale PR's scripted rebase applies with no conflicts. What happens next in Auto-Rebase?",
+      a: "The runner force-pushes and the run ends without spending a token",
+      w: [
+        "An agent checks the rebased code first, then the runner force-pushes it",
+        "The runner opens a ticket so a human can confirm the clean rebase",
+        "The run adds the blocked label so the next midnight run skips it"
+      ],
+      why: "Determinism first: the runner attempts the rebase with a script, and if it works it force-pushes back to the git host and the run is done without spending a single token. An agent is spun up only when the rebase conflicts, as the fallback for cases a script can't handle.",
+      ref: "sf-morning-rebase.html#determinism"
+    },
+    {
+      q: "Which statements about the Auto-Rebase design match the page?",
+      a: [
+        "Even a scripted rebase gets its own runner, to test the checked-out code",
+        "Every force-push uses `--force-with-lease`",
+        "Adding a label to a PR schedules a runner for it straight away"
+      ],
+      w: [
+        "An agent attempts the rebase first, and a script cleans up after it",
+        "Blocked PRs are retried by every later midnight run until they pass"
+      ],
+      why: "Every PR needs a runner anyway, because the code has to be checked out to test that the rebase works; every push is `--force-with-lease`, so a developer's newer commits can't be overwritten; and a label is the second trigger. The script goes first, not the agent, and the blocked label makes the orchestrator schedule runners only for unblocked PRs.",
+      ref: "sf-morning-rebase.html#fan-out"
+    },
+    {
+      q: "The conflict-fixing agent can't resolve a PR, or the PR turns out to be superseded by work on main. What does the run do?",
+      a: "Files an issue on the tracker, labels the PR blocked, and ends",
+      w: [
+        "Labels the PR blocked and waits on the runner for a human to reply",
+        "Comments on the PR and retries the agent at the next midnight run",
+        "Closes the PR as superseded and opens a fresh one branched from main"
+      ],
+      why: "The ticket tracker is the place for things humans need to look at, so the run files an issue there, and labels the PR blocked on the git host for visibility; from then on the orchestrator skips it. Then the run ends: nothing sits waiting on a human, because a run never waits for one.",
+      ref: "sf-morning-rebase.html#blocked"
+    },
+    {
+      q: "A slow-query monitor is wired to the orchestrator, which spawns one runner per alert. Why is this design fragile?",
+      a: "The monitor sets the pace, so token spend follows its trigger rate",
+      w: [
+        "Runners can't read an alert's payload unless it arrives through a queue",
+        "Each alert needs a ticket filed before a runner can be started on it",
+        "The git host rejects a second PR that touches the same slow query"
+      ],
+      why: "The orchestrator is pushed the alerts, so it has no control over their pace: a hundred alerts means a hundred runners spending tokens, many of them on the same problem. A robust design must survive an input source with an unknown trigger rate. The queue is the first fix for pace, not something a runner needs in order to read an alert.",
+      ref: "sf-slow-query.html#naive"
+    },
+    {
+      q: "Your database host's API can list the slow queries from the last day. What does the page say that lets you remove?",
+      a: "Both the pushed alerts and the queue, by pulling from the API daily",
+      w: [
+        "The grouping runner, since the API already groups related queries",
+        "The severity check, since the API only reports severe slow queries",
+        "The existing-ticket check, since the API drops queries once fixed"
+      ],
+      why: "When the third-party service already stores the slow queries, as PlanetScale may, the orchestrator pulls them once a day and you need neither the alerts nor the queue. That turns a push system into a pull system, giving the factory back control of when its agents run. Grouping, rating and the existing-ticket check still happen in the runner.",
+      ref: "sf-slow-query.html#pull"
+    },
+    {
+      q: "Which parts of the finished slow-query design stop it flooding the ticket tracker or the token budget?",
+      a: [
+        "Pulling from the monitor's API once a day, not taking pushed alerts",
+        "Reading existing slow-query tickets before filing any new ones",
+        "Triggering fixes only for severe tickets that have no PR yet"
+      ],
+      w: [
+        "Letting the fix runner close mild tickets once it has opened a PR",
+        "Fixing each group's severity verdict when its ticket is first filed"
+      ],
+      why: "The pull puts the factory back in charge of pace, the existing-ticket check drops alerts that are already tracked, and the severe-without-a-PR filter is the second filter on fixes. Mild tickets don't get fix runs at all, and the verdict isn't fixed: a query that is mild today may turn severe as more data lands in the table.",
+      ref: "sf-slow-query.html#loop"
+    },
+    {
+      q: "A product manager clicks through the deployed prototype and dislikes the layout. In the finished design, how does that reach the next prototype runner?",
+      a: "A comment on the ticket that tags the agent for the orchestrator",
+      w: [
+        "A review comment on the draft PR, which the old runner is watching",
+        "A note left in the deployed prototype, which posts to the runner",
+        "A new feature-request ticket, which starts the exploration over"
+      ],
+      why: "The human posts a follow-up comment on the ticket and tags the agent; the orchestrator picks that up and starts another prototype runner, which gets the existing prototype and every comment so far as its conversation history. The old runner isn't watching anything: it ended, and the tagged comment triggers a new run.",
+      ref: "sf-prototyping.html#loop"
+    },
+    {
+      q: "A designer already knows a feature request needs a prototype and wants to skip exploration. What does the finished design give them?",
+      a: "A `needs prototype` tag that starts the prototype runner directly",
+      w: [
+        "A way to skip the draft PR so the prototype deploys on its own",
+        "A comment that makes the explore runner return a prototype verdict",
+        "A label that sends the request into the implement and review flow"
+      ],
+      why: "The ticket tracker watcher is a human route in: tag an issue `needs prototype` and the orchestrator kicks off the prototype runner directly. The lesson generalises: if an agent can trigger a workflow, you probably also need a way for a human to trigger it.",
+      ref: "sf-prototyping.html#human-route"
+    },
+    {
+      q: "A non-technical colleague has iterated a prototype through the tracker until they're happy with it. How does the course say the result should be treated?",
+      a: "As closer to a detailed spec, which still needs code review",
+      w: [
+        "As working code, ready to merge once the ticket history is attached",
+        "As throwaway code, so the draft PR is closed without being reviewed",
+        "As a production feature, as long as it ships behind a feature flag"
+      ],
+      why: "“What they're shipping is more like a very detailed spec than working code”: it shouldn't go straight to production, but runs through the proper system with proper code review, or feeds a grilling session or a Wayfinder map. The developer gets the draft PR plus the person's whole conversation from the ticket, which is too valuable to close unread.",
+      ref: "sf-prototyping.html#non-technical"
+    },
+    {
+      q: "In the factory version of `/implement-spec`, who works out the frontier, and how?",
+      a: "The orchestrator, working deterministically from the blocking links",
+      w: [
+        "An exploration runner, from the notes it saved on a remote branch",
+        "A planning agent in its own runner, before each round of builds",
+        "The merge runner, from whichever ticket branches merged cleanly"
+      ],
+      why: "The blocking relationships between tickets can be resolved deterministically, just like blocked tickets on a Wayfinder map, so this step may not need an agent at all. The exploration runner writes notes for later runners to read; it doesn't decide what gets built.",
+      ref: "sf-implement-spec.html#frontier"
+    },
+    {
+      q: "In a session, `/implement-spec` saves exploration notes in a directory outside the repo. Why does the factory put them on a remote branch instead?",
+      a: "Nothing on a runner survives, so notes must live on the git host",
+      w: [
+        "The ticket tracker can't hold Markdown files, so they need a branch",
+        "A directory outside the repo would be committed by the pre-commit hook",
+        "Each implementer needs a private copy, which only a branch can give"
+      ],
+      why: "A factory has no such shared directory: nothing on a runner survives the run, and a run's only memory of earlier runs is the ticket tracker, the git host and the orchestrator. So the notes go on a remote branch (a draft PR closed later would also work), and a comment on the spec ticket tells every later runner where they are.",
+      ref: "sf-implement-spec.html#exploration"
+    },
+    {
+      q: "Your runners are specced to run one copy of the app and its test suite. Which `/implement-spec` design fits, and at what cost?",
+      a: "One runner per ticket, with completion tracking and a merge runner",
+      w: [
+        "One runner per frontier, since its subagents share one copy of the app",
+        "One runner per frontier, since local branches make merging easy",
+        "One runner per ticket, with each runner merging its branch into main"
+      ],
+      why: "Building a whole frontier in one runner means a copy of the app and tests per ticket, so it needs a really powerful runner. One runner per ticket is far less taxing on each runner, at the cost of the orchestrator tracking when every runner is complete and a merge runner combining their remote branches. Easy local merging is the real benefit of one runner per frontier, but it doesn't solve the capacity problem.",
+      ref: "sf-implement-spec.html#per-ticket"
+    },
+    {
+      q: "Someone labels a spec `agent:implement`, but it has no tickets yet. What does the design do?",
+      a: "A runner writes them with `/to-tickets`, then the flow restarts",
+      w: [
+        "The orchestrator ignores the label until a human runs `/to-tickets`",
+        "The spec is built as one large ticket in a single powerful runner",
+        "The exploration runner writes the tickets into its Markdown notes"
+      ],
+      why: "The first branch is a convenience: with no tickets, schedule a runner to run `/to-tickets`, and once they're added the flow is back at the start. It isn't strictly necessary, since the orchestrator could just say “if it has tickets, implement it”, but it saves the human pointless busy work, and small buttons like this add up.",
+      ref: "sf-implement-spec.html#to-tickets"
+    },
+    {
+      q: "The wrapping-up page traces the factory's three brakes back to earlier chapters. Which mapping does it give?",
+      a: "Automated checks from feedback loops; both kinds of review from code review",
+      w: [
+        "Automated checks from codebase design; both kinds of review from code review",
+        "Automated checks from feedback loops; human review from Wayfinder planning",
+        "Automated review from feedback loops; checks and human review from code review"
+      ],
+      why: "The skill's three brakes are automated checks (feedback loops), automated review (code review) and human review (code review), where what human review catches becomes new automated checks and sharper automated review. Wayfinder sat in the brakes part of the course, but the page calls it really more of an accelerator.",
+      ref: "sf-wrapping-up.html#feeds"
+    }
+  ]
+};
+</script>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+<script src="quiz.js"></script>
+</body>
+</html>
