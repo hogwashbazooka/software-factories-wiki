@@ -9,7 +9,7 @@
       { id: "codebase-design", num: "4", title: "Code Base Design" },
       { id: "feedback-loops", num: "5", title: "Feedback Loops" },
     ]},
-    { group: "6 · Software Factories · Part One", items: [
+    { group: "6 · Software Factories · Part One", quiz: "sf-part-one", items: [
       { id: "sf-factory-goal", num: "6.1", title: "Our Factory's Goal" },
       { id: "sf-sandboxing", num: "6.2", title: "Sandboxing the Factory" },
       { id: "sf-secrets", num: "6.3", title: "Secrets & Permissions" },
@@ -20,7 +20,7 @@
       { id: "sf-explore", num: "6.8", title: "Explore Before You Commit" },
       { id: "sf-chaining", num: "6.9", title: "Chaining the Whole Factory" },
     ]},
-    { group: "6 · Software Factories · Part Two", items: [
+    { group: "6 · Software Factories · Part Two", quiz: "sf-part-two", items: [
       { id: "sf-infrastructure", num: "6.10", title: "What Infrastructure?" },
       { id: "sf-choosing-infra", num: "6.11", title: "Choosing Your Infrastructure" },
       { id: "sf-whiteboard", num: "6.12", title: "Whiteboard Your Own Tasks" },
@@ -40,16 +40,64 @@
       { id: "faq", num: "?", title: "Office hours FAQ" },
     ]},
   ];
+  // One quiz per chapter or part. `page` is where its "Test yourself" box goes; `group` is its section on the hub.
+  const QUIZZES = [
+    { id: "domain-language", num: "1", title: "Domain Language", page: "domain-language", group: "Part 1 · Working with agents", blurb: "Glossary, /grill-with-docs, ADRs, sources, pruning, bounded contexts" },
+    { id: "wayfinder", num: "2", title: "Wayfinder", page: "wayfinder", group: "Part 1 · Working with agents", blurb: "Limits, maps, fog of war, ticket types, running the map, implementation" },
+    { id: "code-review", num: "3", title: "Code Review", page: "code-review", group: "Part 1 · Working with agents", blurb: "The pipeline, automated review, human review, /retro" },
+    { id: "codebase-design", num: "4", title: "Code Base Design", page: "codebase-design", group: "Part 1 · Working with agents", blurb: "Deep modules, tests, seams, adapters, rescuing a codebase" },
+    { id: "feedback-loops", num: "5", title: "Feedback Loops", page: "feedback-loops", group: "Part 1 · Working with agents", blurb: "Determinism, pre-commit, lint rules, mutation testing, data sources, diagnosing bugs" },
+    { id: "sf-part-one", num: "6a", title: "Software Factories · Part One", page: "sf-chaining", group: "6 · Software Factories", blurb: "6.1–6.9: sandboxing, secrets, your own agent, implementer, build vs review, retro, explore, chaining" },
+    { id: "sf-part-two", num: "6b", title: "Software Factories · Part Two", page: "sf-wrapping-up", group: "6 · Software Factories", blurb: "6.10–6.19: infrastructure, whiteboarding tasks, architecture loop, ratchet, rebase, slow queries, prototyping, implement-spec" },
+    { id: "skills", num: "/", title: "Skills", page: "skills", group: "Reference", blurb: "Which skill when, what each hands off, what each deliberately doesn't do" },
+    { id: "glossary", num: "A", title: "Glossary", page: "glossary", group: "Reference", blurb: "Telling near-identical terms apart, naming what's happening in a scenario" },
+    { id: "prompts", num: "›", title: "Prompts", page: "prompts", group: "Reference", blurb: "Which prompt fits the situation, and what problem each one solves" },
+  ];
+  NAV.push({ group: "Self-test", items: [
+    { id: "self-test", num: "✓", title: "Your progress" },
+    ...QUIZZES.map((q) => ({ id: "quiz-" + q.id, num: q.num, title: q.title, quiz: q.id })),
+  ]});
   const page = document.body.dataset.page;
   const href = (id) => (id === "index" ? "index.html" : id + ".html");
 
-  // theme (stored per viewer, page still works without storage)
+  // State lives in sessionStorage only, so nothing outlives the browser session; pages still work without storage.
+  const store = {
+    get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  // Best score per quiz, as { right, total }.
+  const best = (id) => {
+    const b = store.get("quiz-best-" + id);
+    return b && typeof b === "object" && b.total > 0 ? b : null;
+  };
+  // Every [data-score] element shows its quiz's best score, or its data-empty text.
+  function refreshScores() {
+    document.querySelectorAll("[data-score]").forEach((el) => {
+      const b = best(el.dataset.score);
+      el.textContent = b ? (el.dataset.prefix || "") + b.right + " / " + b.total : el.dataset.empty || "";
+      el.classList.toggle("done", !!b);
+    });
+    const sum = document.getElementById("quiz-progress");
+    if (sum) {
+      const taken = QUIZZES.map((q) => best(q.id)).filter(Boolean);
+      const right = taken.reduce((s, b) => s + b.right, 0), total = taken.reduce((s, b) => s + b.total, 0);
+      sum.querySelector(".big").textContent = taken.length + " / " + QUIZZES.length;
+      sum.querySelector("p").textContent = taken.length
+        ? "quizzes taken this session · " + Math.round((right / total) * 100) + "% correct across them (best attempts)"
+        : "quizzes taken this session. Pick one below to start.";
+      sum.querySelector(".meter i").style.width = (taken.length / QUIZZES.length) * 100 + "%";
+    }
+  }
+  window.SF = { store, best, refreshScores };
+
+  // theme
   const root = document.documentElement;
-  try { const t = localStorage.getItem("sf-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+  const theme = store.get("sf-theme");
+  if (theme) root.dataset.theme = theme;
   function toggleTheme() {
     const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
     root.dataset.theme = dark ? "light" : "dark";
-    try { localStorage.setItem("sf-theme", root.dataset.theme); } catch (e) {}
+    store.set("sf-theme", root.dataset.theme);
   }
 
   // header
@@ -73,9 +121,10 @@
     return { id: h.id, title: c.textContent.trim() };
   });
   side.innerHTML = NAV.map((g) =>
-    "<h6>" + g.group + "</h6>" + g.items.map((it) => {
+    "<h6>" + g.group + (g.quiz ? '<a class="h-quiz" href="quiz-' + g.quiz + '.html">Quiz</a>' : "") + "</h6>" + g.items.map((it) => {
       const on = it.id === page;
-      let s = '<a href="' + href(it.id) + '"' + (on ? ' class="active"' : "") + '><span class="num">' + it.num + "</span>" + it.title + "</a>";
+      const badge = it.quiz ? '<span class="badge" data-score="' + it.quiz + '"></span>' : "";
+      let s = '<a href="' + href(it.id) + '"' + (on ? ' class="active"' : "") + '><span class="num">' + it.num + "</span>" + it.title + badge + "</a>";
       if (on && sections.length > 1) s += '<div class="sub">' + sections.map((x) => '<a href="#' + x.id + '">' + x.title + "</a>").join("") + "</div>";
       return s;
     }).join("")
@@ -88,9 +137,35 @@
     if (!h.querySelector(".anchor")) h.insertAdjacentHTML("beforeend", ' <a class="anchor" href="#' + h.id + '">#</a>');
   });
 
-  // scroll progress + scrollspy
+  // "Test yourself" box at the end of a page that has a quiz
+  const quiz = QUIZZES.find((q) => q.page === page);
+  if (quiz) {
+    const box = document.createElement("div");
+    box.className = "quiz-cta";
+    box.innerHTML =
+      '<div><b class="t">Test yourself</b><p>Check what stuck with the <i>' + quiz.title + "</i> quiz. " +
+      "Every explanation links back to the section that covers it.</p>" +
+      '<span class="score-line" data-score="' + quiz.id + '" data-prefix="Your best this session: "></span></div>' +
+      '<a class="btn" href="quiz-' + quiz.id + '.html">Take the quiz →</a>';
+    const xref = main.querySelector(".xref");
+    xref ? xref.before(box) : main.append(box);
+  }
+
+  // quiz hub
+  const hub = document.getElementById("quiz-cards");
+  if (hub) {
+    const groups = [...new Set(QUIZZES.map((q) => q.group))];
+    hub.innerHTML = groups.map((g) =>
+      '<h2 class="hub-h">' + g + '</h2><div class="quiz-cards">' + QUIZZES.filter((q) => q.group === g).map((q) =>
+        '<a class="quiz-card" href="quiz-' + q.id + '.html"><span class="num">' + q.num + "</span><div><b>" + q.title + "</b><span>" + q.blurb +
+        '</span></div><span class="best" data-score="' + q.id + '" data-prefix="Best " data-empty="Not taken"></span></a>').join("") + "</div>"
+    ).join("");
+  }
+  refreshScores();
+
+  // scroll progress + scrollspy (a quiz page uses the bar for answered questions instead)
   const prog = header.querySelector(".progress");
-  addEventListener("scroll", () => {
+  if (!document.body.hasAttribute("data-quiz")) addEventListener("scroll", () => {
     const d = document.documentElement;
     const max = d.scrollHeight - d.clientHeight;
     prog.style.width = (max > 0 ? (d.scrollTop / max) * 100 : 0) + "%";

@@ -1,24 +1,12 @@
 // Renders window.QUIZ = { id, label, title, lede, wiki, questions: [{ q, a, w, why, ref }] }.
 // Single-answer: `a` is a string and `w` holds 3 wrong options.
 // Select-all-that-apply: `a` is an array of correct options; `a` + `w` make 5 options, scored all-or-nothing.
-// `ref` is an anchor in the `wiki` page, rendered as a "Read more" link under the explanation.
+// `ref` is an anchor in the `wiki` page, or "page.html#anchor" for a quiz spanning several pages,
+// rendered as a "Read more" link under the explanation.
 // Option order is shuffled deterministically per question, so letters stay stable across reloads.
 (function () {
-  const store = {
-    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-  };
-
-  // Theme toggle, shared with the index page.
-  const root = document.documentElement;
-  const saved = store.get("quiz-theme");
-  if (saved) root.dataset.theme = saved;
-  const themeBtn = document.querySelector(".theme-btn");
-  if (themeBtn) themeBtn.addEventListener("click", () => {
-    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
-    store.set("quiz-theme", root.dataset.theme);
-  });
+  // wiki.js loads first and owns the theme and the session-only store.
+  const store = window.SF.store;
 
   const Q = window.QUIZ;
   if (!Q) return;
@@ -36,8 +24,8 @@
     return a;
   }
 
-  document.title = `Quiz · ${Q.title}`;
-  document.querySelector(".tag").textContent = `${Q.label} · Quiz`;
+  document.title = `Quiz · ${Q.title} · Software Factories`;
+  document.querySelector(".chapter-tag").textContent = `${Q.label} · Quiz`;
   document.querySelector("h1").textContent = Q.title;
   document.querySelector(".lede").innerHTML = fmt(Q.lede);
 
@@ -58,7 +46,8 @@
       opts.splice(slots[s++], 0, { t: item.a, ok: true });
     }
     const type = multi ? "checkbox" : "radio";
-    const more = item.ref && Q.wiki ? ` <a class="more" href="${Q.wiki}#${item.ref}" target="_blank" rel="noopener">Read more →</a>` : "";
+    const url = item.ref && (item.ref.includes(".html") ? item.ref : Q.wiki && `${Q.wiki}#${item.ref}`);
+    const more = url ? ` <a class="more" href="${url}">Read more →</a>` : "";
     const el = document.createElement("section");
     el.className = multi ? "q multi" : "q";
     el.innerHTML =
@@ -71,8 +60,10 @@
     list.appendChild(el);
   });
 
-  const count = document.querySelector(".top .count");
-  const bar = document.querySelector(".bar");
+  const count = document.createElement("span");
+  count.className = "count";
+  document.querySelector(".top .search-btn").before(count);
+  const bar = document.querySelector(".top .progress");
   const submit = document.getElementById("submit");
   const retake = document.getElementById("retake");
   const missed = document.getElementById("missed");
@@ -117,8 +108,9 @@
     score.classList.add("show");
     count.textContent = `Score ${right} / ${total}`;
     // Best scores are stored as { right, total }; a stale total (the quiz changed size) is overwritten.
-    const best = store.get(`quiz-best-${Q.id}`);
-    if (!best || typeof best !== "object" || best.total !== total || right > best.right) store.set(`quiz-best-${Q.id}`, { right, total });
+    const best = window.SF.best(Q.id);
+    if (!best || best.total !== total || right > best.right) store.set(`quiz-best-${Q.id}`, { right, total });
+    window.SF.refreshScores();
     submit.hidden = true; retake.hidden = false; missed.hidden = right === total;
     update();
     score.scrollIntoView({ behavior: "smooth", block: "start" });
