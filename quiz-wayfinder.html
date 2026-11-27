@@ -2,36 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quiz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz · Software Factories</title>
+<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="quiz.css">
 </head>
-<body>
-<header class="top">
-  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
-  <span class="count"></span>
-  <button class="theme-btn" aria-label="Toggle theme">◐</button>
-  <div class="bar"></div>
-</header>
+<body data-page="quiz-wayfinder" data-quiz>
+<div class="layout">
+<nav class="side"></nav>
 <main>
-  <span class="tag"></span>
-  <h1></h1>
-  <p class="lede"></p>
-  <div id="score" class="score"></div>
-  <div id="quiz"></div>
-  <div class="actions">
-    <button class="btn" id="submit">Submit answers</button>
-    <button class="btn ghost" id="missed" hidden>Show only missed</button>
-    <button class="btn ghost" id="retake" hidden>Retake</button>
-    <span class="hint" id="hint"></span>
+  <div class="quiz-page">
+    <div class="crumbs"><a href="self-test.html">Self-test</a></div>
+    <div class="chapter-tag"></div>
+    <h1></h1>
+    <p class="lede"></p>
+    <div id="score" class="score"></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button class="btn" id="submit">Submit answers</button>
+      <button class="btn ghost" id="missed" hidden>Show only missed</button>
+      <button class="btn ghost" id="retake" hidden>Retake</button>
+      <span class="hint" id="hint"></span>
+    </div>
   </div>
 </main>
+</div>
 <script>
 window.QUIZ = {
   id: "wayfinder",
   label: "Chapter 2",
   title: "Wayfinder",
-  wiki: "../wiki/wayfinder.html",
+  wiki: "wayfinder.html",
   lede: "33 questions on the limits of one session, fidelity, maps and destinations, fog of war and the frontier, the four ticket types, running Wayfinder, and choosing between one-shot, grilling and Wayfinder. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
   questions: [
     {
@@ -424,6 +425,8 @@ window.QUIZ = {
   ]
 };
 </script>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
 <script src="quiz.js"></script>
 </body>
 </html>
