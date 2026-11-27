@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+  <div class="bar"></div>
+</header>
+<main>
+  <span class="tag"></span>
+  <h1></h1>
+  <p class="lede"></p>
+  <div id="score" class="score"></div>
+  <div id="quiz"></div>
+  <div class="actions">
+    <button class="btn" id="submit">Submit answers</button>
+    <button class="btn ghost" id="missed" hidden>Show only missed</button>
+    <button class="btn ghost" id="retake" hidden>Retake</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</main>
+<script>
+window.QUIZ = {
+  id: "codebase-design",
+  label: "Chapter 4",
+  title: "Code Base Design",
+  wiki: "../wiki/codebase-design.html",
+  lede: "33 questions on the agent's environment, the shared design vocabulary, deep modules, tests, seams and adapters, rescuing a codebase, and /improve-codebase-architecture. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "Your agent tweaks a date-formatting helper and three unrelated pages break in ways it could not have predicted. By the chapter's definition, what does this tell you about the codebase?",
+      a: "It is complex, because its structure makes it hard to change predictably",
+      w: [
+        "It is under-tested, because complexity is measured by missing coverage",
+        "It is too large, because complexity grows with the number of lines",
+        "It is badly named, because complexity comes from inconsistent terms"
+      ],
+      why: "Ousterhout defines complexity as anything in the structure of a system that makes it hard to understand and modify; unpredictable ripple effects are the chapter's example of a hard-to-change codebase. Missing tests may be part of the story, but complexity is about structure, not a coverage number.",
+      ref: "environment"
+    },
+    {
+      q: "Which of these does the chapter list as part of a coding agent's environment?",
+      a: [
+        "The tests it can run",
+        "The typechecking",
+        "The data it can access"
+      ],
+      w: [
+        "The size of the model's context window",
+        "The benchmark leaderboard it is ranked on"
+      ],
+      why: "The chapter lists the code it sees, the data it can access, the tests it can run, the typechecking and the automated checks. The context window and leaderboards are properties of the model, not of the codebase you build around it.",
+      ref: "environment"
+    },
+    {
+      q: "Why does the chapter say coding-agent benchmarks won't tell you whether an agent is good for your codebase over time?",
+      a: "They score whether the task got done, not whether the codebase improved",
+      w: [
+        "They score strategic design quality but ignore how fast tasks are completed",
+        "They run on toy repositories, so their results never carry over to real code",
+        "They measure test coverage, which says nothing about whether the code works"
+      ],
+      why: "“Benchmarks measure tactics”: leaderboards ask whether the agent completed the task, never whether the codebase improved or degraded afterwards. The first distractor flips this; strategy is exactly what they leave out.",
+      ref: "environment"
+    },
+    {
+      q: "In the chapter's tactical-vs-strategic table, which role should you play when working with agents?",
+      a: "The general, taking the long-term view of keeping the codebase healthy",
+      w: [
+        "The sergeant, taking the short-term view of getting the thing working",
+        "The general, taking the short-term view of getting the thing working",
+        "The sergeant, taking the long-term view of keeping the codebase healthy"
+      ],
+      why: "Agents fight the battle tactically, like the sergeant; someone still has to win the war, and the chapter says that strategic, long-term burden is yours. The mixed options pair the right analogy with the wrong goal or view.",
+      ref: "environment"
+    },
+    {
+      q: "Your agent closed 40 tickets in a week, all green, yet the codebase is clearly harder to change. What reason does the chapter give for this?",
+      a: "It only sees the task in front of it and never asks if code is getting worse",
+      w: [
+        "Its context window is too small to keep the whole codebase in view at once",
+        "Its training favours high test coverage over keeping the code readable",
+        "It mixes tactical and strategic thinking, so it does neither one properly"
+      ],
+      why: "Agents are tactical tornadoes: tireless and prolific, but they don't think strategically because they aren't really designing anything. Mixing both modes is what humans hopefully did, not the agent's failure mode.",
+      ref: "environment"
+    },
+    {
+      q: "Why does `/codebase-design` lock you into one fixed glossary?",
+      a: "Left alone, agents mix terms from different schools across sessions",
+      w: [
+        "Agents cannot reason about design at all without a list of definitions",
+        "It replaces the project's domain glossary when naming new modules",
+        "Hexagonal architecture and DDD are wrong, so their terms are banned"
+      ],
+      why: "The chapter's motivation is drift: hexagonal architecture in one session, hardcore DDD in the next. The skill doesn't claim those schools are wrong; it just picks one consistent set of terms.",
+      ref: "vocabulary"
+    },
+    {
+      q: "Which of these glossary definitions are stated correctly?",
+      a: [
+        "Interface: everything a caller must know to use the module correctly",
+        "Adapter: a concrete thing that satisfies an interface at a seam"
+      ],
+      w: [
+        "Implementation: the function signatures and types a module exports",
+        "Leverage: what maintainers get from depth, as changes concentrate",
+        "Module: a folder with an index file that re-exports its contents"
+      ],
+      why: "Interface and adapter match the glossary. Signatures belong to the interface, not the implementation; concentrated changes are locality, not leverage; and a module is anything with an interface and an implementation, not a folder convention.",
+      ref: "vocabulary"
+    },
+    {
+      q: "Under the glossary's definition of interface, which of these is part of a database module's interface?",
+      a: "The rule that `connect()` must be called before `query()`",
+      w: [
+        "The private helper `query()` uses to build its SQL strings",
+        "The caching strategy hidden inside the module's body",
+        "The name of the driver package used behind the scenes"
+      ],
+      why: "The interface is everything a caller must know to use the module correctly, so a required call order counts, not just the signatures. The SQL helper, caching and driver are implementation details callers never need to know.",
+      ref: "vocabulary"
+    },
+    {
+      q: "Module A and module B deliver the same behaviour. A exposes one function; B exposes nine functions that callers must combine. By the chapter's measure, which is true?",
+      a: "A is deeper: callers learn less interface for the same behaviour",
+      w: [
+        "B is deeper, because more functions means more behaviour is exposed",
+        "They are equally deep, because depth only counts behaviour delivered",
+        "A is shallower, because one function hides what callers can do"
+      ],
+      why: "Depth is behaviour a caller can exercise per unit of interface they have to learn, so it is a ratio. Equal behaviour behind a smaller interface means more depth, which is why `JSON.parse` is the chapter's example.",
+      ref: "deep-modules"
+    },
+    {
+      q: "According to the chapter, when does a module's leverage matter most?",
+      a: "When the module is called from many places across the codebase",
+      w: [
+        "When the module is edited often by many different maintainers",
+        "When the module's implementation is short and easy to read",
+        "When the module sits behind a seam that has two adapters"
+      ],
+      why: "Leverage is what callers get, and it “matters more the more often the module is used”. Frequent edits by maintainers relate to locality, the benefit depth gives maintainers.",
+      ref: "deep-modules"
+    },
+    {
+      q: "Which statements about locality match the chapter?",
+      a: [
+        "Call order and behaviour live in one place",
+        "To change behaviour, you edit the one canonical function",
+        "It is the benefit depth gives to maintainers"
+      ],
+      w: [
+        "It is the benefit depth gives to callers",
+        "Each caller keeps its own copy of the logic nearby"
+      ],
+      why: "Locality means changes concentrate in one place: fix it once and it is fixed for every caller, which is what maintainers get. The benefit to callers is leverage, and copies of the logic in each caller are the opposite of locality.",
+      ref: "deep-modules"
+    },
+    {
+      q: "Fig 4.2 draws `JSON.parse` as a narrow, tall box and a shallow module as a wide, short one. Reading it with Fig 4.1, what does the band across the top of each box stand for?",
+      a: "The interface callers must learn to use it",
+      w: [
+        "The implementation, the module's body of code",
+        "The seam where adapters can be swapped in",
+        "The set of callers that depend on the module"
+      ],
+      why: "Fig 4.1 labels the top band of a module as its interface and the body below as its implementation. So `JSON.parse` is a small interface over a tall body of hidden behaviour (tokenising, escapes, surrogate pairs and more), while the shallow module is a wide interface over very little body. Seams sit between modules (Fig 4.4), not inside one.",
+      ref: "deep-modules"
+    },
+    {
+      q: "Twelve callers each run `fetch()`, `merge()` and `push()` in sequence. You replace this with one `sync()` call that does the steps inside. What does the chapter say you gain?",
+      a: "Every call behaves the same and callers can't get the order wrong",
+      w: [
+        "More functions in the interface for the agent to test one at a time",
+        "A real seam, because `sync()` now has two adapters standing behind it",
+        "Lower depth, because less behaviour is reachable through each function"
+      ],
+      why: "With twelve callers of a shallow module, the agent will eventually call things in the wrong order; with a deep module every call behaves exactly the same way. A seam only becomes real with two adapters, which this change doesn't add.",
+      ref: "deep-modules"
+    },
+    {
+      q: "You are building a feature that calls three deep modules, and you are editing the inside of one of them. What does the chapter say you need to keep in your head?",
+      a: "The three interfaces, plus the implementation of the one you're editing",
+      w: [
+        "All three implementations, since an edit can ripple into the others",
+        "Only the implementation you are editing, not the other interfaces",
+        "Only the interfaces, never any implementation, even while editing"
+      ],
+      why: "In a deep-module codebase you mostly keep the interfaces you call in your head; when you work inside a module you hold its implementation, then go back to the interface. Never holding an implementation, even while editing it, goes too far.",
+      ref: "deep-modules"
+    },
+    {
+      q: "Your agent wrote a suite of brittle tests. What does the chapter say to do about it first?",
+      a: "Blame the codebase and change the design that allowed it",
+      w: [
+        "Add a stricter testing rule to the agent's prompt and regenerate",
+        "Have a reviewer agent reject any test that misses the full flow",
+        "Switch to a stronger model, since test quality is a model skill"
+      ],
+      why: "“Blame the codebase, not the agent”: design a codebase that doesn't allow bad tests and you get good tests. Prompt rules, reviewers and model swaps all treat the agent as the problem.",
+      ref: "tests"
+    },
+    {
+      q: "When the codebase is built from deep modules, which effects on testing does the chapter describe?",
+      a: [
+        "The agent has to test the flows the interface exposes",
+        "Each test covers more of the app and catches more bugs"
+      ],
+      w: [
+        "The agent writes a separate test for every internal helper",
+        "Coverage rises because every exported function gets a test",
+        "Tests need fewer assertions because types catch most bugs"
+      ],
+      why: "With only a deep module the agent has no choice but to test the exposed flows, and leverage works for tests too: they cover more and catch more. A test per helper or per exported function is the shallow-module pattern the chapter warns about.",
+      ref: "tests"
+    },
+    {
+      q: "Given the skill's line “the interface is the test surface”, what goes wrong when a shallow module exposes many small functions?",
+      a: "The agent tests each function alone and may never test the real flow",
+      w: [
+        "The agent can only test whole flows, so unit bugs slip through unseen",
+        "The agent has nothing to test, since shallow modules hold no behaviour",
+        "The agent tests the implementation directly and bypasses the interface"
+      ],
+      why: "Whatever is in the interface gets tested, so many small functions get many unit tests. The agent may cover every unit and still miss the whole flow, which is what you actually want tested. Testing only flows is what happens with a deep module, and the chapter treats that as the good outcome.",
+      ref: "tests"
+    },
+    {
+      q: "Why does the chapter call it reasonable for an agent to write a test for every small function of a shallow module?",
+      a: "If they're all in the interface, each one had better work",
+      w: [
+        "Small functions are cheaper to test than the flows that use them",
+        "The skill tells agents to write one test per exported function",
+        "Unit tests on small functions catch more bugs than flow tests"
+      ],
+      why: "The chapter says this “makes sense”: exposing a function in the interface is a promise that it works on its own. The trouble is what gets left out (the flows), not that the agent is behaving irrationally.",
+      ref: "tests"
+    },
+    {
+      q: "`ReportService` takes a `db` object in its constructor. Tests pass a fake, production passes Postgres. In Feathers' terms, where is the enabling point?",
+      a: "The code that picks which `db` goes into the constructor",
+      w: [
+        "The line inside the service that calls a method on `db`",
+        "The Postgres driver that actually executes the SQL queries",
+        "The test assertion that checks what the service returned"
+      ],
+      why: "A seam lets you change behaviour without editing the code at that point; the change is made at a separate enabling point, such as which object is passed into a constructor. The call on `db` inside the service is the seam itself, which stays untouched.",
+      ref: "seams"
+    },
+    {
+      q: "Which statements about seams and adapters match the chapter?",
+      a: [
+        "A seam is where one module calls another",
+        "A seam is where a module's interface lives",
+        "A live and a test database can be two adapters at one seam",
+        "At a seam you change behaviour without editing the code there"
+      ],
+      w: [
+        "An adapter is the interface a seam exposes to its callers"
+      ],
+      why: "All four match the chapter's definitions and Figs 4.4–4.5. An adapter is the concrete thing that satisfies an interface at a seam, not the interface itself.",
+      ref: "seams"
+    },
+    {
+      q: "You add a `PaymentGateway` interface with only a Stripe implementation behind it, “in case we switch”. Following the skill's rule on seams, what would make it a real seam?",
+      a: "Adding a second adapter, such as a fake gateway used in tests",
+      w: [
+        "Moving the Stripe code into a subfolder behind an entry point",
+        "Recording the interface's name in the project's domain glossary",
+        "Adding methods to the interface so it covers every Stripe feature"
+      ],
+      why: "“One adapter means a hypothetical seam. Two adapters means a real one.” A subfolder behind an entry point is how boundaries get enforced, which is a different concern, and widening the interface only makes the module shallower.",
+      ref: "seams"
+    },
+    {
+      q: "You inherit a vibe-coded app and need to change its billing logic safely. Following Feathers, what is your first job?",
+      a: "Find the modules you need to change and put seams around them",
+      w: [
+        "Rewrite billing as one deep module before adding any tests",
+        "Write end-to-end tests for all pages before touching billing",
+        "Run the deletion test on every module across the codebase"
+      ],
+      why: "Feathers observes that legacy codebases often lack seams to test at, so the first job is to find the modules you need to change and add seams around them. Rewriting before you can test is exactly the unsafe change legacy code makes risky.",
+      ref: "seams"
+    },
+    {
+      q: "Per the chapter's footnote on Feathers, what makes code “legacy”?",
+      a: "It can't be changed safely because it lacks tests",
+      w: [
+        "It was written many years ago in an outdated framework",
+        "It was written by people who have left the team",
+        "It was generated by an agent without any review"
+      ],
+      why: "Feathers defines legacy code as code you can't safely change without tests, which is why a vibe-coded codebase qualifies however new it is. Agent generation isn't the definition; missing tests are.",
+      ref: "seams"
+    },
+    {
+      q: "In what order does the chapter lay out the steps for rescuing a codebase?",
+      a: "Find shallow modules, insert seams, enforce boundaries, make it a routine",
+      w: [
+        "Insert seams, find shallow modules, enforce boundaries, make it a routine",
+        "Find shallow modules, enforce boundaries, insert seams, make it a routine",
+        "Enforce boundaries, find shallow modules, insert seams, make it a routine"
+      ],
+      why: "The chapter's four steps are find shallow modules, insert seams, enforce the boundaries, and make it a routine. Boundaries come after seams: in the example, the analytics module is pulled out of the loader first and only then moved into `app/modules` under dependency-cruiser.",
+      ref: "rescuing"
+    },
+    {
+      q: "You run the deletion test on `getDisplayName()`. Once it is inlined, all eight callers need the same null checks, fallbacks and formatting. What is the verdict?",
+      a: "Keep it: the complexity reappears in every caller, so it earns its keep",
+      w: [
+        "Delete it: the inlined code behaves the same, so it was a pass-through",
+        "Deepen it: any module that fails the deletion test must widen its interface",
+        "Delete it: eight callers give it too much leverage to be safe to keep"
+      ],
+      why: "If the complexity simply disappears when you inline it, the module was a pass-through; if it reappears in every caller, the module was earning its keep. Behaving the same after inlining is always true and doesn't decide anything; the question is whether the complexity spreads.",
+      ref: "rescuing"
+    },
+    {
+      q: "Which of these are fixes for a shallow module that the chapter describes?",
+      a: [
+        "Inline a `stringify` wrapper whose whole body calls `JSON.stringify`",
+        "Move steps that every caller repeats inside the module",
+        "Pull more behaviour behind a single, smaller interface"
+      ],
+      w: [
+        "Split the module into several modules with one function each",
+        "Export more functions so callers get finer-grained control"
+      ],
+      why: "The two fixes are delete (inline it back into callers, like the `stringify` wrapper) and deepen (pull more behaviour behind a smaller interface, such as steps callers repeat). Splitting the module or exporting more functions widens the interface and makes it shallower.",
+      ref: "rescuing"
+    },
+    {
+      q: "`/codebase-design` comes back with a list of shallow-module candidates. What does the chapter tell you to do with the answer?",
+      a: "Check you follow its use of the core terms, then assess each one",
+      w: [
+        "Accept the top candidate, since the skill already ran the deletion test",
+        "Ask a fresh session for a second opinion using a different vocabulary",
+        "Turn every candidate into a ticket at once and let the factory choose"
+      ],
+      why: "Watch how the agent uses interface, implementation, leverage and locality; if a term is used in a way you don't follow, understand it before moving on, and assess each candidate carefully. Switching vocabularies is the drift the fixed glossary exists to stop.",
+      ref: "rescuing"
+    },
+    {
+      q: "The make-a-loader-testable prompt ends “Run the design of the interface by me before you continue.” Which idea from the chapter does that reflect?",
+      a: "You design interfaces with the agent, then delegate the implementations",
+      w: [
+        "Agents may not add a seam until a human approves each adapter",
+        "Interfaces must go into the domain glossary before any code exists",
+        "dependency-cruiser rejects interfaces that no human has reviewed"
+      ],
+      why: "The chapter's division of labour is to design the interfaces with the agent and delegate the implementations without thinking about them too hard, because interfaces are what you and the agent keep in your heads. dependency-cruiser enforces import boundaries, not human review.",
+      ref: "rescuing"
+    },
+    {
+      q: "What does `/setup-ts-deep-modules` wire into a TypeScript project?",
+      a: "dependency-cruiser rules that force imports through entry points",
+      w: [
+        "An oxlint rule that limits every module to a single exported function",
+        "A path alias that makes each module import from one shared barrel file",
+        "A test harness that fails when any seam has fewer than two adapters"
+      ],
+      why: "The chapter says to enforce deep modules with deterministic tools; for TypeScript that's dependency-cruiser, set up so each module's implementation lives in subfolders reachable only through its entry points. Nothing in it counts exported functions or adapters.",
+      ref: "rescuing"
+    },
+    {
+      q: "What problem does the chapter say `/improve-codebase-architecture` exists to solve?",
+      a: "It's hard to see if design changes help when all you have is raw text",
+      w: [
+        "Agents won't refactor anything unless a skill explicitly tells them to",
+        "Shallow modules can't be found without a dedicated static analysis tool",
+        "Grilling sessions run out of context when the codebase gets too large"
+      ],
+      why: "Codebase design's annoying problem is that code and agent output are just raw text, so it's hard to see whether a change improves things. The skill answers that with a visual HTML report of deepening opportunities.",
+      ref: "improve-architecture"
+    },
+    {
+      q: "Which are true of how `/improve-codebase-architecture` explores the codebase and reports?",
+      a: [
+        "It uses `git log` to find hotspots, meaning files that change often",
+        "It writes its HTML report to the OS temp directory"
+      ],
+      w: [
+        "It starts itself whenever the agent notices a shallow module",
+        "It commits the HTML report into the repo's docs folder",
+        "It skips the domain glossary so old names don't bias it"
+      ],
+      why: "Exploration uses `git log` for hotspots (and reads ADRs and the domain glossary), and the report goes to the OS temp directory, not the repo. The skill is user-invoked, so the agent never starts it on its own.",
+      ref: "improve-architecture"
+    },
+    {
+      q: "You have just picked a candidate from the skill's HTML report. What happens next, and what comes after that?",
+      a: "A grilling session, then `/domain-modeling` to name modules",
+      w: [
+        "`/domain-modeling` to name the modules, then a grilling session",
+        "`/to-spec` straight away, then a grilling session on the spec",
+        "A grilling session, then `/codebase-design` to load the glossary"
+      ],
+      why: "The skill's sequence is load `/codebase-design`, explore, present the HTML report, grill with `/grilling`, then call `/domain-modeling`, because merging modules means deciding what to name them. `/codebase-design` is loaded first, not after grilling.",
+      ref: "improve-architecture"
+    },
+    {
+      q: "Which statements about using `/improve-codebase-architecture` match the chapter?",
+      a: [
+        "Running it with no prompt at all is the usual case",
+        "You can add a prompt to target a module you spotted in review",
+        "For the resulting refactor, default to a spec and tickets",
+        "It loads `/codebase-design` so its report uses the same terms"
+      ],
+      w: [
+        "Implement straight from the grilling session to save tokens"
+      ],
+      why: "It's designed to run on any codebase with no prompt, though you can target a spot like an out-of-control `access.server.ts`. Because refactors are token-hungry, the chapter defaults to grill → `/to-spec` → `/to-tickets` → `/implement-spec` instead of implementing straight from the grilling.",
+      ref: "improve-architecture"
+    }
+  ]
+};
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

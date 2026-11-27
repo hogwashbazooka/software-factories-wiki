@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+  <div class="bar"></div>
+</header>
+<main>
+  <span class="tag"></span>
+  <h1></h1>
+  <p class="lede"></p>
+  <div id="score" class="score"></div>
+  <div id="quiz"></div>
+  <div class="actions">
+    <button class="btn" id="submit">Submit answers</button>
+    <button class="btn ghost" id="missed" hidden>Show only missed</button>
+    <button class="btn ghost" id="retake" hidden>Retake</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</main>
+<script>
+window.QUIZ = {
+  id: "domain-language",
+  label: "Chapter 1",
+  title: "Domain Language",
+  wiki: "../wiki/domain-language.html",
+  lede: "28 questions on shared vocabulary, /grill-with-docs, the glossary, ADRs and the three-part test, primary vs secondary sources, pruning, and bounded contexts. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "Your agent's summary mentions “the hydration lane” and a “stale-shard flush”, names you never introduced. Which explanation does the chapter give for this behaviour?",
+      a: "A short name packs in meaning it can reuse without re-explaining, partly to save tokens",
+      w: ["It copies identifiers from library docs it was trained on, so the names are standard elsewhere", "It is signalling uncertainty, using placeholder names until you confirm the real ones", "It found no ADRs in the repo, so it fell back on names from its own system prompt"],
+      why: "The chapter says agents invent names partly to save tokens: a compact name carries a lot of meaning and can be reused again and again without explanation. The trouble is that you don't know what those names mean. Nothing on the page ties the habit to training data, uncertainty or missing ADRs.",
+      ref: "why"
+    },
+    {
+      q: "Which of these does the chapter list among the payoffs of a shared vocabulary in GLOSSARY.md?",
+      a: ["More precise prompts from you to the agent", "A better experience for the product's users downstream", "Improvements to the codebase itself"],
+      w: ["A replacement for the specs and tickets that describe features", "Naming that a CI lint rule enforces automatically"],
+      why: "The page says a glossary makes prompts more precise and improves your communication with the agent, its output, your codebase and the experience of users downstream. It never presents the glossary as a substitute for specs; specs and tickets still get written and refer to the glossary's terms. Nothing in the chapter mentions lint enforcement.",
+      ref: "why"
+    },
+    {
+      q: "A teammate asks what “ubiquitous language” means in this chapter. Which answer fits best?",
+      a: "One shared language used in conversation, in the code and in the product",
+      w: ["A naming convention the agent applies so code identifiers stay short", "The terms every bounded context shares, listed in GLOSSARY-MAP.md", "The general programming vocabulary, such as timeouts and error types"],
+      why: "Ubiquitous Language is the DDD term for one language shared across conversation, code and product, and the glossary is where it is written down. General programming concepts such as timeouts are explicitly kept out of the glossary. GLOSSARY-MAP.md lists contexts and how they relate; it is not a shared core vocabulary.",
+      ref: "why"
+    },
+    {
+      q: "You open the `/grill-with-docs` skill file to see what it does. What does it tell the agent to do?",
+      a: "Call the Skill tool twice: once for `grilling`, once for `domain-modeling`",
+      w: ["A full interview script, then a rule to write GLOSSARY.md once the user ends it", "A rule to start automatically whenever the agent meets an unfamiliar term", "A step to read GLOSSARY.md and `docs/adr/`, then hand off to `/grill-me`"],
+      why: "The skill is a thin layer: one instruction to invoke `grilling` and `domain-modeling`. It is user-invoked, so the agent never starts it on its own, which rules out the automatic trigger. The writing happens during the session, not only after it ends.",
+      ref: "grill-with-docs"
+    },
+    {
+      q: "During a `/grill-with-docs` session, which of these does the `/domain-modeling` layer do?",
+      a: ["Challenges the terms you use", "Invents edge-case scenarios", "Writes glossary entries as soon as they crystallise", "Writes decision records into `docs/adr/`"],
+      w: ["Saves all its writing for one pass after the session ends"],
+      why: "The page lists exactly these jobs for `/domain-modeling`: challenge terms, invent edge-case scenarios, and write glossary entries and decision records the moment they crystallise, into GLOSSARY.md and `docs/adr/`. Batching everything until the session ends contradicts “the moment they crystallise”.",
+      ref: "grill-with-docs"
+    },
+    {
+      q: "Mid-grilling, you can't settle whether a learner who pauses a course is still “enrolled”. The question keeps slipping away. What does the chapter suggest?",
+      a: "Ask the agent to “do some scenario testing” around it",
+      w: ["Write an ADR now so the open question is not lost later", "Add both meanings to the glossary and choose one later", "Stop the session and read the code to see what it does today"],
+      why: "For questions that are confusing or hard to pin down, the chapter recommends asking the agent to “do some scenario testing”. Concrete scenarios improve your understanding and surface the right domain concepts. An ADR records a decision that has been made, and this one hasn't been made yet.",
+      ref: "grill-with-docs"
+    },
+    {
+      q: "You're reviewing a proposed GLOSSARY.md for the Cadence course platform. Which entries belong in it?",
+      a: ["**Platform Admin**: a staff member who manages the whole platform", "**Quiz Question**: a question inside a quiz that a learner answers"],
+      w: ["**Retry Timeout**: how long the client waits before retrying", "**DrizzleRow**: the row type the ORM returns for a table", "**Error Boundary**: the React component that catches render errors"],
+      why: "The glossary holds only project-specific domain concepts from the ubiquitous language. Platform Admin and Quiz Question are both Cadence domain terms named in the chapter. Timeouts, error handling and ORM types are general programming or implementation details, so they stay out however often the code uses them.",
+      ref: "glossary"
+    },
+    {
+      q: "Which glossary entry follows the skill's format best?",
+      a: "**Refund**: Money returned to a customer for a purchase. _Avoid_: Repayment",
+      w: ["**Refund**: Calls the payment API and updates the purchase row. _Avoid_: none", "**Refund / Repayment / Money back**: Any money going back to a customer", "**Refund**: Money returned to a customer; stored in `refunds.amount_refunded`"],
+      why: "The format asks for a one- or two-sentence definition of what the term is, not what it does, plus the words to avoid. It also says to be opinionated and pick one word. The first distractor describes behaviour, the slash entry refuses to choose, and the column name drags an implementation detail into the glossary.",
+      ref: "glossary"
+    },
+    {
+      q: "Once “Platform Admin” was named, every fuzzy reference to “the team” or “admin” became a problem you could fix. What general pattern does this show?",
+      a: "Each new term tends to sharpen the existing entries around it",
+      w: ["New terms should be prefixed so they never clash with older ones", "A glossary has to be complete before references can be fixed", "Adding a term is the signal to split into bounded contexts"],
+      why: "The chapter uses this example to show that each new term sharpens existing entries: naming one concept exposes the vague words around it. Prefixing is a fix for clashes, not the lesson here. The glossary is never meant to be complete, so completeness can't be a precondition.",
+      ref: "glossary"
+    },
+    {
+      q: "Why does the chapter say the code alone can't do the job ADRs do?",
+      a: "Code shows what you ended up with, not what you decided against",
+      w: ["Code changes too often to be a reliable record of decisions", "Code is a secondary source, so it can drift out of date", "Code uses implementation names, not the ubiquitous language"],
+      why: "“Code is like the answer with all of the working rubbed out”: it shows the result but not the rejected approaches, and ADRs keep that working. The second distractor reverses the chapter's ranking. The code is the primary source; docs are the secondary ones that drift.",
+      ref: "adrs"
+    },
+    {
+      q: "You chose Postgres over SQLite. Switching later would mean a painful migration, and you weighed real alternatives. But it's the default everyone expects for this stack, so no reader would wonder why. Should you write an ADR?",
+      a: "No: “surprising without context” fails, so the test says skip it",
+      w: ["Yes: meeting two of the three conditions is enough to justify one", "Yes: technology choices with lock-in always qualify for an ADR", "No: technology choices belong in the glossary, not in an ADR"],
+      why: "All three conditions must hold: hard to reverse, surprising without context, and the result of a real trade-off. If any one is missing, you skip the ADR. “Technology choices with lock-in” is on the skill's list of what qualifies, but that list doesn't override the three-part test.",
+      ref: "adrs"
+    },
+    {
+      q: "Which of these appear on the skill's list of decisions that qualify for an ADR?",
+      a: ["Integration patterns between contexts", "Constraints not visible in the code", "Deliberate deviations from the obvious path"],
+      w: ["Naming conventions for new database columns", "Bug fixes that changed observable behaviour"],
+      why: "The list covers architectural shape, integration patterns between contexts, lock-in technology choices, boundary and scope decisions, deliberate deviations, constraints not visible in the code, and non-obvious rejected alternatives. Column naming conventions and bug fixes aren't on it, and neither would usually pass the three-part test.",
+      ref: "adrs"
+    },
+    {
+      q: "A draft ADR runs to two pages: background, five options with pros and cons, a status table and a rollout plan. What does the chapter say to do?",
+      a: "Cut it to a tight 1–3 sentence core; keep only sections that add value",
+      w: ["Keep it whole: an ADR exists to preserve the working that code rubs out", "Split it into several ADRs, one per option, numbered in sequence", "Move the reasoning into the glossary, where rationale belongs"],
+      why: "The template is intentionally tiny: a short title plus one to three sentences on context, decision and why. Optional sections appear only when they add real value, and the ADR must stay very small and very tight. Preserving the working doesn't mean keeping every detail.",
+      ref: "adrs"
+    },
+    {
+      q: "A teammate keeps decision notes in a wiki page and in markdown files scattered around the repo. Where does the chapter say ADRs should live?",
+      a: "In one global `docs/adr/` folder, numbered like `0001-slug.md`",
+      w: ["In a decisions section at the end of GLOSSARY.md", "In a `docs/adr/` folder, named by date like `2026-11-27-slug.md`", "Wherever is handy, as long as each one links to its code"],
+      why: "ADRs go in one global `docs/adr/` folder at the top of the repo, numbered sequentially, so the agent can find and surface them easily. Date-based names break that sequential numbering. Keeping them in the glossary mixes decisions in with domain terms.",
+      ref: "adrs"
+    },
+    {
+      q: "Why does `/grill-with-docs` capture ADRs during the grilling session rather than after implementation?",
+      a: "Grilling is the moment when the decisions are actually being made",
+      w: ["ADRs have to exist before any glossary entry can be written", "After implementation the code itself records the decision", "The agent only reads `docs/adr/` while a grilling session is running"],
+      why: "The chapter says grilling is when decisions get made, so that's the moment to capture the important ones. That's why domain modelling and ADRs happen together, and why you push back if the agent suggests none. After implementation the code shows the result but not the rejected alternatives.",
+      ref: "adrs"
+    },
+    {
+      q: "In the course's “Store every amount of money as integer cents” ADR, what job does the Consequences section do?",
+      a: "It binds future work: any new money column must be an integer of cents",
+      w: ["It lists the rejected options: real dollars and decimal strings", "It records whether the decision is proposed, accepted or superseded", "It states the context, decision and reason in one to three sentences"],
+      why: "Consequences is the optional section for non-obvious downstream effects, and in this ADR it says any new money column must be an integer of cents. The rejected real and decimal-string options sit under Considered Options. Status lives in the frontmatter, and the 1–3 sentence core is the body under the title.",
+      ref: "adrs"
+    },
+    {
+      q: "A spec says checkout applies a 10% discount. The code applies 15%, and that's what customers get. Which one does the chapter treat as the source of truth?",
+      a: "The code, because it is the primary source: what actually runs",
+      w: ["The spec, because it is smaller and states the intent more directly", "Whichever was changed most recently, according to git history", "Any ADR on the topic, since it records the decision itself"],
+      why: "The codebase is the primary source and the source of truth because it is what actually runs. Specs and docs are secondary: smaller, but not true by definition, and they can go out of date. Being small makes a spec easy to read, not authoritative.",
+      ref: "sources"
+    },
+    {
+      q: "Which statements match the chapter's view of the glossary and ADRs as sources?",
+      a: ["They only fill the gaps the code can't explain itself", "As secondary sources, they can go out of date and confuse the agent"],
+      w: ["An ADR is the source of truth for what the code should do", "The glossary may redefine a term the code uses differently", "Their small size makes them more reliable than the code"],
+      why: "The key idea: ADRs and the glossary only fill gaps the code can't explain. An ADR is not a new source of truth, and the glossary doesn't redefine the code; it helps you navigate it. Secondary sources are smaller but not true by definition, so being small doesn't make them reliable.",
+      ref: "sources"
+    },
+    {
+      q: "A busy repo's GLOSSARY.md now lists `useDebounce`, `RETRY_LIMIT` and “Team Admin”. Many contributors don't use the skills. What should pruning do?",
+      a: "Remove the first two and keep “Team Admin” as a domain concept",
+      w: ["Keep all three, since the code uses each of them in many places", "Remove all three and regenerate the glossary from the code", "Move the first two into an ADR and keep “Team Admin”"],
+      why: "Pruning removes anything that isn't a domain concept in the ubiquitous language. A hook and a constant are implementation details, and Team Admin is a real Cadence term. They don't belong in an ADR either, because an ADR records a decision, not a name. Pruning is an art rather than a mechanical regeneration.",
+      ref: "pruning"
+    },
+    {
+      q: "You're pruning `docs/adr/`. Which practices does the chapter call for?",
+      a: ["Re-apply the three-part test to each ADR", "Check whether each ADR still matches the code", "Keep ADRs that record what the team chose not to do", "Name the old ADR in a new one's Considered Options when overriding it"],
+      w: ["Delete an old ADR as soon as a newer one overrides it"],
+      why: "Pruning ADRs means always applying the three-part test, checking them against the code because they go out of date, and valuing “decided not to” records. An overridden ADR is not deleted. You mention it in the new ADR's Considered Options and mark it superseded by ADR-NNNN, so the history stays.",
+      ref: "pruning"
+    },
+    {
+      q: "Why does the chapter call a decision **not** to do something often the best kind of ADR?",
+      a: "It is invisible in the code, and it stops the agent trying it again",
+      w: ["It is easy to reverse, so the record never goes out of date", "It needs no Considered Options section, so it stays tiny", "It is the only kind of decision that passes all three tests"],
+      why: "Something you chose not to do leaves no trace in the code, so without an ADR the agent may keep proposing it. Being easy to reverse would actually fail the “hard to reverse” condition. Nothing on the page says “not to do” ADRs skip Considered Options or are the only kind that qualifies.",
+      ref: "pruning"
+    },
+    {
+      q: "In Cadence, “question” and “admin” keep causing confusion, but they are the only terms that clash. What is the fitting fix?",
+      a: "Prefix the entity: “quiz question”, “platform admin” and so on",
+      w: ["Split the glossary into bounded contexts, each with its own file", "Pick one meaning per word and list the other under _Avoid_", "Write an ADR recording which meaning each word should carry"],
+      why: "When only a few terms clash, the first-level fix is to prefix the entity, so it's never just “question” or “admin”. Splitting is for when prefixing gets excessive. _Avoid_ lists synonyms for one concept, but here one word names two different concepts, so both still need names.",
+      ref: "faq"
+    },
+    {
+      q: "Product and finance both define “refund” correctly but differently, and prefixes now clutter half the glossary. Which steps fit the chapter?",
+      a: ["Treat product and finance as separate bounded contexts", "Give each context its own glossary", "List the glossaries in a `GLOSSARY-MAP.md` at the repo root"],
+      w: ["Decide which definition is right and delete the other one", "Keep one glossary with a separate Refund entry per team"],
+      why: "Excessive prefixing means two conversations are going on: split whenever two bounded contexts are trying to fit into one glossary. Each context gets its own glossary, listed in GLOSSARY-MAP.md with how the contexts relate. Both definitions are correct, so you don't delete one, and per-team entries in one file is just more prefixing.",
+      ref: "faq"
+    },
+    {
+      q: "The `/domain-modeling` skill is about to record a newly resolved term. How does it decide where to write it?",
+      a: "It reads GLOSSARY-MAP.md if one exists, else uses a single root glossary",
+      w: ["It asks you each time which context's glossary the term belongs in", "It always writes to the root GLOSSARY.md and splits the file later", "It creates a new context glossary whenever two terms happen to clash"],
+      why: "The skill picks the structure itself: it reads the map if there is one, falls back to a single root glossary, and creates that glossary lazily when the first term is resolved. Splitting is a human judgement about bounded contexts, not an automatic reaction to a clash.",
+      ref: "faq"
+    },
+    {
+      q: "In grilling you just agreed to rename “Cohort” to “Course Run”. Which order does the chapter recommend?",
+      a: "Ship the glossary update and code rename, then write the spec, then implement",
+      w: ["Write the spec, ship the glossary update, then rename the code while implementing", "Write the spec and tickets, implement, then update the glossary to match", "Rename the code, write the spec, then update the glossary once it's approved"],
+      why: "Glossary updates ship as soon as the decision is made, before the spec, and so do code renames. Then the spec and tickets refer to files that are already renamed, and the codebase matches the language by the time you implement. Leaving the rename until implementation means the spec describes names the code doesn't have yet.",
+      ref: "faq"
+    },
+    {
+      q: "Your agent suggests the term “Learning Unit”, but every user you talk to says “lesson”. What does the chapter suggest?",
+      a: "Prefer “lesson”: the best domain language comes from your users",
+      w: ["Prefer “Learning Unit”: it is more precise, so the agent will reuse it", "Keep both terms and let each team pick whichever reads more clearly", "Defer the choice: terms should be picked only after the code exists"],
+      why: "The chapter says to listen to how users talk and mine their words, especially early on, because a product whose language matches how its users think is easier to use and to work on. Keeping both terms is what the glossary's opinionated _Avoid_ list exists to prevent.",
+      ref: "faq"
+    },
+    {
+      q: "On a new project, a teammate wants to spend a day writing the complete glossary before any code. What does the chapter recommend instead?",
+      a: "Start with none and add only the entries needed for current work",
+      w: ["Write the full glossary first so every spec can start from it", "Generate a draft from the code, then prune it down by hand", "Wait until the code settles, then write the glossary in one go"],
+      why: "You don't need a glossary first: start with none and build it up as you go. Adding and pruning entries is hard thinking work, so go slowly and add only what the current work needs. Rushing produces poor entries you'll prune later, and the glossary is never finished, so there's no single moment to write it.",
+      ref: "faq"
+    },
+    {
+      q: "A teammate proposes a nightly job in which an agent rewrites GLOSSARY.md from the latest code with no human review. What is the chapter's objection?",
+      a: "Agent-invented terms split the language from what the team uses",
+      w: ["The job reads the code, which is only a secondary source", "Nightly rewrites would churn the glossary faster than ADRs can follow", "Only `/grill-with-docs` may ever write to GLOSSARY.md"],
+      why: "An agent can't own the glossary without a human in the loop, because the language only works if it is ubiquitous across code, team and product. Terms the agent invents pull the glossary away from what people actually say. The code is the primary source, not a secondary one, so that distractor gets the ranking backwards.",
+      ref: "faq"
+    }
+  ]
+};
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

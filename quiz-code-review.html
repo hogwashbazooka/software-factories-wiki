@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+  <div class="bar"></div>
+</header>
+<main>
+  <span class="tag"></span>
+  <h1></h1>
+  <p class="lede"></p>
+  <div id="score" class="score"></div>
+  <div id="quiz"></div>
+  <div class="actions">
+    <button class="btn" id="submit">Submit answers</button>
+    <button class="btn ghost" id="missed" hidden>Show only missed</button>
+    <button class="btn ghost" id="retake" hidden>Retake</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</main>
+<script>
+window.QUIZ = {
+  id: "code-review",
+  label: "Chapter 3",
+  title: "Code Review",
+  wiki: "../wiki/code-review.html",
+  lede: "27 questions on the review pipeline, automated review with `/code-review`, human review with `/pr` (Summary, Evidence, Merge Danger), and improving the system with `/retro`. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "To save tokens, a teammate proposes that a human approves each PR first, and only then does the LLM reviewer run over the approved code. What is wrong with this, according to the chapter?",
+      a: "The human would be reviewing code before the automated stages have raised its quality",
+      w: [
+        "Nothing, as long as the deterministic automated checks still run before the human",
+        "The LLM reviewer must run before the automated checks, not after the human",
+        "Nothing, because a human catches intent problems a reviewer agent never can"
+      ],
+      why: "Work moves through automated checks, then automated review, then human review, and quality rises at each stage so that human effort is never spent on bad code. Keeping the automated checks first only fixes part of the problem: the human still sees code the automated review has not polished.",
+      ref: "pipeline"
+    },
+    {
+      q: "Of the three quality gates, which one does this chapter leave out, and where is it covered instead?",
+      a: "Automated checks, which are covered in the Feedback Loops chapter",
+      w: [
+        "Automated review, which is covered in the Codebase Design chapter",
+        "Human review, which is covered later on in the Feedback Loops chapter",
+        "Automated checks, which are covered in the Wayfinder chapter"
+      ],
+      why: "The chapter covers the last two gates, automated review and human review, and points to Feedback Loops for automated checks. Automated review is the chapter's main subject, so it is not the gate being deferred.",
+      ref: "pipeline"
+    },
+    {
+      q: "Your `/implement` session has nearly filled its context window after exploring and debugging, and you want 40 new style rules enforced. Where does the chapter say they should go?",
+      a: "In `CODING_STANDARDS.md`, applied by the review sub-agent with its free context",
+      w: [
+        "In `AGENTS.md`, so the implementer gets the code right the first time round",
+        "In the `/implement` skill, so the implementer self-reviews before it finishes",
+        "In `CLAUDE.md`, so every agent in the repo is reminded of them at the start of every run"
+      ],
+      why: "The implementer has the most context pressure because it explores, writes code and debugs, so the reviewer, which has the least, should enforce coding standards. Putting the rules in `AGENTS.md` pushes them at the agent that can least afford the context, which is exactly what the chapter argues against.",
+      ref: "automated-review"
+    },
+    {
+      q: "Which of these does the chapter give as reasons that reviewing a diff is a different shape of job from implementing it?",
+      a: [
+        "The reviewer doesn't need to find the diff, because it is handed to it",
+        "The reviewer doesn't need to explore, as it is already in the right place",
+        "The reviewer has no files that it really needs to change to do its job"
+      ],
+      w: [
+        "The reviewer runs on a stronger model, so it can hold far more rules",
+        "The reviewer can skip the issue entirely, because standards cover it"
+      ],
+      why: "The implementer must explore, implement and debug; a reviewer with a cleared context looking at the diff needs to do none of those, which leaves room for many instructions. Nothing on the page says the reviewer uses a different model, and the Spec axis checks the diff against the issue, so it cannot skip it.",
+      ref: "automated-review"
+    },
+    {
+      q: "Fig 3.1 shows two context-usage bars. The `/code-review` bar ends in a long empty segment that the `/implement` bar barely has. What does that segment show, and why does it matter?",
+      a: "Free context, which leaves room to load the reviewer with many instructions",
+      w: [
+        "Context saved by running review on a smaller model, which makes each review cheaper",
+        "Space held back for the diff, which is loaded only after the instructions",
+        "Context freed by compacting the implementer's long session once it had finished"
+      ],
+      why: "The figure's caption says the review agent starts with far more free context than the implementer, and that free room is why you can load it with “tweak this, find these patterns” instructions. The diff is part of the reviewer's used context, not a reserved empty block.",
+      ref: "automated-review"
+    },
+    {
+      q: "You usually call `/code-review` at the end of an `/implement` session. Why does it matter that the review runs in a sub-agent?",
+      a: "It gets a fresh context window instead of the implementer's crowded one",
+      w: [
+        "It works on a separate branch, so the implementer's diff stays isolated",
+        "It runs alongside `/implement`, so the total session time is cut in half",
+        "It gets read-only access, so it cannot change files the implementer wrote"
+      ],
+      why: "Running in a sub-agent gives the review a fresh context window right then and there, which is the whole point of the different-shape-of-job argument. Read-only access is wrong: the chapter wants the reviewer to fix what it finds.",
+      ref: "automated-review"
+    },
+    {
+      q: "A repo has no `CODING_STANDARDS.md` but does have a `CONTRIBUTING.md` describing how code should be written. What does step 3 of `/code-review` do with it?",
+      a: "It always adds it to the standards sources the review checks the diff against",
+      w: [
+        "It ignores it, because only `CODING_STANDARDS.md` is read during the review",
+        "It uses it only on the Spec axis, alongside the issue that the PR implements",
+        "It reads it only when `AGENTS.md` contains a navigation pointer leading to it"
+      ],
+      why: "Step 3 identifies every file in the repo that documents how code should be written, and `CODING_STANDARDS.md` and `CONTRIBUTING.md` are always on that list when they exist. The Spec axis checks the diff against the issue or spec, not against style documents.",
+      ref: "automated-review"
+    },
+    {
+      q: "Which statements about the two axes of `/code-review` are correct?",
+      a: [
+        "Standards and Spec are reviewed in parallel, each in its own sub-agent",
+        "Spec asks whether the code does what the issue or spec asked it to do",
+        "With nothing documented, Standards still checks a baseline of code smells"
+      ],
+      w: [
+        "Fowler's smells override the repo's standards whenever the two conflict",
+        "Each smell found is a hard failure that blocks the PR from being merged"
+      ],
+      why: "The two axes run in parallel sub-agents, and the Standards axis falls back to Fowler's Refactoring smells such as Feature Envy, Shotgun Surgery and Middle Man. Each smell is a judgement call, and documented repo standards always override it, so both wrong options reverse the stated priority.",
+      ref: "automated-review"
+    },
+    {
+      q: "Your `CODING_STANDARDS.md` says thin adapter classes that only delegate are allowed. The Standards axis spots one and recognises the Middle Man smell. What should win?",
+      a: "The documented standard, because the smells are judgement calls it overrides",
+      w: [
+        "The Middle Man smell, because the Fowler baseline applies to every repo",
+        "The Spec axis, because it is the one that settles conflicts between standards and smells",
+        "The Middle Man smell, unless the issue itself mentions adapter classes"
+      ],
+      why: "The Fowler smells are a baseline for when a repo documents nothing, each is treated as a judgement call, and documented repo standards always override them. The Spec axis checks the diff against the issue; it does not arbitrate between the standards sources.",
+      ref: "automated-review"
+    },
+    {
+      q: "Many people put coding standards in `AGENTS.md`. Why does the chapter prefer to keep them in `CODING_STANDARDS.md` instead?",
+      a: "So the implementer can write a rough draft that the reviewer then polishes",
+      w: [
+        "Because sub-agents never read `AGENTS.md`, so the reviewer would miss them",
+        "Because `CODING_STANDARDS.md` is enforced by a linter at commit time",
+        "Because `AGENTS.md` has a hard size limit that a full set of coding standards exceeds"
+      ],
+      why: "Keeping standards away from the implementer, or at least not pushing them at it, frees it to make it work while `/code-review` makes it good. `AGENTS.md` reaching every agent is the reason people put standards there, so the claim that sub-agents never read it gets the trade-off backwards.",
+      ref: "automated-review"
+    },
+    {
+      q: "You run `/code-review` as it ships. It returns a tidy list of issues but leaves the diff untouched. What does the chapter say about this?",
+      a: "That is the default; you must tell it explicitly to fix the issues as well",
+      w: [
+        "That is a bug, because `/code-review` fixes what it finds by default",
+        "That is intended, so the implementer fixes the list on its next run",
+        "That is intended, so a human decides which of the findings get fixed"
+      ],
+      why: "The chapter wants the review agent to fix the issues it finds, not just report them, but `/code-review` only reports by default, so you have to ask for fixes. Handing the list back to a human spends human effort on code the automated stage could have polished.",
+      ref: "automated-review"
+    },
+    {
+      q: "Which are the two ways the chapter says human review should get better?",
+      a: [
+        "Speed: whoever reviews a PR understands it as fast as possible",
+        "Priority: review time goes where it matters, less on trivial PRs"
+      ],
+      w: [
+        "Coverage: a human reads every changed line in every single PR",
+        "Rigour: the reviewer pulls each branch and tests it by hand",
+        "Consistency: the same reviewer always handles the same area"
+      ],
+      why: "Human review should improve in speed and priority, and `/pr` serves both: Summary and Evidence for speed, Merge Danger for priority. Pulling the branch to test it yourself is exactly what the Evidence section is meant to make unnecessary.",
+      ref: "human-review"
+    },
+    {
+      q: "When does the `/pr` skill run?",
+      a: "The model invokes it automatically whenever it writes a PR body",
+      w: [
+        "Only when you type `/pr` yourself after the PR has been opened",
+        "As the last step of `/code-review`, once all the fixes are applied",
+        "As a CI job that rewrites the PR body each time a commit is pushed"
+      ],
+      why: "The chapter says the model invokes `/pr` automatically whenever it writes a PR body, which is what stops agents writing noisy, hard-to-review descriptions. It is a separate skill from `/code-review`, not a step inside it.",
+      ref: "human-review"
+    },
+    {
+      q: "A `/pr` body opens with its Summary. Which section comes directly after it?",
+      a: "Evidence, with the before and after runs",
+      w: [
+        "Merge Danger, with the door and blast radius",
+        "Diff, with the full patch of the changed files",
+        "Standards, with the review findings applied"
+      ],
+      why: "The template runs Summary (a diagram, diff-sketch or tree), then Evidence with before and after, then Merge Danger with the door and blast radius, which comes last. There is no separate diff or standards section: the Summary sketches the diff, and standards are applied earlier by `/code-review`.",
+      ref: "human-review"
+    },
+    {
+      q: "Which of these are visual explainers the chapter lists for the Summary section?",
+      a: [
+        "Component trees for showing what is going on in the UI",
+        "Mermaid diagrams for how things happen over time",
+        "Diffs of a call tree or call stack before and after"
+      ],
+      w: [
+        "Screenshots of the running app from before and after",
+        "Per-file coverage reports from the latest test run"
+      ],
+      why: "Summary, based on Dex Horthy's show-me skill, uses visual pseudocode explainers: component trees, shallow file trees, Mermaid diagrams, and diffs of components, file layout and call trees. Before and after screenshots belong to the Evidence section, not the Summary.",
+      ref: "human-review"
+    },
+    {
+      q: "What does a good Summary section give the reviewer that the other two sections do not?",
+      a: "An understanding of the change's intent before any code is read",
+      w: [
+        "Hard proof that the change works, without pulling the branch",
+        "A rating of how risky the merge is, and so how closely to look at it",
+        "A record of which coding standards the reviewer agent applied"
+      ],
+      why: "The Summary lets you understand why the code is changing before reading it, which speeds up review. Proof that the change works is the job of Evidence, and the risk rating is the job of Merge Danger.",
+      ref: "human-review"
+    },
+    {
+      q: "Why does the Evidence section ask for a “before” as well as an “after”?",
+      a: "It proves the old behaviour was really broken, an extra hurdle for the agent",
+      w: [
+        "It gives the reviewer a known-good state to revert to if the after fails",
+        "It shows the blast radius by contrasting the old and new behaviour side by side",
+        "It records a baseline for the automated checks to compare future runs with"
+      ],
+      why: "The before proves the old behaviour really was broken, which matters for bug fixes and new features; it is an extra hurdle for the agent and proves to you that the change works. Reverting is a matter of the door, and blast radius is about the consequences of failure, neither of which is what the before shows.",
+      ref: "human-review"
+    },
+    {
+      q: "An agent fixes a backend rounding bug, and the environment has no screenshot setup. Which evidence best matches what `/pr` asks for?",
+      a: "The exact test that failed before and passes after, shown in pseudocode",
+      w: [
+        "Screenshots of the API documentation page from before and after the fix",
+        "A sentence saying the agent verified the fix by hand on its own machine",
+        "A Mermaid diagram of the call stack before and after the rounding change"
+      ],
+      why: "Screenshots are S-tier only when the environment is set up for them and the change is visual; otherwise execution-based evidence (test results, console output) is A-tier, and the agent must actually run the code. A call-stack diagram explains intent in the Summary but proves nothing about whether the fix works.",
+      ref: "human-review"
+    },
+    {
+      q: "Which of these PRs are one-way doors?",
+      a: [
+        "A change that sends a promotional email to 50,000 customers",
+        "A breaking change to the API of a widely used public library",
+        "A migration that drops a column still holding user data",
+        "A one-off job that charges every customer's saved card once"
+      ],
+      w: [
+        "A CSS change that causes layout shift on the pricing page"
+      ],
+      why: "A one-way door causes something you cannot undo, such as data loss, cost incurred or a security implication, and the chapter's own examples are a 50,000-person email and a breaking change in a public library; dropped user data is data loss and charging cards is cost incurred. Layout shift is one of the chapter's blast-radius examples: it can be bad, but you can revert the PR.",
+      ref: "human-review"
+    },
+    {
+      q: "You have time to review one PR closely: a one-way door with a small blast radius, or a two-way door with a large one. Which does the Merge Danger table point you to?",
+      a: "The one-way door, because it cannot be undone even though it is small",
+      w: [
+        "The two-way door, because large consequences outweigh reversibility",
+        "Neither, because only a one-way door with a large radius needs a human",
+        "Either, because the door and the blast radius carry equal weight"
+      ],
+      why: "The table says a one-way, small-radius PR needs close review because it is irreversible, while a two-way, large-radius PR is bad if it goes wrong but easy to walk back. Only a two-way door with a small blast radius might skip human review.",
+      ref: "human-review"
+    },
+    {
+      q: "Which of these is NOT something the Merge Danger section rates?",
+      a: "Whether the before evidence shows the old behaviour failing",
+      w: [
+        "Whether the PR can be cleanly reverted after it has been merged",
+        "What the consequences are if something does go wrong",
+        "Whether merging causes data loss, cost or a security risk"
+      ],
+      why: "Merge Danger rates the door (can you walk back, or does it cause data loss, cost or a security implication?) and the blast radius (what are the consequences if it goes wrong?). The before evidence lives in the Evidence section and serves speed, not priority.",
+      ref: "human-review"
+    },
+    {
+      q: "While reviewing, you notice the agent has again used default exports, something you have flagged in three earlier PRs. What does the chapter say to do?",
+      a: "Feed it back into the system, for example as a rule or a check",
+      w: [
+        "Leave the same comment again, since repetition trains the agent",
+        "Fix it yourself before merging, so that the PR history stays clean",
+        "Raise the PR's Merge Danger so future reviewers watch out for it"
+      ],
+      why: "The key idea is that you should never have to leave the same comment twice: every comment should improve the system so the mistake stops recurring. Fixing it by hand cleans up this PR but leaves the system that produced it unchanged.",
+      ref: "retro"
+    },
+    {
+      q: "Besides the code itself, which layers does the chapter say human review should improve?",
+      a: [
+        "Automated review: LLM-as-a-judge checks run on the output",
+        "Automated checks: deterministic checks on the code's quality"
+      ],
+      w: [
+        "Merge Danger: the door and blast-radius ratings of each PR",
+        "Spec: the acceptance criteria written in the original issue",
+        "Evidence: the before and after runs attached to each PR"
+      ],
+      why: "The chapter's table names two layers that human review feeds besides the code: automated review (an agent run on the output as a judge) and automated checks (deterministic checks). Merge Danger and Evidence are sections of the PR body that help you review, not layers your comments are fed into.",
+      ref: "retro"
+    },
+    {
+      q: "`/retro` sees that the agent calls a custom CLI which prints 20,000 tokens of JSON on every call. Which `/retro` category does this finding belong to?",
+      a: "Tool economy",
+      w: [
+        "Information access",
+        "Navigation",
+        "Automated checks"
+      ],
+      why: "Tool economy covers expensive tool calls and custom CLIs or MCPs that are token-inefficient. Information access is about giving the agent more information, such as teed dev server logs, which is the opposite of trimming a noisy tool.",
+      ref: "retro"
+    },
+    {
+      q: "Which of these suggestions fall within what `/retro` looks at?",
+      a: [
+        "Tee the dev server logs to a file the agent can read",
+        "Add a pointer so the agent finds the routes folder sooner",
+        "Delete a steering line that never changes the agent's behaviour"
+      ],
+      w: [
+        "Rate this PR as a one-way door with a large blast radius",
+        "Rewrite this PR's Summary as a Mermaid sequence diagram"
+      ],
+      why: "These map to `/retro`'s Information access, Navigation and No-ops categories, all improvements to the coding agent's environment for future runs. Rating doors and rewriting a Summary are jobs of `/pr` on a single PR, not changes to the environment.",
+      ref: "retro"
+    },
+    {
+      q: "A teammate wants to paste 60 coding rules into `CLAUDE.md` so that every agent sees them. What does the chapter's guidance on where things belong say?",
+      a: "Keep `CLAUDE.md` sparse, mostly pointers, and put the rules in `CODING_STANDARDS.md`",
+      w: [
+        "Fine, because `CLAUDE.md` is only ever read by the reviewer sub-agent during automated review",
+        "Fine, as long as the same rules are also copied into `CODING_STANDARDS.md`",
+        "Move them into the `/implement` skill so that only the implementer reads them"
+      ],
+      why: "`CLAUDE.md` and `AGENTS.md` are pushed into every agent's context, so they should be used very sparingly, mostly for navigation pointers, while `CODING_STANDARDS.md` is read during review rather than implementation. It is `CODING_STANDARDS.md`, not `CLAUDE.md`, that is read at review time.",
+      ref: "retro"
+    },
+    {
+      q: "Why can you ask `/retro` to look across your last 25 sessions rather than just the current one?",
+      a: "Most harnesses save sessions as files on your machine that it can read",
+      w: [
+        "It keeps a running memory of every past session inside `AGENTS.md`",
+        "Each PR's Evidence section stores the full transcript of its session",
+        "The review sub-agent logs every finding into `CODING_STANDARDS.md`"
+      ],
+      why: "Most harnesses save their sessions to local files, so `/retro` finds them, reads the raw material the agent saw and suggests improvements. Nothing in the chapter has `/retro` relying on PR bodies or steering files as a session log.",
+      ref: "retro"
+    }
+  ]
+};
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

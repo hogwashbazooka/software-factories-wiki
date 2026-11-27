@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+  <div class="bar"></div>
+</header>
+<main>
+  <span class="tag"></span>
+  <h1></h1>
+  <p class="lede"></p>
+  <div id="score" class="score"></div>
+  <div id="quiz"></div>
+  <div class="actions">
+    <button class="btn" id="submit">Submit answers</button>
+    <button class="btn ghost" id="missed" hidden>Show only missed</button>
+    <button class="btn ghost" id="retake" hidden>Retake</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</main>
+<script>
+window.QUIZ = {
+  id: "glossary",
+  label: "Reference R2",
+  title: "Glossary",
+  wiki: "../wiki/glossary.html",
+  lede: "30 questions on telling near-identical terms apart and naming what is happening in a scenario, across the whole course glossary. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "Cadence's analytics loader now takes its data access as a constructor argument. In production you pass the Postgres-backed object; in tests you pass an in-memory one. What is the in-memory object?",
+      a: "An adapter sitting behind the seam",
+      w: ["The seam where behaviour is swapped", "The interface of the analytics module", "The implementation of the loader"],
+      why: "The seam is the point where behaviour can change without editing the code there (here, the constructor argument). The concrete things plugged in at that seam, live database and test database, are adapters. Calling the in-memory object the seam confuses the socket with the plug.",
+      ref: "adapter"
+    },
+    {
+      q: "Which of these decisions clearly earns an ADR?",
+      a: "Storing money as integer cents after rejecting float dollars and decimal strings",
+      w: ["Renaming a helper so it matches a newly agreed glossary term", "Switching formatters, which could be swapped back in an afternoon", "Using strict equality everywhere, as every linter already suggests"],
+      why: "An ADR needs all three: hard to reverse, surprising without context, and the result of a real trade-off. Integer cents has lock-in, puzzles a future reader, and rejected real alternatives. The formatter switch fails “hard to reverse”, and strict equality is neither surprising nor a trade-off.",
+      ref: "adr"
+    },
+    {
+      q: "Which of these pieces of work are AFK rather than HITL?",
+      a: ["A research ticket handed to a sub-agent to read a vendor's API docs", "An implementer sub-agent building one frontier ticket in its own worktree", "A task ticket's step the agent can complete alone without your input"],
+      w: ["A grilling ticket where the agent questions you about refunds", "A prototype ticket where you react to three UI variations"],
+      why: "AFK is work an agent does alone with no human in the loop: research tickets, per-ticket implementer sub-agents, and the parts of a task the agent can do itself. Grilling and prototype tickets only resolve through a live exchange with you, which makes them HITL.",
+      ref: "afk"
+    },
+    {
+      q: "A PR restyles Cadence's shared page layout. One revert undoes it completely, but a mistake would shift every page on the site. How should its Merge Danger read?",
+      a: "Two-way door with a large blast radius",
+      w: ["One-way door with a large blast radius", "One-way door with a small blast radius", "Two-way door with a small blast radius"],
+      why: "The door asks whether you can walk the change back; a clean revert makes it two-way. Blast radius asks how far damage reaches if it misbehaves; every page shifting is large. Treating “bad if it goes wrong” as one-way mixes up the two halves of Merge Danger.",
+      ref: "blast-radius"
+    },
+    {
+      q: "Product and finance both define “refund” correctly but differently, and you are prefixing half the glossary to keep them apart. What is going on?",
+      a: "Two bounded contexts are crowding one glossary, so split it",
+      w: ["The ubiquitous language has drifted, so prune to one meaning", "The docs disagree with the code, so trust the primary source", "The definition was a real trade-off, so record it in an ADR"],
+      why: "A bounded context is an area where one set of words has one meaning. When two contexts fight over the same glossary, split it and list the contexts in GLOSSARY-MAP.md. Pruning to a single meaning would wrongly erase a definition that is correct in its own context.",
+      ref: "bounded-context"
+    },
+    {
+      q: "Order these planning activities from lowest to highest fidelity.",
+      a: "Discussion → breadboard → wireframe → prototype → working code",
+      w: ["Breadboard → discussion → wireframe → prototype → working code", "Discussion → wireframe → breadboard → prototype → working code", "Discussion → breadboard → prototype → wireframe → working code"],
+      why: "Breadboarding, sketching the needed actions as boxes and arrows, sits one step of fidelity above discussion. Wireframes add page layout, prototypes are half-working code, and working code is the top. Each step up costs more tokens but shows more.",
+      ref: "breadboarding"
+    },
+    {
+      q: "For a formatting-only commit, the agent suggests skipping the pre-commit hook once with `HUSKY=0`. What does this show, in the course's terms?",
+      a: "CI is the only real hard stop, because agents can bypass local hooks",
+      w: ["The hook is the hard gate, so its budget should grow to include tests", "Pre-commit hooks are optional, so deterministic checks belong in review", "The agent is in the dumb zone, so the session should be split up"],
+      why: "Anything local can be skipped by whoever commits, agent included, so the hook is fast feedback rather than a gate. CI runs remotely on every PR into main and is the only real hard stop. Growing the hook's budget misses the point and breaks its roughly three-second limit.",
+      ref: "ci"
+    },
+    {
+      q: "Which of these are context pointers?",
+      a: ["A line in AGENTS.md saying browser checks are explained in `docs/agents/agent-browser.md`", "A line under the map's Decisions so far that links to the closed ticket"],
+      w: ["Pasting the full spec into every implementer sub-agent's prompt", "Copying CODING_STANDARDS.md into AGENTS.md so every agent sees it", "Inlining the whole glossary into the body of each decision ticket"],
+      why: "A context pointer is a short reference to another file or issue instead of a copy of its content; in AGENTS.md it is called a navigation pointer. The other three copy content wholesale, which is exactly what a pointer avoids and what inflates every agent's context.",
+      ref: "context-pointer"
+    },
+    {
+      q: "Why does the course put coding standards in front of the reviewer rather than the implementer?",
+      a: "The reviewer has the least context pressure, since it starts from a diff",
+      w: ["The implementer has the least context pressure, so it should stay focused", "The reviewer is LLM-as-a-judge, which makes its output deterministic", "The implementer works AFK, so it has no access to standards files"],
+      why: "Context pressure is how full the window is with the job itself. The implementer explores, writes and debugs, so it has the most; the reviewer gets a diff and rarely writes or debugs, so it has room to enforce many rules. LLM-as-a-judge is still probabilistic, not deterministic.",
+      ref: "context-pressure"
+    },
+    {
+      q: "Before anyone can prototype the notification flow, someone must sign up for the vendor and provision an API key. Which decision ticket type is this?",
+      a: "Task",
+      w: ["Research", "Prototype", "Grilling"],
+      why: "A task ticket covers manual work that must happen before a decision, such as signing up for a service or provisioning access; the agent writes you a checklist or a wizard. Research is tempting because a vendor is involved, but research fetches information, it doesn't perform setup.",
+      ref: "decision-ticket"
+    },
+    {
+      q: "You imagine inlining `formatCourseTitle` into its eight callers. Each caller now repeats the same trimming, casing and truncation rules. What's the verdict?",
+      a: "Keep it, since the complexity reappears in every caller",
+      w: ["Delete it, since inlining makes each caller only a bit longer", "Delete it, since one adapter means only a hypothetical seam", "Deepen it by exposing each rule as a separate function"],
+      why: "That's the deletion test: if complexity simply vanishes when inlined, the module was a pass-through; if it reappears in every caller, the module earns its keep. Splitting each rule into its own export would widen the interface and make the module shallower, not deeper.",
+      ref: "deletion-test"
+    },
+    {
+      q: "A teammate calls a 2,000-line module with 30 exported functions “deep, because there's so much in it.” What's the flaw?",
+      a: "Depth is behaviour per unit of interface, and 30 exports is a big interface",
+      w: ["Depth is the number of callers, and this module has very few of them", "Depth is the number of seams, and this module exposes none at all", "Depth is how few files it spans, and 2,000 lines is far too many"],
+      why: "Depth is the amount of behaviour a caller can exercise per unit of interface they must learn. A big implementation behind a big interface is not deep; `JSON.parse` is deep because one call hides a lot. Caller count affects how much leverage matters, not depth itself.",
+      ref: "depth"
+    },
+    {
+      q: "In the first session of a new Wayfinder map, what do you name first, and why?",
+      a: "The destination, because it shapes every ticket that follows",
+      w: ["The frontier, because it decides which tickets run in parallel", "The fog of war, because it holds what can't be phrased yet", "The first decision ticket, because it unblocks the others"],
+      why: "The destination (a spec, a decision to lock in, or a change made in place) is named first and shapes every ticket. The frontier and the fog only make sense once you know where the map is heading.",
+      ref: "destination"
+    },
+    {
+      q: "Two hours into a grilling session, the agent repeats questions and forgets answers you gave earlier. What is happening, and what does the course suggest?",
+      a: "The dumb zone; turn the session into a Wayfinder map",
+      w: ["High context pressure; move the standards to the reviewer", "Fog of war; park the open questions under Not yet specified", "Scenario testing; walk through concrete refund cases"],
+      why: "The dumb zone is where the context window is so full that output quality noticeably drops, and the fix is to split the work, for example into a Wayfinder map. Context pressure is the related idea for implementer versus reviewer, and its remedy is about standards, not long grilling sessions.",
+      ref: "dumb-zone"
+    },
+    {
+      q: "You're deciding what goes under the map's Not yet specified rather than becoming a ticket. Which items are fog?",
+      a: ["“Something about how team seats interact with refunds, not sure what yet”", "“There'll probably be a notifications question once the vendor is picked”"],
+      w: ["“Which vendor supports per-user digest emails?”, unanswerable until #3 closes", "“Should team refunds go to the original card or to store credit?”", "“Do teams need a seat-count column?”, which is sharp but blocked by #4"],
+      why: "Fog of war is decisions you can tell are coming but can't phrase precisely yet. The test is whether the question can be stated sharply now, not whether it can be answered now. A sharp question becomes a ticket even if it is blocked.",
+      ref: "fog-of-war"
+    },
+    {
+      q: "On a map, #2 is open, unblocked and assigned to you; #3 is open, unblocked and unassigned; #4 is blocked by #2 and #3; #5 is closed. Which tickets are on the frontier?",
+      a: "#3 only",
+      w: ["#2 and #3", "#2, #3 and #4", "#3 and #5"],
+      why: "The frontier is open, unblocked and unclaimed tickets. #2 is unblocked but already claimed, #4 still has open blockers, and #5 is closed. Unblocked is necessary for the frontier but not enough on its own, which is why #2 is out.",
+      ref: "frontier"
+    },
+    {
+      q: "Which proposed GLOSSARY.md entry follows the course's format?",
+      a: "**Quiz question**: a question inside a quiz. _Avoid_: question",
+      w: ["**Quiz question**: rendered by `QuizCard`, saved via `saveAnswer()`", "**Quiz question**: what a learner answers; also item, prompt or task", "**Quiz question**: validates the answer, then updates the score"],
+      why: "GLOSSARY.md holds domain terms only, each with a tight definition of what it is plus the words to avoid. Listing alternatives as equally valid dodges the opinionated choice, the `QuizCard` version is implementation detail, and the last describes what it does rather than what it is.",
+      ref: "glossary-md"
+    },
+    {
+      q: "Why can you prompt “/retro look at my last 25 sessions” at all?",
+      a: "Most harnesses save sessions to local files that /retro can read",
+      w: ["The issue tracker keeps every session as a comment on its ticket", "CI stores each session's transcript alongside the PR it produced", "Each sub-agent appends its own context to AGENTS.md as it works"],
+      why: "The harness is the program running the agent loop, such as Claude Code, and most harnesses save sessions to files on your machine. /retro finds those files and reads the raw material the agent saw. Neither the tracker nor CI stores session transcripts.",
+      ref: "harness"
+    },
+    {
+      q: "A task ticket needs credentials pasted into a vendor dashboard, so the agent writes a /wizard script. How do you classify and run it?",
+      a: "HITL: you run the wizard yourself in your own terminal",
+      w: ["AFK: the agent runs the wizard inside its own session", "AFK: a research sub-agent runs it in the background", "HITL: the agent runs it and pastes you the output"],
+      why: "Steps only a human can perform need a live human, which makes them HITL, and the course says to run wizards in your own terminal because they need your input. Letting the agent run it treats a human-only step as AFK work.",
+      ref: "hitl"
+    },
+    {
+      q: "Which of these are part of a module's interface?",
+      a: ["The order in which callers must call its functions", "An error type callers are expected to catch", "The signatures of its exported functions", "A config option every caller has to set"],
+      w: ["The SQL queries its body runs against the database"],
+      why: "The interface is everything a caller must know to use the module correctly, so call order, expected errors and required config count, not just signatures. The SQL in the body is implementation: what's inside the module, which a caller of a deep module can forget.",
+      ref: "interface"
+    },
+    {
+      q: "Which of these is NOT a deterministic check?",
+      a: "/code-review's Standards axis flagging Feature Envy",
+      w: ["An Oxlint rule rejecting dynamic strings in `sql.raw`", "dependency-cruiser enforcing module boundaries", "The 5,000-token cap run on staged files"],
+      why: "Running an agent over another agent's output to assess it is LLM-as-a-judge, which is what automated review is, and it is probabilistic. Lint rules, dependency-cruiser and the token cap are code that gives the same answer every time.",
+      ref: "llm-as-a-judge"
+    },
+    {
+      q: "A grilling ticket on the map has just been resolved. Where does the full reasoning behind its decision live?",
+      a: "In its decision ticket, with a one-line pointer from the map",
+      w: ["In the map body, since the map stores every decision", "In the spec, which is written the moment the ticket closes", "In GLOSSARY.md, since every decision becomes a domain term"],
+      why: "The map is an index of the planning effort, not a store: Decisions so far holds one line and a link per closed ticket, and the ticket holds the detail. The spec comes later, when /to-spec synthesises the whole map once all tickets are closed.",
+      ref: "map"
+    },
+    {
+      q: "Which statements correctly pair what depth gives with who gets it?",
+      a: ["Leverage goes to callers: more capability per unit of interface", "Locality goes to maintainers: one fix covers every caller"],
+      w: ["Locality goes to callers: they only ever learn one function", "Leverage goes to maintainers: bugs concentrate in one place", "Depth goes to tests: each internal helper gets its own test"],
+      why: "Depth gives callers leverage and gives maintainers locality, where changes and bugs concentrate in one place. The two distractors swap the beneficiaries. Tests against a deep interface do get more leverage, but by testing the exposed flows, not every internal helper.",
+      ref: "locality"
+    },
+    {
+      q: "Stryker flips `>=` to `>` in Cadence's refund-window check, and the whole suite stays green. What does that tell you?",
+      a: "The mutant survived, which reveals a hole in the tests",
+      w: ["The mutant was killed, so the check is well covered", "The mutant survived, which reveals a bug in the code", "The suite is flaky, so rerun it until the mutant dies"],
+      why: "A mutant is a deliberately broken copy of your code; if the tests still pass, it survived, which means the tests can't tell right from wrong there. The tempting misread is that the code is buggy, but a survivor is a comment on the test, not on the implementation.",
+      ref: "mutant"
+    },
+    {
+      q: "An ADR says refunds close after 30 days, but the deployed code allows 60. Which one is the primary source?",
+      a: "The code, because it is what actually runs",
+      w: ["The ADR, because recorded decisions outrank code", "The ADR, because it is smaller and easier to read", "Whichever of the two was updated most recently"],
+      why: "The code is the primary source, the truth that actually runs. ADRs, specs and docs are secondary sources: smaller and easier to read, but able to go stale. An ADR is not a new source of truth for what the code should do.",
+      ref: "primary-source"
+    },
+    {
+      q: "Which of these PRs are one-way doors?",
+      a: ["Sends a launch announcement to 50,000 users", "Drops a column that holds refund notes", "Publishes a breaking change in a public library", "Calls a paid API on every page view"],
+      w: ["Restyles the dashboard, and one revert undoes it"],
+      why: "A one-way door is a change you can't walk back once merged: mass emails, data loss, breakage for consumers and incurred cost all qualify. The restyle can be merged and reverted, so it is a two-way door, whatever its blast radius.",
+      ref: "one-way-door"
+    },
+    {
+      q: "The analytics loader opens its own database connection inline. You want to substitute a fake in tests without editing the loader each time. What must you introduce first?",
+      a: "A seam, such as passing data access in as a constructor argument",
+      w: ["An adapter, such as a second database copy loaded with test data", "A deeper module, such as merging the loader with its route file", "A context pointer, such as a link to the test database's setup docs"],
+      why: "A seam is a point where you can change behaviour without editing the code there, and it's where the interface lives. Until one exists there's nowhere to plug a test adapter in; an adapter without a seam has no socket. With one adapter the seam is hypothetical, with two it's real.",
+      ref: "seam"
+    },
+    {
+      q: "A users module exports `getUser`, `getRoles` and `hasRole`, each a one-line query. Every caller calls all three in the same order. Which term fits, and what's the fix?",
+      a: "Shallow module; deepen it by moving the repeated steps inside",
+      w: ["Deep module; it already hides the database from callers", "Shallow module; add a second adapter so the seam becomes real", "Tactical tornado; split its three functions into separate files"],
+      why: "A shallow module's interface is nearly as complex as its implementation, giving callers little leverage. When callers repeat the same sequence, deepen it by pulling those steps behind one smaller interface. Adding an adapter makes the seam testable but leaves the interface just as shallow.",
+      ref: "shallow-module"
+    },
+    {
+      q: "Which checks belong in the pre-commit hook?",
+      a: ["Formatting the staged files", "The 5,000-token cap on staged files", "A cached typecheck"],
+      w: ["The full Vitest test suite", "Mutation testing of the changed lines"],
+      why: "A pre-commit hook runs fast, deterministic checks on staged files with a budget of about three seconds. The test suite outgrows that budget and moves to CI. Mutation testing is slow and informational, so the agent runs it as a verification check rather than a gate.",
+      ref: "pre-commit-hook"
+    },
+    {
+      q: "In an hour an agent closes every ticket it was given, shipping 40 files, and the codebase is noticeably harder to change afterwards. What term fits, and who should do the strategic work?",
+      a: "A tactical tornado; you carry the strategic work",
+      w: ["A tactical tornado; the reviewer sub-agent carries it", "The dumb zone; a fresh sub-agent should carry it", "High context pressure; CI should carry that work"],
+      why: "Ousterhout's tactical tornado ships fast but purely tactically, leaving destruction behind, and the course says this describes agents well. Agents only see the task in front of them, so the strategic burden of keeping the codebase healthy falls to you, not to another agent.",
+      ref: "tactical-tornado"
+    }
+  ]
+};
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

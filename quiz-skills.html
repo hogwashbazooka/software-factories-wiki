@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+  <div class="bar"></div>
+</header>
+<main>
+  <span class="tag"></span>
+  <h1></h1>
+  <p class="lede"></p>
+  <div id="score" class="score"></div>
+  <div id="quiz"></div>
+  <div class="actions">
+    <button class="btn" id="submit">Submit answers</button>
+    <button class="btn ghost" id="missed" hidden>Show only missed</button>
+    <button class="btn ghost" id="retake" hidden>Retake</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</main>
+<script>
+window.QUIZ = {
+  id: "skills",
+  label: "Reference R1",
+  title: "Skills",
+  wiki: "../wiki/skills.html",
+  lede: "25 questions on which skill to reach for, what each one hands to the next, how it gets invoked, and what it deliberately doesn't do. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "A teammate runs `/grill-me` before every feature. Compared with `/grill-with-docs`, what are they missing out on?",
+      a: "Glossary entries and ADRs written while the interview runs",
+      w: [
+        "A relentless interview that stress-tests the plan first",
+        "A spec synthesised onto the tracker when the interview ends",
+        "A sub-agent that runs the interview AFK in the background"
+      ],
+      why: "`/grill-me` is the predecessor of `/grill-with-docs`: the same relentless interview, but without the docs. `/grill-with-docs` adds `/domain-modeling`, which writes GLOSSARY.md and ADRs as decisions crystallise. Neither grill skill writes a spec; that is `/to-spec`'s job.",
+      ref: "grill-me"
+    },
+    {
+      q: "`/grilling` is a model-invoked foundation layer. Which of these skills build on it?",
+      a: ["`/grill-with-docs`", "`/wayfinder`", "`/improve-codebase-architecture`"],
+      w: ["`/to-spec`", "`/implement-spec`"],
+      why: "The index calls `/grilling` the foundation layer of `/grill-with-docs` and says Wayfinder (its grilling tickets) and `/improve-codebase-architecture` (which grills you through the candidate you pick) use it too. `/to-spec` deliberately has no interview, only a synthesis, and `/implement-spec` builds from tickets that are already decided.",
+      ref: "grilling"
+    },
+    {
+      q: "Halfway through `/grill-with-docs` you decide to store every amount of money as integer cents. The decision is hard to reverse, surprising, and a real trade-off. Which skill records it as an ADR, and when?",
+      a: "`/domain-modeling`, as soon as the decision crystallises",
+      w: [
+        "`/to-spec`, when it later turns the session into a spec",
+        "`/retro`, when it reviews the finished session afterwards",
+        "`/grilling`, in a summary written after the last question"
+      ],
+      why: "`/domain-modeling` is the layer that writes GLOSSARY.md and ADRs in `docs/adr/` as decisions crystallise. Grilling is when decisions get made, so that is when they are captured. `/grilling` on its own only interviews, and `/retro` improves the agent's environment, not the domain record.",
+      ref: "domain-modeling"
+    },
+    {
+      q: "You never typed a slash command, but while you and the agent were arguing about what “admin” means, a new GLOSSARY.md entry appeared. What explains this?",
+      a: "`/domain-modeling` is model-invoked, so the agent loaded it on its own",
+      w: [
+        "`/grill-with-docs` starts by itself whenever a new domain term comes up",
+        "`/codebase-design` adds every new term it meets to the glossary",
+        "`/retro` runs after each turn and backfills any missing terms"
+      ],
+      why: "Model-invoked skills can be loaded by the agent when their description matches the situation, and `/domain-modeling` is the one that builds the domain model and writes GLOSSARY.md. `/grill-with-docs` is user-invoked, so it only runs when you type it. `/codebase-design` holds the vocabulary for module design, not the product's domain glossary.",
+      ref: "domain-modeling"
+    },
+    {
+      q: "A feature is neatly scoped, but its diff won't be tiny and redoing it wouldn't be cheap. By the course's decision tree, how do you start?",
+      a: "Run `/grill-with-docs` to align before you build",
+      w: [
+        "One-shot it and align after you see the diff",
+        "Chart a `/wayfinder` map to spread the planning",
+        "Run `/to-spec` directly on your first prompt"
+      ],
+      why: "One-shotting is only for diffs that are quick to review and cost almost nothing to retry. Otherwise you start with `/grill-with-docs`, the pre-spec ritual for neatly scoped work. Wayfinder is for large work full of unknowns, and `/to-spec` with nothing decided yet would just synthesise an empty conversation.",
+      ref: "grill-with-docs"
+    },
+    {
+      q: "Your `/grill-with-docs` session is drifting into the dumb zone, and every answer uncovers more fog than you expected. What does the course tell you to do?",
+      a: "Turn the grilling session into a Wayfinder map and carry on",
+      w: [
+        "Compact the conversation and keep grilling in this session",
+        "Run `/to-spec` now and settle the open points while building",
+        "Split the interview by hand across several fresh sessions"
+      ],
+      why: "The decision tree's last branch says that if the work is bigger than you thought, you turn the grilling session into a Wayfinder map. Compacting loses valuable information, and splitting one grilling across sessions by hand is exactly the unwieldy session management that `/wayfinder` exists to remove.",
+      ref: "wayfinder"
+    },
+    {
+      q: "A map already exists. In a fresh session you run `/wayfinder` and give it the map, but no ticket number. What does it do?",
+      a: "Takes the next ticket on the frontier and resolves only that one",
+      w: [
+        "Resolves every frontier ticket, since none of them is blocking another",
+        "Charts a brand-new map, because no ticket number was given",
+        "Turns the map into a spec, because its tickets are all already filed"
+      ],
+      why: "`/wayfinder <prompt>` charts a new map, while giving it a map works through it: without a ticket it takes the next one on the frontier. The rule is never to resolve more than one ticket per session, except research tickets, even when several frontier tickets could be worked in parallel.",
+      ref: "wayfinder"
+    },
+    {
+      q: "A Wayfinder ticket's key question is “how should the notification settings page look?” Which skill does the ticket use, and in what form?",
+      a: "`/prototype`, rendering several UI variations on one route",
+      w: [
+        "`/prototype`, as a single HTML file testing the state model",
+        "`/research`, collecting settings pages from vendor docs",
+        "`/grilling`, describing the layout in words until agreed"
+      ],
+      why: "`/prototype` has two branches: a single HTML file for logic, and several UI variations on one route for a look question like this one. The single-file branch tests whether a state model feels right, not how a page looks. Grilling is low-fidelity discussion, and raising the fidelity is the point of a prototype ticket.",
+      ref: "prototype"
+    },
+    {
+      q: "A decision is waiting on one fact: which hosted notification vendor fits Cadence. How does the course get that fact?",
+      a: "A sub-agent runs `/research` AFK; findings go on a throwaway branch",
+      w: [
+        "You run `/research` live with the agent, as you would a grilling ticket",
+        "A sub-agent runs `/research` AFK and commits its findings to main",
+        "`/wizard` walks you through trialling each vendor's dashboard in turn"
+      ],
+      why: "Research tickets run AFK: a sub-agent runs `/research`, posts the resolution on the ticket, and saves the full Markdown findings on a throwaway `research/<name>` branch rather than in main. Because it runs in the background, you can keep grilling meanwhile. `/wizard` is for manual steps only a human can do, not for gathering facts.",
+      ref: "research"
+    },
+    {
+      q: "A task ticket needs manual work done before a decision can be made. Which of these fit `/wizard`, used the way the course intends?",
+      a: [
+        "Creating credentials and CI secrets only you can set up",
+        "Finding your way through an unfamiliar third-party dashboard"
+      ],
+      w: [
+        "Running the test suite and fixing whatever turns out to fail",
+        "Fetching the vendor API docs that a decision is waiting on",
+        "Letting the agent run the generated script in its own shell"
+      ],
+      why: "`/wizard` generates an interactive bash wizard for steps only a human can do, such as credentials, dashboards or a one-off migration. You run it in your own terminal, not in the agent, because it needs your input. Running tests is something the agent can do itself, and fetching docs is a research ticket's job.",
+      ref: "wizard"
+    },
+    {
+      q: "Which of these does `/to-spec` deliberately NOT do?",
+      a: "Interview you about the questions still left open",
+      w: [
+        "Write the finished spec as an issue on the tracker",
+        "Take a finished Wayfinder map as its starting input",
+        "Synthesise the current conversation into a spec"
+      ],
+      why: "`/to-spec` turns the current conversation or a Wayfinder map into a spec on the tracker, with no interview, only a synthesis of what has already been decided. That is why, when a map's tickets are all closed but open points remain, you run one more grilling session before calling `/to-spec`.",
+      ref: "to-spec"
+    },
+    {
+      q: "Every ticket on a large map is closed and no open points remain. Which sequence follows the course's pipeline from here?",
+      a: "`/to-spec` → `/to-tickets` → `/implement-spec` → `/code-review`",
+      w: [
+        "`/to-tickets` → `/to-spec` → `/implement-spec` → `/code-review`",
+        "`/to-spec` → `/implement-spec` → `/to-tickets` → `/code-review`",
+        "`/to-tickets` → `/to-spec` → `/implement-spec` → `/mutation-testing`"
+      ],
+      why: "The map becomes a spec first, because `/to-tickets` breaks a spec or plan into tickets. `/implement-spec` needs those tickets as its task graph, and review comes after the code exists. Swapping the first two steps leaves `/to-tickets` with no spec to slice.",
+      ref: "to-spec"
+    },
+    {
+      q: "What must each ticket produced by `/to-tickets` declare, and which later skill relies on it?",
+      a: "Its blocking edges, so `/implement-spec` can work the frontier",
+      w: [
+        "Its test seams, so `/tdd` knows exactly where the first failing test goes",
+        "Its merge danger, so `/pr` can rate the door and blast radius ahead of time",
+        "Its glossary terms, so `/domain-modeling` can vet the names"
+      ],
+      why: "`/to-tickets` creates tracer-bullet tickets that each declare their blocking edges. `/implement-spec` treats those tickets as a task graph and runs a fresh sub-agent per frontier ticket. The seams `/tdd` works at are agreed during `/implement`, and merge danger belongs to the PR body.",
+      ref: "to-tickets"
+    },
+    {
+      q: "You have a full spec with a dozen tickets from Wayfinder. Which skill builds it, and how?",
+      a: "`/implement-spec`: a fresh sub-agent per frontier ticket, each in a worktree",
+      w: [
+        "`/implement`: works through every ticket in dependency order within this one session",
+        "`/implement-spec`: one sub-agent builds every ticket in turn, committing straight onto main",
+        "`/to-tickets`: hands each ticket straight to `/tdd` in its own session"
+      ],
+      why: "`/implement-spec` is for a whole spec from its tickets. It runs a fresh sub-agent per frontier ticket in its own worktree, merges the work onto one integration branch, then runs `/code-review` and a final fix-up pass. `/implement` works in the current session and suits a single ticket or a small, self-contained spec.",
+      ref: "implement-spec"
+    },
+    {
+      q: "You run `/implement` on a single ticket. Which of these does it do itself, in the current session?",
+      a: [
+        "Uses `/tdd` at the seams agreed beforehand",
+        "Typechecks and runs the tests regularly as it goes",
+        "Calls `/code-review` once the work is done",
+        "Commits the work at the end"
+      ],
+      w: ["Starts one sub-agent per ticket, each in its own worktree"],
+      why: "`/implement` uses `/tdd` at agreed seams, typechecks and tests regularly, calls `/code-review`, then commits, all in the current session. The sub-agent-per-ticket, worktree-per-ticket approach belongs to `/implement-spec`.",
+      ref: "implement"
+    },
+    {
+      q: "You run `/implement-spec` and never type `/tdd`, yet each implementer writes a failing test before the code. Why?",
+      a: "`/tdd` is model-invoked, and both implement skills call it",
+      w: [
+        "`/code-review` calls `/tdd` when its Spec axis finds gaps",
+        "`/mutation-testing` runs first and demands tests up front",
+        "`/to-tickets` writes a failing test into every ticket"
+      ],
+      why: "The index lists `/tdd` as model-invoked (red, green, refactor) and says both implement skills call it, so you don't need to type it. `/code-review` reviews the finished diff rather than driving test-first work, and `/to-tickets` declares blocking edges, not tests.",
+      ref: "tdd"
+    },
+    {
+      q: "After `/implement`, `/code-review` returns a tidy list of nine findings, but the diff hasn't changed. What does the course say is going on?",
+      a: "It only reports by default; you have to tell it to fix them too",
+      w: [
+        "It reviews in a fresh sub-agent, which has no permission to edit any files",
+        "Its Standards axis failed, so the fixes found by the Spec axis were skipped",
+        "It needs a CODING_STANDARDS.md before it may change code"
+      ],
+      why: "`/code-review` only reports by default, and the course wants the reviewer to fix what it finds, so you say so explicitly. The fresh sub-agent is actually the reason it has room to fix things: it starts with the most free context. CODING_STANDARDS.md feeds the Standards axis but has nothing to do with permission to edit.",
+      ref: "code-review"
+    },
+    {
+      q: "Which statements about how `/code-review` reviews a diff are correct?",
+      a: [
+        "It runs a Standards axis and a Spec axis in parallel sub-agents",
+        "It checks a baseline of code smells even if the repo documents none"
+      ],
+      w: [
+        "Its Spec axis checks the diff against CODING_STANDARDS.md",
+        "Its baseline of code smells overrides documented repo standards",
+        "It reviews only the last commit, never an older fixed point"
+      ],
+      why: "It reviews the diff since a fixed point (a commit, branch, tag or merge-base) on two axes in parallel. Standards covers CODING_STANDARDS.md plus a baseline of Fowler's code smells, which documented repo standards always override. Spec asks whether the code does what the issue or spec asked.",
+      ref: "code-review"
+    },
+    {
+      q: "A PR's diff is small, but merging it emails 50,000 users. How should `/pr`'s Merge Danger section rate it, and what follows?",
+      a: "One-way door: review it closely even though the change is small",
+      w: [
+        "Two-way door: it can be reverted, so little review is needed",
+        "Small blast radius: it might not need any human review at all",
+        "Large blast radius: it's easy to walk back, so skim it quickly"
+      ],
+      why: "`/pr`, which the model loads whenever it writes a PR body, rates Merge Danger by door and blast radius. Sending an email can't be undone by reverting the code, so this is a one-way door, and a one-way door needs close review even when it is small. Only a two-way, small-blast-radius PR might skip human review.",
+      ref: "pr"
+    },
+    {
+      q: "You want to prune CODING_STANDARDS.md into a list of ideas for automated checks, without trawling any past sessions. What does the course do?",
+      a: "Call `/retro`, tell it to skip sessions, and use its reference material",
+      w: [
+        "Call `/code-review` on the file and let its Standards axis prune each rule in turn",
+        "Call `/domain-modeling` and prune the rules the way it prunes terms",
+        "Call `/mutation-testing` to see which of the rules no current test enforces yet"
+      ],
+      why: "`/retro` normally reviews sessions and suggests improvements to coding standards, automated checks and the rest of the agent's environment. Here the course says not to scan sessions and uses the skill only for its reference material, which is a legitimate use. `/code-review` applies the standards to a diff; it doesn't decide which rules should become checks.",
+      ref: "retro"
+    },
+    {
+      q: "A route's loader has all its logic inline and is hard to test. You want the agent to propose where seams should go and run the interface design by you first. Which skill do you reach for?",
+      a: "`/codebase-design`, for its deep-module vocabulary",
+      w: [
+        "`/setup-ts-deep-modules`, to wire in dependency-cruiser",
+        "`/tdd`, to write failing tests against the loader first",
+        "`/diagnosing-bugs`, to build a feedback loop around it"
+      ],
+      why: "`/codebase-design` is the shared vocabulary (module, interface, depth, seam, adapter) used to place seams and make code testable, and the course's own prompt for this loader starts with it. `/setup-ts-deep-modules` enforces boundaries once a module exists; it doesn't decide where the seams go.",
+      ref: "codebase-design"
+    },
+    {
+      q: "You type `/improve-codebase-architecture` with no prompt. Which of these does it do?",
+      a: [
+        "Presents deepening opportunities as a visual HTML report",
+        "Grills you through the one candidate that you pick",
+        "Updates the glossary as merged modules get their names"
+      ],
+      w: [
+        "Implements the chosen refactor straight after the grilling",
+        "Starts by itself whenever the agent spots a shallow module"
+      ],
+      why: "It scans for shallow modules, shows the candidates as an HTML report, grills you through the one you pick and updates the glossary through `/domain-modeling`. It is user-invoked, so it never starts on its own. Refactors are token-hungry, so the course sends the result through `/to-spec`, `/to-tickets` and `/implement-spec` instead of building it straight away.",
+      ref: "improve-codebase-architecture"
+    },
+    {
+      q: "You want a deterministic guarantee that code outside a module reaches its implementation only through the module's entry-point files. Which skill gives you that?",
+      a: "`/setup-ts-deep-modules`, which wires dependency-cruiser in",
+      w: [
+        "`/codebase-design`, which writes the rule into CODING_STANDARDS.md",
+        "`/improve-codebase-architecture`, which flags breaches in its report",
+        "`/retro`, which adds the boundary rule to the global AGENTS.md"
+      ],
+      why: "`/setup-ts-deep-modules` wires dependency-cruiser into a TypeScript repo so each implementation is reachable only through its entry points, which is a deterministic check. A rule in CODING_STANDARDS.md or AGENTS.md is still enforced by an LLM, and the architecture report is something you read, not a check that fails.",
+      ref: "setup-ts-deep-modules"
+    },
+    {
+      q: "The agent has just run `npm run test:mutation` and the report shows surviving mutants. `/mutation-testing` loads. What does it have the agent do with each survivor?",
+      a: "Tighten the test until it fails, or justify accepting the survivor",
+      w: [
+        "Change the implementation until that mutant no longer survives",
+        "Add the mutation score to the pre-commit hook as a hard gate",
+        "Delete the weak test and rewrite it from scratch with `/tdd`"
+      ],
+      why: "The skill loads when the agent reads the Stryker report. For each survivor it either tightens the test or states why that behaviour is unspecified and accepts the mutant. A survivor is a review comment on the test, not on the implementation, and the score is informational, so it stays out of the pre-commit hook.",
+      ref: "mutation-testing"
+    },
+    {
+      q: "A user reports that checkout got slow after a deploy, and you tell the agent “diagnose this”. Which of these belong to the `/diagnosing-bugs` loop?",
+      a: [
+        "Get one command that goes red on this exact problem first",
+        "Write 3–5 ranked, falsifiable hypotheses and show them to you",
+        "Write a regression test at a real seam before applying the fix",
+        "Remove the tagged debug logs once the loop is green again"
+      ],
+      w: ["Patch the likeliest cause first, then build a loop to confirm it"],
+      why: "The six phases are: build a feedback loop, reproduce and minimise, hypothesise, instrument, fix with a regression test written first, and clean up (including removing tagged logs). Jumping to a hypothesis before a red-capable command exists is exactly the failure the skill is designed to prevent.",
+      ref: "diagnosing-bugs"
+    }
+  ]
+};
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

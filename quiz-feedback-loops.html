@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+  <div class="bar"></div>
+</header>
+<main>
+  <span class="tag"></span>
+  <h1></h1>
+  <p class="lede"></p>
+  <div id="score" class="score"></div>
+  <div id="quiz"></div>
+  <div class="actions">
+    <button class="btn" id="submit">Submit answers</button>
+    <button class="btn ghost" id="missed" hidden>Show only missed</button>
+    <button class="btn ghost" id="retake" hidden>Retake</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</main>
+<script>
+window.QUIZ = {
+  id: "feedback-loops",
+  label: "Chapter 5",
+  title: "Feedback Loops",
+  wiki: "../wiki/feedback-loops.html",
+  lede: "35 questions on determinism, the pre-commit hook, speeding up checks, custom lint rules, mutation testing, data sources, diagnosing bugs and frontend verification. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "Two years in, your CODING_STANDARDS.md has 180 rules, many about libraries you have since removed. What does the chapter call this, and what does it prescribe?",
+      a: "Sediment; delete each stale rule or turn it into an automated check",
+      w: ["Drift; move every rule into the reviewer's prompt so it gets applied", "Context rot; split the file into one standards file per module", "Sediment; keep the rules but tag the stale ones as low priority"],
+      why: "The page says a big CODING_STANDARDS.md collects sediment, stale rules that pile up over time, and the /retro prompt asks for each rule to be deleted or turned into an automated check. Keeping the rules and tagging them leaves the sediment in place, and moving them into a reviewer prompt keeps them probabilistic, the opposite of “determinism first”.",
+      ref: "determinism"
+    },
+    {
+      q: "The chapter concedes that code review has more headroom than implementation. Why does it still move standards out of review wherever it can?",
+      a: "Given the choice, a deterministic check beats a probabilistic judgment",
+      w: ["Review only runs on CI, after the bad code has already merged", "Review agents stop reading a standards file past 5,000 tokens", "Review is slower than implementation, so it bottlenecks the whole factory line"],
+      why: "The chapter's principle is simple: when you can choose between deterministic and non-deterministic, pick determinism, so even a review stage with spare capacity should be relieved where a check can do the job. The 5,000-token figure is the file-size cap from the pre-commit hook, not a limit on what reviewers can read.",
+      ref: "determinism"
+    },
+    {
+      q: "You want /retro to prune CODING_STANDARDS.md the way the chapter does. Which instructions belong in the prompt?",
+      a: ["Don't scan any previous sessions", "Look only at CODING_STANDARDS.md", "For each rule, delete it or turn it into an automated check", "Don't implement checks yet; list ideas for them instead"],
+      w: ["Rank the rules by how often past sessions broke them"],
+      why: "The chapter's prompt says all four: no session scan, look only at CODING_STANDARDS.md, delete or convert each rule, and give a list of check ideas without implementing them. Ranking rules by past-session breakage would need exactly the session scan the prompt rules out.",
+      ref: "determinism"
+    },
+    {
+      q: "Your /retro call skips every step the skill lists and uses only its built-in rules for spotting oddities. How does the chapter view this?",
+      a: "As legitimate: you use the skill's reference half, and the agent infers intent",
+      w: ["As misuse: a skill's steps must run in order or its guidance won't apply", "As a smell: copy the reference material into a separate, steps-free skill first", "As risky: the agent runs every step anyway unless the skill is disabled"],
+      why: "Most skills have two halves, steps and reference material, and the chapter calls using /retro only for its reference material “a perfectly legitimate way to use a skill”, because agents work out what you actually want. Nothing on the page says the steps must run or that the material should be copied out first.",
+      ref: "determinism"
+    },
+    {
+      q: "A teammate wants a hook that runs lint and typecheck after every file the agent edits, for “faster feedback”. What is the chapter's objection?",
+      a: "Agents edit constantly, so per-edit checks are slow, noisy and waste tokens",
+      w: ["Per-edit hooks can't see staged files, so lint-staged has nothing to run", "Per-edit hooks can be bypassed, while a pre-commit hook is a hard gate", "Per-edit checks are non-deterministic because the file is half-written"],
+      why: "An agent makes a lot of edits per session, so checking on every edit is slow, noisy and token-hungry; running at commit time batches the feedback. The “hard gate” option is wrong because the chapter says agents can skip pre-commit hooks too, and only CI is a real hard stop.",
+      ref: "pre-commit"
+    },
+    {
+      q: "Matt says each check he adds means “trading tokens for CPU cycles.” What does he mean?",
+      a: "Work the model would spend tokens judging is done by cheap, deterministic code",
+      w: ["The hook spends CPU time so the agent can skip writing tests for that rule", "Checks burn compute on CI runners, which leaves fewer tokens in the agent's budget", "Each check's error output costs tokens, so it must earn back its CPU time"],
+      why: "The full quote continues “I'm giving away probabilism and getting determinism”: a check replaces token-costly, probabilistic judgment with machine work that gives the same answer every time. It does not replace tests, and the phrase is about swapping one cost for another, not about CI budgets.",
+      ref: "pre-commit"
+    },
+    {
+      q: "Which statements describe the 5,000-token file-size check the course builds?",
+      a: ["It estimates tokens cheaply, as bytes divided by four", "On failure it tells the agent in detail how to split the file"],
+      w: ["It counts tokens exactly with the model's own tokenizer", "It suggests squashing code onto fewer lines to get under the cap", "It caps files at 10,000 tokens, where navigation gets hard"],
+      why: "The prompt allows a cheap estimate (bytes ÷ 4) and asks for detailed guidance on splitting, and check-file-tokens.js explicitly says not to delete code or squash it onto fewer lines. 10,000 tokens is the example of a file that is hard to navigate; the cap is set at 5,000 to leave a comfortable margin below that.",
+      ref: "pre-commit"
+    },
+    {
+      q: "An agent's change pushes `app/routes/courses.tsx` over the token cap. Per the check's split guidance, what should it do?",
+      a: "Keep loader, action and page; move logic to `app/modules/`, sub-components to `app/components/`",
+      w: ["Move loader and action into `app/modules/`; leave the logic and sub-components in the route file", "Split it into two route files, each holding half of the loader, the action and the components", "Keep everything in the route file, but strip comments and blank lines until it fits the cap"],
+      why: "The guidance for route modules is to keep the loader, action and page component in the route file, move business logic into a module in app/modules/, and give sub-components their own files in app/components/. Moving the loader and action out reverses that, and stripping lines to fit is the kind of squashing the message forbids.",
+      ref: "pre-commit"
+    },
+    {
+      q: "About 15 files were already over the cap on day one. Why does the chapter count the hook's staged-only behaviour in its favour?",
+      a: "You adopt the rule today, and each big file is split when someone next edits it",
+      w: ["The hook splits the big files automatically the next time anyone commits", "Staged-only checks skip legacy files for good, so old code never needs splitting", "It blocks every commit until all 15 are split, forcing the cleanup up front"],
+      why: "Because the check only looks at staged files, an oversized file blocks a commit only when someone touches it, and then the agent touching it splits it. That is not a permanent exemption, since any edit brings the file into scope, and the hook doesn't split anything itself.",
+      ref: "pre-commit"
+    },
+    {
+      q: "Which statements about the pre-commit hook match the chapter?",
+      a: ["It isn't your last chance to catch problems before production", "CI is the only real hard stop", "An agent can skip it, for example with `HUSKY=0`"],
+      w: ["It should run the full test suite so that CI never goes red", "Agents can't bypass it, which is what makes it a hard gate"],
+      why: "The hook gives quick feedback to whoever is committing, CI runs on every PR into main, and the HUSKY=0 suggestion shows agents can bypass the hook, so it isn't a hard gate. Running the full test suite there would wreck the time budget; the chapter moves tests to CI.",
+      ref: "pre-commit"
+    },
+    {
+      q: "Your agent has added a check that takes 40 seconds to the pre-commit hook. What does the chapter say to do?",
+      a: "Take it out, run it on CI, and have the agent time the hook to prove the budget",
+      w: ["Keep it, but let the agent skip the hook with `HUSKY=0` when it's in a hurry", "Raise the hook's budget to a minute, since it's your last line of defence", "Move it into a per-edit hook so its cost is spread across the whole agent session"],
+      why: "The callout says to keep pre-commit under about 3 seconds, put anything that takes minutes on CI, tell the agent to take out anything slower, and have it time the checks. The hook is explicitly not the last line of defence, and per-edit checks are the slow, noisy pattern the chapter argues against.",
+      ref: "pre-commit"
+    },
+    {
+      q: "Which change pulls the “faster tools” lever rather than the “run in parallel” lever?",
+      a: "Replacing Prettier with Biome",
+      w: ["Running typecheck and boundaries at once", "Starting lint-staged alongside typecheck", "Splitting checks into concurrent jobs"],
+      why: "The two levers are faster tools and parallel execution. Biome is a native-code alternative to Prettier, a faster tool; the other three options all keep the same tools and just run them at the same time.",
+      ref: "speed"
+    },
+    {
+      q: "Which of these run as part of the final `scripts/pre-commit.sh`?",
+      a: ["The 5,000-token file-size cap", "dependency-cruiser's module-boundary check", "A check that every module in `app/modules/` has tests"],
+      w: ["The Vitest test suite", "Stryker mutation testing on changed lines"],
+      why: "The final hook runs four checks in parallel: lint-staged (which includes the token cap), typecheck, boundaries (dependency-cruiser) and modules (fails if a module has no tests). Vitest was moved out to CI and npm run check, and mutation testing is informational and belongs in the agent's own verification checks.",
+      ref: "speed"
+    },
+    {
+      q: "The repo is lightly tested, and Vitest only just fits in the 3-second budget today. Why move it out of the hook anyway?",
+      a: "Every check slows as the repo grows, and the tests will blow the budget first",
+      w: ["Tests are probabilistic, and the hook should only hold deterministic checks", "Tests need a running database, which a git hook has no way of starting", "Tests repeat what the boundaries check covers, so the hook runs them twice"],
+      why: "The chapter says every check slows as the repo grows, and the test runner is the one that will go over; even a lightly tested repo already stretches the limit. Tests aren't treated as probabilistic. They still run, just in CI and npm run check instead of the hook.",
+      ref: "speed"
+    },
+    {
+      q: "The chapter's `sql-raw` lint rule is in place. Which calls does it flag?",
+      a: ["`sql.raw` given a template literal that interpolates `${search}`", "`sql.raw` given a variable holding a string built elsewhere"],
+      w: ["`sql.raw` given a plain string literal such as `'ORDER BY title'`", "`sql.raw` given a template literal with no `${}` placeholders in it", "The `sql` tag given a template that interpolates `${pattern}`"],
+      why: "The rule only accepts string literals and template literals without ${}; anything else, including a variable, is a dynamic value and gets flagged. Dynamic values are meant to go through the parameterising sql tag, so interpolating into that tag is the safe pattern, not a violation.",
+      ref: "lint-rules"
+    },
+    {
+      q: "Why did the prompt ask for a targeted rule against dynamic strings in `sql.raw`, rather than banning `sql.raw` outright?",
+      a: "To keep legitimate static uses of `sql.raw` while blocking the injection",
+      w: ["Because Oxlint can't ban a call outright, only inspect its arguments", "Because a ban would fail every legacy file that uses it at once, on the next commit", "Because the `sql` tag can't express LIKE, so `sql.raw` has to stay"],
+      why: "The prompt says “I don't want to prevent the usage of sql.raw”, it wants a highly targeted rule that catches only the dangerous pattern, and the chapter's point is that custom rules encode very targeted protections. The page makes no claim about Oxlint's limits, and the fix routes dynamic values through the sql tag.",
+      ref: "lint-rules"
+    },
+    {
+      q: "Which CODING_STANDARDS.md rule is the best candidate for a custom lint rule?",
+      a: "Never call `Date.now()` directly inside `app/modules/`",
+      w: ["Name functions after what they mean in the domain", "Keep each module's interface small for what it hides", "Write tests for the behaviour users care about"],
+      why: "Custom rules are superb whenever a problem can be detected just by looking at the code, and a direct call is a syntactic pattern a rule can match. The others need judgment about meaning or intent, which is what review is for; /retro is good at telling the two kinds apart.",
+      ref: "lint-rules"
+    },
+    {
+      q: "A mutation run changes `>=` to `>` in a pricing function, and every test still passes. What does that tell you?",
+      a: "The mutant survived: your tests have a hole around that comparison",
+      w: ["The mutant was killed: the tests proved the comparison is irrelevant", "It's NoCoverage: Stryker couldn't compile the mutated pricing code", "The mutant timed out, which counts as the tests catching the change"],
+      why: "Mutation testing changes code on purpose and reruns the tests; if they stay green, the mutant survived and you have a hole in your tests. Killed means a test caught the change, and NoCoverage means no test ran the mutated code at all, which is not about compiling.",
+      ref: "mutation-testing"
+    },
+    {
+      q: "You run `npm run test:mutation` with no arguments. Which lines does `scripts/mutate-diff.ts` mutate?",
+      a: ["A line in a new file you haven't added to git yet", "A line you edited but haven't staged"],
+      w: ["An unchanged line right next to one you edited", "A line in a file that imports a module you changed", "A line changed in a commit from before your diff base"],
+      why: "A line counts as touched if a commit changed it since your diff base, if it's staged or unstaged in the work tree, or if it's in an untracked file. Neighbouring lines and importers aren't included, and commits before the diff base are outside the range; to grade whole files you name them, as in npm run test:mutation -- app/lib.",
+      ref: "mutation-testing"
+    },
+    {
+      q: "Why does the course's script mutate only the lines you changed, rather than the whole codebase?",
+      a: "The suite reruns for every mutant, so full runs are too slow for routine use",
+      w: ["Unchanged lines were already graded on CI, so mutating them again adds nothing", "Stryker can only mutate code that shows up somewhere in a git diff", "Mutating old code yields mostly CompileErrors, which aren't a signal"],
+      why: "Mutation testing is slow because the suite reruns for every mutant, and limiting it to changed lines keeps it fast enough to use routinely. Stryker can grade any file; the diff-based scoping comes from the course's own script, and you can widen it by naming files or directories.",
+      ref: "mutation-testing"
+    },
+    {
+      q: "Which Stryker statuses say nothing about the quality of your tests?",
+      a: ["CompileError", "RuntimeError", "Ignored"],
+      w: ["NoCoverage", "Timeout"],
+      why: "The skill's table says CompileError, RuntimeError and Ignored mean Stryker couldn't test the mutant, so they are “not a signal about your tests”. NoCoverage is a signal you act on, because no test ran the mutated code, and Timeout is grouped with Killed: a test caught the change.",
+      ref: "mutation-testing"
+    },
+    {
+      q: "The agent finds a surviving mutant in a discount calculation and proposes rewriting the calculation. What does the `/mutation-testing` skill say to do instead?",
+      a: "Tighten the test until it fails on the mutant, or state why it is unspecified",
+      w: ["Rewrite the implementation so the mutated line can no longer be generated", "Mark the mutant accepted whenever the score is already above 85 percent", "Delete the test that let the mutant survive and write a fresh one from scratch"],
+      why: "The skill says to treat a survivor as a review comment on the test, not on the implementation: either tighten the test until it fails against the replacement, or state why that behaviour is unspecified and accept the mutant. The 85–90% figure is an optional CI threshold, not a rule for accepting individual mutants.",
+      ref: "mutation-testing"
+    },
+    {
+      q: "A colleague wants the pre-commit hook to fail whenever the mutation score drops below 90%. How does the chapter's default differ?",
+      a: "It treats the score as information for the agent, run in its own checks",
+      w: ["It gates on 100% killed, but only on CI, where run time doesn't matter", "It keeps it in the hook, but mutates only staged lines so it stays fast", "It drops mutation testing once the tests are green, as green is enough"],
+      why: "The goal isn't 100% killed: the score is informational input, not a check the agent's output fails on, so it stays out of the hook and runs in the agent's own verification checks at the end. A threshold on CI is offered only as a “your mileage may vary” alternative, not the default.",
+      ref: "mutation-testing"
+    },
+    {
+      q: "Mutation testing runs as the last of the agent's own verification checks. What order does the chapter give for them?",
+      a: "typecheck → boundaries → tests → mutation",
+      w: ["typecheck → tests → boundaries → mutation", "boundaries → typecheck → mutation → tests", "typecheck → tests → mutation → boundaries"],
+      why: "The page lists the agent's verification checks as typecheck → boundaries → tests → mutation, the same order as this project's CLAUDE.md. The agent is encouraged to run them itself at the end of its work, rather than having the hook enforce them.",
+      ref: "mutation-testing"
+    },
+    {
+      q: "Which of these does the chapter list as data sources worth opening up to the agent?",
+      a: ["Credentials for a read-only copy of the production database", "Logs from your dev server or the browser console", "A wiki of transcripts from every client meeting", "A bug reporter such as Sentry or Bugsnag"],
+      w: ["Write access to the production database so it can patch rows"],
+      why: "The page names a read-only prod DB, dev server and browser console logs, a bug reporter like Sentry or Bugsnag, and client transcripts so the agent knows what people said about the app. Every database source it lists is either local or read-only; write access to production isn't among them.",
+      ref: "data-sources"
+    },
+    {
+      q: "Your agent can run the test suite and read the whole repo, yet it keeps guessing at a bug that only shows up in production. What does the chapter point to first?",
+      a: "It lacks data: give it production logs or a read-only prod database",
+      w: ["It lacks checks: add a lint rule for the bug's pattern to the hook", "It lacks effort: raise the effort level until its guesses start to improve", "It lacks tests: have it raise coverage until the bug shows locally"],
+      why: "The chapter warns that access to the test suite and the local filesystem often isn't enough for informed decisions, and that the more data sources you open up, the better the agent can verify its work. Lint rules only catch problems visible in the code, and a prod-only bug needs production data.",
+      ref: "data-sources"
+    },
+    {
+      q: "In the chapter's framing, how do data sources differ from automated checks?",
+      a: "Checks fail in useful ways; data sources tell the agent about its environment",
+      w: ["Checks run on CI; data sources run in the pre-commit hook on staged files", "Checks are probabilistic; data sources are deterministic and so preferred", "Checks only inform the agent; data sources are gates its output fails on"],
+      why: "Agents get feedback from two places: automated checks that fail in useful ways, and data sources that give the agent information about its own environment so it can verify its work. Checks are the deterministic half, so the probabilistic option has it backwards.",
+      ref: "data-sources"
+    },
+    {
+      q: "Per the chapter, why do people so often conclude that agents are bad at fixing bugs?",
+      a: "The agent usually didn't have access to the right data",
+      w: ["Agents can't hold long logs in context well enough to sort them", "Agents jump to fixes because they can't form real hypotheses", "Bugs need human intuition that no feedback loop can supply"],
+      why: "The chapter says that with the right data sources fixing bugs becomes nearly trivial, and that “agents are bad at bugs” usually means the agent didn't have the right data. It says the opposite of the log option: an agent can ingest, sort and understand logs far better than a human.",
+      ref: "diagnosing-bugs"
+    },
+    {
+      q: "Put the `/diagnosing-bugs` loop in order.",
+      a: "Feedback loop → reproduce and minimise → hypothesise → instrument → fix with regression test → clean up",
+      w: ["Reproduce and minimise → feedback loop → hypothesise → instrument → fix with regression test → clean up", "Hypothesise → feedback loop → reproduce and minimise → instrument → clean up → fix with regression test", "Feedback loop → hypothesise → instrument → reproduce and minimise → fix with regression test → clean up"],
+      why: "The skill starts by building a command that goes red on the bug (“This is the skill”), then reproduces and minimises, writes ranked hypotheses, instruments one variable at a time, fixes with a regression test, and cleans up. Putting hypotheses before the feedback loop is the exact failure the skill is meant to prevent.",
+      ref: "diagnosing-bugs"
+    },
+    {
+      q: "Which practices does `/diagnosing-bugs` prescribe?",
+      a: ["Show the user 3–5 ranked, falsifiable hypotheses before testing any", "Tag temporary logs with a unique prefix such as `[DEBUG-a4f2]`", "For a performance regression, measure a baseline, then bisect"],
+      w: ["Change several variables per run so that fewer runs are needed", "Write the regression test once the fix is confirmed to work"],
+      why: "The skill asks for 3–5 ranked, falsifiable hypotheses shown to the user, instrumentation with uniquely tagged logs, and a measured baseline plus bisection for performance. It insists on one variable at a time, and the regression test is written before the fix, not after.",
+      ref: "diagnosing-bugs"
+    },
+    {
+      q: "An agent reads a stack trace, names the likely cause, and starts patching. Which failure does `/diagnosing-bugs` exist to prevent here?",
+      a: "Hypothesising before any command exists that goes red on the bug",
+      w: ["Patching before the user has approved a written plan for the fix", "Reading the code before loading GLOSSARY.md and the relevant ADRs", "Showing the bug's output before every secret in it is redacted"],
+      why: "The key idea says jumping straight to a hypothesis before a red-capable command exists is exactly the failure the skill prevents: build the right feedback loop and the bug is 90% fixed. Reading the glossary and ADRs and redacting secrets are real parts of the skill, but they aren't the failure it names.",
+      ref: "diagnosing-bugs"
+    },
+    {
+      q: "While fixing a bug, the agent can't find any seam where a test reproduces the real bug pattern. What does the skill say about that?",
+      a: "That is itself a finding about the architecture",
+      w: ["Test at the nearest unit boundary and move on", "Skip the regression test and note why in the PR", "Use a human-in-the-loop script as the test"],
+      why: "The fix step asks for a regression test, written before the fix, at a seam that reproduces the real bug pattern, and says that if no such seam exists, that is itself a finding about the architecture. The human-in-the-loop bash script is the last-resort feedback loop, not a stand-in for a regression test.",
+      ref: "diagnosing-bugs"
+    },
+    {
+      q: "Your agent fixes the DevUI user list that wouldn't close. Per the agent-browser doc, how should it verify the fix, and what goes in the PR?",
+      a: "Read the DOM to confirm the list closed; attach before/after screenshots",
+      w: ["Compare screenshots to confirm the list closed; attach a DOM dump", "Ask you to click through and confirm; quote your reply in the PR", "Read the DOM to confirm the list closed; skip screenshots, they're pixels"],
+      why: "The doc says a screenshot is pixels, so verifying a fix needs a yes or no from the DOM, and to “ask the page, do not ask the person”. It also says screenshots are still the right PR evidence for a visual change, which is why the chapter's prompt asks for before and after screenshots.",
+      ref: "frontend"
+    },
+    {
+      q: "How does the course project tell agents how to use agent-browser?",
+      a: "A short pointer in AGENTS.md to `docs/agents/agent-browser.md`",
+      w: ["A full usage guide pasted straight into the body of AGENTS.md", "A pre-commit check that runs agent-browser against every commit", "A skill the agent must load before making any change to the code"],
+      why: "AGENTS.md has a short context pointer to docs/agents/agent-browser.md, which explains setup and usage; the chapter adds that it could also have been written as a skill. Browser runs aren't part of the pre-commit hook, which has to stay under about 3 seconds.",
+      ref: "frontend"
+    },
+    {
+      q: "Why does the chapter say verification benefits from a higher effort level?",
+      a: "Effort is the work put into the asset, and here the asset is the evidence",
+      w: ["Higher effort makes the model deterministic, just like an automated check", "Higher effort lets the agent skip the pre-commit hook's slower checks", "Effort only matters for verification, as implementation is token-bound"],
+      why: "The chapter defines effort as how much work goes into the asset being created; for verification that asset is the evidence that the change works, so more effort gives better verification. Effort doesn't make the model deterministic; only real checks give you that.",
+      ref: "frontend"
+    }
+  ]
+};
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

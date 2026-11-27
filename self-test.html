@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter Quizzes</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+</header>
+<main>
+  <span class="tag">Part 1 · Self-test</span>
+  <h1>Chapter quizzes</h1>
+  <p class="lede">One hard test per wiki page, 25–35 questions each. Most questions have a single best answer; the ones marked “Select all that apply” only count if you pick exactly the right set. Submit, then read the explanation under each question and follow its link back to the wiki. Your best score per quiz is remembered in this browser.</p>
+  <h2 class="section-h">Chapters</h2>
+  <div class="cards">
+    <a class="card" href="1-domain-language.html" data-id="domain-language" data-total="28"><span class="num">1</span><div><h3>Domain Language</h3><p>Glossary, /grill-with-docs, ADRs, sources, pruning, bounded contexts</p></div><span class="best"></span></a>
+    <a class="card" href="2-wayfinder.html" data-id="wayfinder" data-total="33"><span class="num">2</span><div><h3>Wayfinder</h3><p>Limits, maps, fog of war, ticket types, running the map, implementation</p></div><span class="best"></span></a>
+    <a class="card" href="3-code-review.html" data-id="code-review" data-total="27"><span class="num">3</span><div><h3>Code Review</h3><p>The pipeline, automated review, human review, /retro</p></div><span class="best"></span></a>
+    <a class="card" href="4-codebase-design.html" data-id="codebase-design" data-total="33"><span class="num">4</span><div><h3>Code Base Design</h3><p>Deep modules, tests, seams, adapters, rescuing a codebase</p></div><span class="best"></span></a>
+    <a class="card" href="5-feedback-loops.html" data-id="feedback-loops" data-total="35"><span class="num">5</span><div><h3>Feedback Loops</h3><p>Determinism, pre-commit, lint rules, mutation testing, data sources, diagnosing bugs</p></div><span class="best"></span></a>
+  </div>
+  <h2 class="section-h">Reference</h2>
+  <div class="cards">
+    <a class="card" href="r1-skills.html" data-id="skills" data-total="25"><span class="num">R1</span><div><h3>Skills</h3><p>Which skill when, what each hands off, what each deliberately doesn't do</p></div><span class="best"></span></a>
+    <a class="card" href="r2-glossary.html" data-id="glossary" data-total="30"><span class="num">R2</span><div><h3>Glossary</h3><p>Telling near-identical terms apart, naming what's happening in a scenario</p></div><span class="best"></span></a>
+    <a class="card" href="r3-prompts.html" data-id="prompts" data-total="25"><span class="num">R3</span><div><h3>Prompts</h3><p>Which prompt fits the situation, and what problem each one solves</p></div><span class="best"></span></a>
+  </div>
+</main>
+<script src="quiz.js"></script>
+<script>
+document.querySelectorAll(".card").forEach((c) => {
+  let best = null;
+  try { best = JSON.parse(localStorage.getItem(`quiz-best-${c.dataset.id}`)); } catch {}
+  // Scores from an older version of a quiz (a bare number, or a different total) don't count.
+  const total = Number(c.dataset.total);
+  const valid = best && typeof best === "object" && best.total === total;
+  c.querySelector(".best").textContent = valid ? `Best ${best.right} / ${total}` : "Not taken";
+});
+</script>
+</body>
+</html>

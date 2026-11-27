@@ -1,0 +1,90 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root{
+  --bg:#f6f2ea; --bg-soft:#efe9de; --paper:#fbf8f2; --text:#22201c; --muted:#6d675c; --faint:#a39b8c;
+  --border:#e2dacb; --accent:#b3471d; --accent-soft:#f3e3d8; --ink:#2f4a5c; --ink-soft:#e5ecef; --code-bg:#efe8dc;
+  --good:#4d6b4a; --good-soft:#e6ede2; --bad:#a3312a; --bad-soft:#f6e0dc;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#171614; --bg-soft:#211f1c; --paper:#1d1c19; --text:#ebe6dc; --muted:#aaa293; --faint:#776f62;
+  --border:#33302a; --accent:#e58a5f; --accent-soft:#3a2519; --ink:#9cc0d6; --ink-soft:#1c2a33; --code-bg:#27251f;
+  --good:#9ec29a; --good-soft:#1d2a1c; --bad:#ee8b80; --bad-soft:#3a1d1a;
+}}
+:root[data-theme="dark"]{
+  --bg:#171614; --bg-soft:#211f1c; --paper:#1d1c19; --text:#ebe6dc; --muted:#aaa293; --faint:#776f62;
+  --border:#33302a; --accent:#e58a5f; --accent-soft:#3a2519; --ink:#9cc0d6; --ink-soft:#1c2a33; --code-bg:#27251f;
+  --good:#9ec29a; --good-soft:#1d2a1c; --bad:#ee8b80; --bad-soft:#3a1d1a;
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--text); font:15.5px/1.65 Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased}
+a{color:var(--accent); text-decoration:none}
+a:hover{text-decoration:underline}
+code{font:0.86em "JetBrains Mono",ui-monospace,monospace; background:var(--code-bg); padding:.1em .38em; border-radius:5px}
+
+.top{position:sticky; top:0; z-index:10; height:56px; display:flex; align-items:center; gap:14px; padding:0 20px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--border)}
+.brand{display:flex; align-items:center; gap:10px; font:600 italic 18px Newsreader,Georgia,serif; color:var(--text)}
+.brand:hover{text-decoration:none}
+.brand .logo{width:26px; height:26px; border-radius:7px; background:var(--ink); display:grid; place-items:center; color:#fff; font:600 12px Inter; font-style:normal}
+.top .count{margin-left:auto; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
+.theme-btn{border:1px solid var(--border); background:var(--paper); color:var(--muted); border-radius:8px; width:34px; height:34px; cursor:pointer; flex:none}
+.bar{position:absolute; left:0; bottom:-1px; height:2px; background:var(--accent); width:0; transition:width .2s}
+
+main{max-width:760px; margin:0 auto; padding:40px 16px 120px}
+.tag{display:inline-block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:var(--accent); margin-bottom:6px}
+h1{font:500 clamp(32px,5vw,46px)/1.08 Newsreader,Georgia,serif; letter-spacing:-.02em; margin:0 0 10px}
+.lede{color:var(--muted); margin:0 0 28px}
+
+.q{background:var(--paper); border:1px solid var(--border); border-radius:12px; padding:20px 20px 16px; margin:0 0 16px}
+.q .n{font:500 13px Inter; color:var(--faint); margin-bottom:4px}
+.q .stem{font-weight:500; margin:0 0 12px}
+.opt{display:flex; gap:12px; align-items:flex-start; padding:9px 12px; border:1px solid var(--border); border-radius:9px; margin:0 0 8px; cursor:pointer; background:var(--bg)}
+.opt:hover{border-color:color-mix(in srgb,var(--ink) 45%,var(--border))}
+.opt input{position:absolute; opacity:0; pointer-events:none}
+.opt .l{flex:none; width:24px; height:24px; border-radius:6px; display:grid; place-items:center; font:600 12px Inter; border:1px solid var(--border); background:var(--paper); color:var(--muted); margin-top:1px}
+.opt:has(input:checked){border-color:var(--ink); background:var(--ink-soft)}
+.opt:has(input:checked) .l{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.opt:has(input:focus-visible){outline:2px solid var(--accent); outline-offset:2px}
+
+.graded .opt{cursor:default}
+.graded .opt:hover{border-color:var(--border)}
+.graded .opt.right{border-color:var(--good); background:var(--good-soft)}
+.graded .opt.right .l{background:var(--good); border-color:var(--good); color:var(--paper)}
+.graded .opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+.graded .opt.wrong .l{background:var(--bad); border-color:var(--bad); color:var(--paper)}
+.why{display:none; margin-top:12px; padding:10px 14px; border-left:3px solid var(--ink); background:var(--ink-soft); border-radius:0 8px 8px 0; font-size:14.5px}
+.why b{color:var(--ink)}
+.graded .why{display:block}
+.q .verdict{display:none; float:right; font:600 12px Inter; letter-spacing:.06em; text-transform:uppercase}
+.graded .verdict{display:inline}
+.q.ok .verdict{color:var(--good)}
+.q.miss .verdict{color:var(--bad)}
+.only-missed .q.ok{display:none}
+.q .kind{margin-left:8px; padding:1px 8px; border-radius:99px; background:var(--accent-soft); color:var(--accent); font:600 11px Inter; letter-spacing:.04em}
+.why .more{white-space:nowrap; font-weight:600}
+.section-h{font:600 11px Inter; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:32px 0 10px}
+
+.actions{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:24px}
+button.btn{font:600 14px Inter; padding:10px 18px; border-radius:9px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer}
+button.btn.ghost{background:var(--paper); color:var(--text); border-color:var(--border)}
+button.btn[hidden]{display:none}
+.hint{font-size:13px; color:var(--muted)}
+
+.score{display:none; background:var(--paper); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin:0 0 24px}
+.score.show{display:block}
+.score .big{font:500 40px/1 Newsreader,Georgia,serif}
+.score .big small{font-size:20px; color:var(--muted)}
+.score p{margin:6px 0 0; color:var(--muted)}
+
+.cards{display:grid; gap:12px}
+.card{display:flex; align-items:center; gap:16px; padding:16px 18px; border:1px solid var(--border); border-radius:12px; background:var(--paper); color:var(--text)}
+.card:hover{text-decoration:none; border-color:var(--accent)}
+.card .num{width:34px; height:34px; border-radius:8px; display:grid; place-items:center; font:500 17px Newsreader,serif; background:var(--accent-soft); color:var(--accent); flex:none}
+.card h3{margin:0; font:600 16px Inter}
+.card p{margin:2px 0 0; font-size:13.5px; color:var(--muted)}
+.card .best{margin-left:auto; font-size:13px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+
+@media (max-width:560px){
+  .q{padding:16px 14px 12px}
+  .top .brand span{display:none}
+}

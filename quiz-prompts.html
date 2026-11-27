@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+  <div class="bar"></div>
+</header>
+<main>
+  <span class="tag"></span>
+  <h1></h1>
+  <p class="lede"></p>
+  <div id="score" class="score"></div>
+  <div id="quiz"></div>
+  <div class="actions">
+    <button class="btn" id="submit">Submit answers</button>
+    <button class="btn ghost" id="missed" hidden>Show only missed</button>
+    <button class="btn ghost" id="retake" hidden>Retake</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</main>
+<script>
+window.QUIZ = {
+  id: "prompts",
+  label: "Reference R3",
+  title: "Prompts",
+  wiki: "../wiki/prompts.html",
+  lede: "25 questions on the course's example prompts: which one fits a situation, what problem each is there to solve, and what goes wrong without it. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "Over the last month you have left the same kind of comment on several agent PRs. You want the agent's environment changed so these mistakes stop appearing, not just this one PR fixed. Which prompt fits best?",
+      a: "`/retro look at my last 25 sessions to see if you can find improvements`",
+      w: [
+        "`/code-review` the current branch, and fix the issues as well as reporting them",
+        "`Use /retro, but do not scan any previous sessions. Look only at CODING_STANDARDS.md.`",
+        "`/improve-codebase-architecture` with no prompt, so it scans the repo for hotspots"
+      ],
+      why: "The chapter's key idea is that you should never have to leave the same comment twice: you feed recurring comments back into the system, and running /retro across many sessions is how you find those patterns in what the agents actually did. The CODING_STANDARDS-only variant deliberately skips sessions, so it can't see the mistakes that keep recurring. /code-review fixes the current diff, not the environment that produced it.",
+      ref: "code-review"
+    },
+    {
+      q: "Why can a short prompt like “look at my last 25 sessions” work at all?",
+      a: "Most harnesses save sessions as files locally, which /retro finds and reads",
+      w: [
+        "The agent keeps a persistent memory of past sessions that /retro can query by count",
+        "Every PR body written by /pr records the session transcript that produced the change",
+        "Commit messages hold the agent's reasoning, so /retro reads 25 commits"
+      ],
+      why: "Most harnesses save their sessions to files locally. /retro finds those files and reads the raw material the agent saw, then suggests improvements. The /pr body holds a Summary, Evidence and Merge Danger, not a transcript, and commits don't capture what the agent saw along the way.",
+      ref: "code-review"
+    },
+    {
+      q: "You run the retro-across-sessions prompt. Which of these are the kind of suggestion it is designed to produce?",
+      a: [
+        "A rule for the reviewer to enforce, added to `CODING_STANDARDS.md`",
+        "A navigation pointer, because the agent struggled to find the right files",
+        "Teeing dev server logs so the agent has more information to work from"
+      ],
+      w: [
+        "A patch to the code the agent wrote in those sessions, applied directly",
+        "More steering instructions in the global `AGENTS.md` so every agent sees them"
+      ],
+      why: "/retro suggests improvements to the agent's environment: coding standards, navigation, information access, tool economy, automated checks and no-ops. It does not go back and fix past diffs. On AGENTS.md it pushes the other way: that file is pushed into every agent's context, so steering instructions should move out of it into coding standards or automated checks, leaving mostly navigation pointers.",
+      ref: "code-review"
+    },
+    {
+      q: "You have inherited a vibe-coded app. You don't yet know which modules are the problem, but you care most about the back end, where the security risk is and the tests are thin. Which prompt is the right opening move?",
+      a: "`/codebase-design` … give me a few potential candidates of shallow modules that we could either delete … or deepen",
+      w: [
+        "`/improve-codebase-architecture` I think our access.server.ts file is getting a little bit out of control",
+        "`/setup-ts-deep-modules` Use the directory app/modules and move the back-end modules into it",
+        "`/codebase-design` … insert some seams into the loader … Run the design of the interface by me before you continue"
+      ],
+      why: "The hunt-for-candidates prompt is for when you don't yet know the target: it asks for candidates, names both fixes (delete via the deletion test, or deepen), and scopes the search to the back end with the reasons why. The access.server.ts prompt assumes you have already spotted a specific module. Boundaries and seams come later, once you know which module you are working on.",
+      ref: "codebase-design"
+    },
+    {
+      q: "The hunt-for-candidates prompt comes back with five candidates, each explained in terms of interface, implementation, leverage and locality. What does the chapter tell you to do next?",
+      a: "Check you follow how each term is used, and assess every candidate carefully",
+      w: [
+        "Pick the candidate with the most callers and have the agent implement it now",
+        "Pass the whole list to `/setup-ts-deep-modules` so its boundaries get enforced",
+        "Rerun the prompt until two separate runs agree on the same set of candidates"
+      ],
+      why: "The chapter says to watch how the agent uses interface, implementation, leverage and locality, to make sure you understand any term you don't follow before moving on, and to assess each candidate carefully. Agents are tactical, so the strategic judgement is yours. Jumping straight to implementation hands that judgement back to the agent.",
+      ref: "codebase-design"
+    },
+    {
+      q: "The make-a-loader-testable prompt ends with “Run the design of the interface by me before you continue.” What goes wrong if you drop that sentence?",
+      a: "The agent picks the interface alone, and that interface becomes the test surface",
+      w: [
+        "The agent writes the tests first and never gets round to inserting any seams",
+        "The agent applies the deletion test and inlines the loader back into the route",
+        "The agent edits every route's loader instead of only the instructor analytics one"
+      ],
+      why: "The chapter's split is to design the interfaces with the agent, then delegate the implementations. “The interface is the test surface”, so an interface the agent picks alone decides what the tests can reach, and the chapter says to blame the codebase, not the agent, for bad tests. Without the checkpoint, a tactical agent just keeps going. The deletion test belongs to the hunt step, not to this prompt.",
+      ref: "codebase-design"
+    },
+    {
+      q: "You send the make-a-loader-testable prompt because all the logic is inline in the instructor analytics loader. Which statements about this situation match the chapter?",
+      a: [
+        "Legacy code often lacks seams to test at, so the first job is putting seams around what you change",
+        "A live database and a test database would be two adapters behind the same seam",
+        "If only the live database ever sits behind the new seam, it is still a hypothetical seam"
+      ],
+      w: [
+        "The tests should cover each small helper the loader calls one by one, since units are what matter",
+        "Once the seams exist, the logic should stay inline in the loader so the route stays self-contained"
+      ],
+      why: "Feathers observes that legacy codebases often lack seams, so you put seams around the modules you need to change. A live and a test database are two adapters behind one seam, and “one adapter means a hypothetical seam. Two adapters means a real one.” Testing each small function is the shallow-module trap that misses the real flow, and the next prompt moves the logic out of the route into app/modules.",
+      ref: "codebase-design"
+    },
+    {
+      q: "In what order does the chapter use these codebase-design prompts to rescue the analytics route?",
+      a: "Hunt for shallow candidates → insert seams in the loader → enforce boundaries in `app/modules`",
+      w: [
+        "Enforce boundaries in `app/modules` → hunt for shallow candidates → insert seams in the loader",
+        "Insert seams in the loader → enforce boundaries in `app/modules` → hunt for shallow candidates",
+        "Hunt for shallow candidates → enforce boundaries in `app/modules` → insert seams in the loader"
+      ],
+      why: "The rescue is: find shallow modules, insert seams, enforce the boundaries, then make it a routine. The boundaries prompt refers to “the instructor analytics module we just pulled out of the analytics route”, so it can only run after the seams prompt has extracted that module. Enforcing boundaries first leaves nothing to put in app/modules.",
+      ref: "codebase-design"
+    },
+    {
+      q: "Why does the enforce-boundaries step use `/setup-ts-deep-modules` (dependency-cruiser) rather than adding “only import modules through their entry points” to `CODING_STANDARDS.md`?",
+      a: "A deterministic tool enforces the boundary every time, with no judgement call",
+      w: [
+        "The reviewer never sees imports, since it only reads changed lines",
+        "`CODING_STANDARDS.md` is only read by the implementer, so the reviewer would miss it",
+        "Boundary rules belong in `AGENTS.md`, and dependency-cruiser is what reads that file"
+      ],
+      why: "The chapter says to use deterministic tools to enforce deep modules, and Feedback Loops sets the principle: when you can choose between deterministic and non-deterministic, pick determinism. The second distractor gets it backwards: CODING_STANDARDS.md is read during review, not implementation. dependency-cruiser works from its own configuration, not from AGENTS.md.",
+      ref: "codebase-design"
+    },
+    {
+      q: "The enforce-boundaries prompt ends “…and stop that route from querying the database itself.” What would likely go wrong without that clause?",
+      a: "The module moves, but the route keeps querying outside the tested interface",
+      w: [
+        "dependency-cruiser would block the route from importing the module",
+        "The agent would put the module in `app/lib`, because no target directory was named",
+        "The module would fail the deletion test, and the agent would inline it back again"
+      ],
+      why: "A deep module earns its keep through locality and by being the test surface. If the route still talks to the database directly, logic leaks around the seam where tests and fixes can't reach it. The directory is already fixed by “Use the directory app/modules”, and entry-point imports are exactly what dependency-cruiser allows.",
+      ref: "codebase-design"
+    },
+    {
+      q: "During human review you notice that `access.server.ts` has grown out of control. Which prompt fits?",
+      a: "`/improve-codebase-architecture` I think our access.server.ts file is … a good candidate for deepening.",
+      w: [
+        "`/codebase-design` Take a look inside the codebase and give me a few potential candidates of shallow modules",
+        "`/retro look at my last 25 sessions to see if you can find improvements`",
+        "`/setup-ts-deep-modules` Use the directory app/modules and move access.server.ts into it"
+      ],
+      why: "/improve-codebase-architecture usually needs no prompt at all, but when you spot an egregious example, perhaps in human review, you add one to target that specific spot. The hunt prompt is for when you don't know where to look, and /setup-ts-deep-modules enforces boundaries around a module that has already been designed. It doesn't deepen anything.",
+      ref: "codebase-design"
+    },
+    {
+      q: "You run the target-one-module prompt. Which of these does `/improve-codebase-architecture` do?",
+      a: [
+        "Loads `/codebase-design` so its report uses the same terminology",
+        "Presents the deepening candidates as an HTML report before you choose one",
+        "Starts a grilling session with `/grilling` on the chosen candidate",
+        "Calls `/domain-modeling`, since merged modules often need new names"
+      ],
+      w: [
+        "Writes its HTML report into `docs/adr/` so it is committed with the change"
+      ],
+      why: "In order, it loads /codebase-design, explores (reading the glossary, the ADRs in docs/adr/ and git log for hotspots), presents an HTML report, starts /grilling and calls /domain-modeling. It reads docs/adr/ but does not write there: the HTML report goes to the OS temp directory, not the repo.",
+      ref: "codebase-design"
+    },
+    {
+      q: "The grilling session after the target-one-module prompt settles on how to deepen `access.server.ts`. What should happen next, according to the chapter?",
+      a: "Turn it into a spec and tickets, then implement from those",
+      w: [
+        "Implement it straight from the grilling session",
+        "Run `/setup-ts-deep-modules` so the refactor is done deterministically",
+        "Rerun the hunt-for-candidates prompt to confirm it is the right module"
+      ],
+      why: "Refactors tend to be token-hungry, so the chapter defaults to grill → /to-spec → /to-tickets → /implement-spec rather than implementing straight from the grilling session. Implementing in the grilling session itself skips that and burns its context. /setup-ts-deep-modules wires in boundary enforcement; it isn't a refactoring engine.",
+      ref: "codebase-design"
+    },
+    {
+      q: "Your `CODING_STANDARDS.md` has grown to 80 rules, some of them stale. You want every rule either removed or made mechanical. Which prompt fits?",
+      a: "`Use /retro, but do not scan any previous sessions. Look only at CODING_STANDARDS.md.`",
+      w: [
+        "`/retro look at my last 25 sessions to see if you can find improvements`",
+        "`/code-review` the last commit, enforcing every single rule in `CODING_STANDARDS.md`",
+        "`/improve-codebase-architecture` I think our standards file is getting out of control"
+      ],
+      why: "The prune prompt points /retro at a single file and asks, for each rule, to delete it or turn it into an automated check. The across-sessions prompt looks for new improvements in past runs, not at whether the existing rules still earn their place. /code-review applies the rules to a diff; it doesn't audit them.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "Why does the prune-coding-standards prompt explicitly say “do not scan any previous sessions”?",
+      a: "By default /retro reads sessions; here you only want its rules applied to one file",
+      w: [
+        "Session files hold secrets, so /retro must not read them alongside the standards file",
+        "Harnesses delete session files once their changes have been committed to the repo",
+        "/retro can analyse only one source per run, and sessions would take that one slot"
+      ],
+      why: "/retro normally reviews previous sessions. Here you want it only to apply its built-in rules to spot oddities in the file, so you say so. The chapter calls this using a skill for its reference material, a legitimate use, since agents work out what you actually want from the skill. Nothing on the page suggests sessions are deleted on commit; it relies on harnesses keeping them.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "The prune prompt ends “Don't implement any checks yet. Give me a list of ideas for the checks instead.” What is that sentence for?",
+      a: "You get a list to vet, and its gist feeds the next prompt, the pre-commit hook",
+      w: [
+        "Agents write lint rules unreliably, so a human should write each check by hand",
+        "Each check must first spend a while in automated review as a rule",
+        "Checks implemented now would run on every file edit, which is slow, noisy and wastes tokens"
+      ],
+      why: "The chapter says the pre-commit-hook prompt takes the gist of the /retro results as its input, so the list is a stopping point where you review the ideas before anything is built. The page argues the opposite of the first distractor: a rule's code can be hard to write by hand, but the agent writes it cheaply. Where checks run (commit time, not every edit) is decided by the hook, not by this sentence.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "Which problems is the prune-coding-standards prompt there to solve?",
+      a: [
+        "Stale rules piling up as sediment in a large standards file",
+        "Rules enforced probabilistically where a deterministic check could do it"
+      ],
+      w: [
+        "`CODING_STANDARDS.md` being pushed into every implementer's context",
+        "`/code-review` ignoring standards files unless `AGENTS.md` points to them",
+        "/retro having no previous sessions to learn from on a brand-new project"
+      ],
+      why: "A big CODING_STANDARDS.md collects sediment, and the principle is to choose determinism wherever you can, so rules should become automated checks where possible. CODING_STANDARDS.md is read during review, not pushed at the implementer; that is what AGENTS.md does. /code-review always includes CODING_STANDARDS.md as a standards source when it exists.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "The token-cap prompt asks the hook to “provide some guidance to the agent on how it should split up that file.” What goes wrong with a bare “file is over 5,000 tokens” error?",
+      a: "The agent gets under the cap by deleting code or squashing it onto fewer lines",
+      w: [
+        "The agent skips the hook with `HUSKY=0` every time a file goes over the limit",
+        "Reviewers can't tell which staged file triggered the failure without guidance",
+        "lint-staged can't fail a commit unless the script prints a message to follow"
+      ],
+      why: "The course project's check-file-tokens.js opens with “Do not delete code or squash it onto fewer lines to get under the limit”, then explains how to split: find the seams, move route business logic into app/modules/, split tests by behaviour. Without that, the cheapest way to make the error go away is the wrong one. HUSKY=0 does show that hooks can be bypassed, but the guidance is aimed at how the agent splits the file, not at bypassing.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "Which statements about the pre-commit hook built from the token-cap prompt match the chapter?",
+      a: [
+        "The ~15 files already over the cap block a commit only once someone edits them",
+        "The error tells the agent to move a route's business logic into `app/modules/`"
+      ],
+      w: [
+        "Running the same check on every file edit would give cheaper, faster feedback",
+        "Because it runs as a hook, oversized files can never get past it to reach `main`",
+        "A precise tokenizer is needed, since an estimate would let big files slip through"
+      ],
+      why: "Because lint-staged checks only staged files, you can adopt the rule today and each large file gets split when it's touched, and the message tells the agent where route logic should go. Per-edit checks are slow, noisy and waste tokens, which is why the checks batch at commit time. Agents can bypass the hook (HUSKY=0), so only CI is a hard stop, and the prompt itself says bytes divided by four is good enough.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "The faster-checks prompt reminds the agent: “Remember that I have a three second budget for the pre-commit hook.” Why restate the budget?",
+      a: "A concrete target to squeeze the checks into, proven by timing them",
+      w: [
+        "Husky aborts any hook that runs past three seconds, so the checks have to fit",
+        "Biome and TypeScript 7 only run in parallel once a budget is set",
+        "lint-staged uses the budget to pick which staged files to skip"
+      ],
+      why: "The chapter says to keep pre-commit under about three seconds, put anything slower on CI, and have the agent time the checks to prove the budget holds. The budget is your rule for fast feedback to whoever is committing, not a limit any tool enforces. Without it, “faster and more parallel” has no finish line.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "After the faster-checks prompt, the hook runs in 1.5 seconds and the agent proposes adding Vitest “since there's headroom now”. What does the chapter say to do?",
+      a: "Keep tests out of the hook and on CI; they still run in `npm run check`",
+      w: [
+        "Accept it while the total stays under three seconds, and revisit it later",
+        "Add it, and let the agent skip it with `HUSKY=0` on formatting-only commits",
+        "Use mutation testing instead, since it is the stronger pre-commit gate"
+      ],
+      why: "Every check slows down as the repo grows, and the test runner is the one that goes over: even a lightly tested repo already stretches the limit. So tests move to CI and stay in npm run check. Mutation testing is explicitly kept out of the hook: it is informational input to the agent, not a gate.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "The targeted-lint-rule prompt says “I don't want to prevent the usage of sql.raw in the repo.” What would a naive “ban `sql.raw`” rule get wrong?",
+      a: "It would also block safe static uses, when only dynamic strings leak",
+      w: [
+        "Bans only work in ESLint, which the course swaps out for the faster Oxlint",
+        "It would push the leak into the parameterising `sql` tag instead",
+        "A ban can't be scoped to `courses.tsx`, which is where the leak actually is"
+      ],
+      why: "The leak was the user's search value interpolated into sql.raw. The targeted rule still accepts string literals and template literals without ${}, so legitimate static raw SQL keeps working and only dynamic values are forced through the parameterising sql tag. That tag is the safe path, not a new leak, and the goal is to stop this anywhere in the repo, not only in one file.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "The resulting rule in `lint-rules/sql-raw.js` is in place. Which of these calls would it flag?",
+      a: [
+        "`sql.raw` given a template literal that interpolates `${search}`",
+        "`sql.raw` given a variable that holds a column name",
+        "`sql.raw` given a string built with `+` from user input"
+      ],
+      w: [
+        "`sql.raw` given the string literal “ORDER BY created_at DESC”",
+        "`sql.raw` given a template literal with no `${}` in it"
+      ],
+      why: "The rule only accepts string literals and template literals without ${}. Anything else, including an interpolated template, a variable or a concatenation, counts as a dynamic string and has to go through the sql tag. This is the kind of problem custom rules are superb at, because it can be detected just by looking at the code.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "Why does the reproduce-fix-prove prompt tell the agent “Use agent-browser to see it for yourself”?",
+      a: "It gives the agent the front end as a data source, so it reproduces the bug itself",
+      w: [
+        "It lets the agent verify the fix by comparing before and after screenshots pixel by pixel",
+        "agent-browser is the only way to open `dev-ui.tsx` outside the app",
+        "It makes the agent check each step it sees with you before it moves on to the next one"
+      ],
+      why: "Clicking around the front end is one of the data sources worth plugging in. When agents seem bad at fixing bugs, it's often because they lacked the right data. The agent-browser doc says “Ask the page, do not ask the person”, and for verification it says to read the DOM for a yes or no, because a screenshot is just pixels.",
+      ref: "feedback-loops"
+    },
+    {
+      q: "The same prompt asks for “before and after screenshots”, yet the agent-browser doc says “A screenshot is pixels… read the DOM.” How do these fit together?",
+      a: "Read the DOM to verify the fix; the screenshots are evidence for the PR reviewer",
+      w: [
+        "They conflict, so the prompt should ask for DOM dumps as the PR's evidence instead",
+        "Screenshots verify the fix; reading the DOM is only for reproducing the bug first",
+        "Only the after screenshot matters; the before one is optional for a bug fix like this"
+      ],
+      why: "The doc itself notes that screenshots are still the right PR evidence for a visual change, and /pr rates screenshots S-tier. Verification needs a yes or no, so that comes from the DOM. The before matters for bug fixes: it proves the old behaviour really was broken and gives the agent an extra hurdle to clear.",
+      ref: "feedback-loops"
+    }
+  ]
+};
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

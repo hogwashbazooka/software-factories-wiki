@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">Q</span><span>Software Factories · Quizzes</span></a>
+  <span class="count"></span>
+  <button class="theme-btn" aria-label="Toggle theme">◐</button>
+  <div class="bar"></div>
+</header>
+<main>
+  <span class="tag"></span>
+  <h1></h1>
+  <p class="lede"></p>
+  <div id="score" class="score"></div>
+  <div id="quiz"></div>
+  <div class="actions">
+    <button class="btn" id="submit">Submit answers</button>
+    <button class="btn ghost" id="missed" hidden>Show only missed</button>
+    <button class="btn ghost" id="retake" hidden>Retake</button>
+    <span class="hint" id="hint"></span>
+  </div>
+</main>
+<script>
+window.QUIZ = {
+  id: "wayfinder",
+  label: "Chapter 2",
+  title: "Wayfinder",
+  wiki: "../wiki/wayfinder.html",
+  lede: "33 questions on the limits of one session, fidelity, maps and destinations, fog of war and the frontier, the four ticket types, running Wayfinder, and choosing between one-shot, grilling and Wayfinder. Most have one best answer; “select all that apply” questions only count if you pick exactly the right set.",
+  questions: [
+    {
+      q: "You keep a big planning effort in one long grilling session. The chapter lists several problems with that. Which one does it call the worst?",
+      a: "You must know the work's shape up front to decide how many sessions it needs",
+      w: [
+        "Compacting the conversation throws away information you had already settled",
+        "Splitting one grilling across sessions gets unwieldy once prototyping starts",
+        "Switching between sessions forces you into constant, tiring context management"
+      ],
+      why: "All four are real problems from the chapter, but it says “worst of all, you have to know the shape of the work up front” to plan how many sessions to split it into. Compaction loss and unwieldy splitting are listed first, as lesser problems. Wayfinder fixes the worst one by finding the shape as the fog clears.",
+      ref: "limits"
+    },
+    {
+      q: "You and the agent sketch, as boxes and arrows, the actions a user takes to reschedule a meeting. You haven't decided anything about page layout yet. In Shape Up's terms, which fidelity are you at, and what is the next step up?",
+      a: "Breadboarding; wireframes are the next step up",
+      w: [
+        "Wireframes; prototyping is the next step up",
+        "Breadboarding; prototyping is the next step up",
+        "Discussion; breadboarding is the next step up"
+      ],
+      why: "Working out the actions needed with boxes and arrows is breadboarding. The scale runs discussion → breadboarding → wireframes → prototyping → working code, so wireframes (page organisation and links) come next. “Breadboarding; prototyping” is tempting but skips the wireframe step.",
+      ref: "limits"
+    },
+    {
+      q: "Which statements match what the chapter says about low and high fidelity?",
+      a: [
+        "Low fidelity means low commitment, since no tokens have gone into building yet",
+        "Cheap agent prototypes make high fidelity worth reaching for more often"
+      ],
+      w: [
+        "Since prototypes are cheap, every question now belongs at high fidelity",
+        "High fidelity is the faster route, since you see the answer straight away",
+        "Wireframes sit below breadboarding, since they skip the actions entirely"
+      ],
+      why: "Low fidelity is low commitment, and agents let you work at higher fidelity because prototypes are now really cheap. But the chapter says some questions still belong in discussion, so not everything goes high-fidelity. High fidelity costs more tokens and takes longer, and wireframes sit above breadboarding.",
+      ref: "limits"
+    },
+    {
+      q: "Which piece of work best fits the case where the chapter says Wayfinder shines?",
+      a: "Adding notifications with no vendor picked and no idea how they'd fit the app",
+      w: [
+        "Renaming one field across three files in a small diff you can review at a glance",
+        "A neatly scoped feature whose open questions fit inside one grilling session",
+        "Fixing a flaky test whose root cause you have already tracked down yourself"
+      ],
+      why: "Wayfinder shines on work full of unknown unknowns: lots to validate and no idea yet how it fits the application or how to build it. A tiny reviewable diff is one-shot territory. Neatly scoped work is what `/grill-with-docs` handles well.",
+      ref: "limits"
+    },
+    {
+      q: "In the course setup on GitHub, how are a map and its decision tickets represented?",
+      a: "The map is one issue, and each decision ticket is a child issue beneath it",
+      w: [
+        "The map is a Markdown file in the repo, and each ticket is an issue linking it",
+        "The map is a GitHub milestone, and each ticket is an issue assigned to it",
+        "The map is a pinned issue, and each decision is a comment on that issue"
+      ],
+      why: "Both data structures are issues on the tracker: the map is a single issue labelled `wayfinder:map`, and each decision ticket is a child issue (Fig 2.1). You resolve tickets by closing those child issues. Comments are where resolutions go, but a decision is never just a comment on the map.",
+      ref: "map"
+    },
+    {
+      q: "You start the very first Wayfinder session for a new effort. According to the skill, what is the first act of charting, and why?",
+      a: "Naming the destination, because it shapes every ticket on the map",
+      w: [
+        "Listing every ticket you can foresee, because the map must be complete",
+        "Firing off research agents, because facts must arrive before grilling",
+        "Choosing each ticket's type, because the type decides who works on it"
+      ],
+      why: "The skill says “the destination varies per effort, and naming it is the first act of charting. It shapes every ticket.” Chart mode does fire off research sub-agents, but only after it has grilled you to settle the destination. Listing every ticket up front is impossible: fog hides most of them.",
+      ref: "map"
+    },
+    {
+      q: "Which of these can a Wayfinder destination be, according to the chapter?",
+      a: [
+        "A spec to hand off to agents and iterate on",
+        "A decision to lock in before planning starts",
+        "A change made in place, such as a data migration"
+      ],
+      w: [
+        "An integration branch merged by `/implement-spec`",
+        "A refreshed glossary of the project's domain terms"
+      ],
+      why: "The definition lists three destinations: a spec, a decision to lock in before planning, or a change made in place such as a data-structure migration. For coding work the chapter recommends a spec. The integration branch comes later, from implementing the spec, not from the map itself.",
+      ref: "map"
+    },
+    {
+      q: "Both `/grill-with-docs` and `/wayfinder` can come before a spec. How does the chapter divide the work between them?",
+      a: "Grill-with-docs for neatly scoped work; Wayfinder for large projects",
+      w: [
+        "Grill-with-docs for large projects; Wayfinder for one decision at a time",
+        "Grill-with-docs replaces `/to-spec`; Wayfinder replaces `/to-tickets`",
+        "Grill-with-docs for coding work; Wayfinder only for non-coding decisions"
+      ],
+      why: "`/grill-with-docs` works well as a pre-spec ritual for neatly scoped work. Wayfinder is for large projects and produces big specs that then run through the same loop. Neither one replaces `/to-spec` or `/to-tickets`, which come after either of them.",
+      ref: "map"
+    },
+    {
+      q: "After ticket #3 closes, your agent pastes the whole grilling transcript and all the reasoning into the map's body. Which principle does this break?",
+      a: "The map is an index of decisions, and the detail belongs in each ticket",
+      w: [
+        "Tickets stay empty until `/to-spec` gathers their decisions together",
+        "The map holds only the destination and never lists any decisions",
+        "Grilling transcripts belong in CONTEXT.md, never on the issue tracker"
+      ],
+      why: "The map is an index of every decision, not a store of them. Each ticket holds the detail: the grilling and everything that led to its decision. The map does list decisions, but only as one line per closed ticket plus a link, which keeps it a low-resolution view.",
+      ref: "map"
+    },
+    {
+      q: "Which are sections of the map body, as the skill defines it?",
+      a: [
+        "Destination",
+        "Decisions so far",
+        "Not yet specified",
+        "Out of scope"
+      ],
+      w: [
+        "Frontier"
+      ],
+      why: "The map body has five sections: Destination, Notes, Decisions so far, Not yet specified (the fog), and Out of scope. The frontier is a real Wayfinder concept, the open, unblocked, unclaimed tickets. But you work it out from the tracker's state; it isn't a section of the map.",
+      ref: "map"
+    },
+    {
+      q: "Midway through a map, you and the agent agree that offline support will not be part of this effort at all. Where does that go?",
+      a: "Out of scope, which records work consciously ruled out for good",
+      w: [
+        "Not yet specified, which holds anything the map hasn't settled yet",
+        "A new ticket, closed at once with a comment saying it was dropped",
+        "Notes, which keeps general remarks that sit outside any decision"
+      ],
+      why: "Out of scope is for work consciously ruled out, and it never comes back. Not yet specified is the fog: real questions you can't phrase sharply yet. Ruled-out work isn't fog, so putting it there would leave it looking like something still to settle.",
+      ref: "map"
+    },
+    {
+      q: "While grilling, you sense that “something about permissions will matter” but you can't put it into a precise question yet. What does the skill say to do?",
+      a: "Leave it in Not yet specified until you can phrase the question sharply",
+      w: [
+        "Open a ticket for it now and mark it blocked until the question sharpens",
+        "Open a research ticket so a sub-agent can find the right question to ask",
+        "Move it to Out of scope until it becomes relevant to the destination"
+      ],
+      why: "The fog-or-ticket test is whether you can state the question precisely now. If you can't phrase it sharply, it stays in Not yet specified. Blocking is for sharp questions that can't be answered yet, not for vague ones, and research exists to surface a fact a decision waits on.",
+      ref: "fog"
+    },
+    {
+      q: "You can state exactly “Should reminders be sent per user or per team?”, but you can't answer it until the vendor research is done. What do you do?",
+      a: "Write the ticket now and mark it blocked by the vendor research ticket",
+      w: [
+        "Keep it in Not yet specified until the vendor research comes back",
+        "Fold it into the vendor research ticket so the sub-agent answers it too",
+        "Add it to Decisions so far as a decision that is still pending"
+      ],
+      why: "The test is whether you can state the question, not whether you can answer it. A sharp question becomes a ticket even if it's blocked, using the tracker's native “blocked by”. Keeping it in the fog is for questions you can't phrase precisely yet.",
+      ref: "fog"
+    },
+    {
+      q: "The map's tickets: #2 is open with no blockers and no assignee. #3 is open with no blockers, but it's assigned to the person driving the map. #4 is blocked by #2 and #3. #5 is closed. #6 is open, blocked only by #5, and unassigned. Which tickets are on the frontier?",
+      a: [
+        "#2",
+        "#6"
+      ],
+      w: [
+        "#3",
+        "#4",
+        "#5"
+      ],
+      why: "The frontier is the set of open, unblocked, unclaimed tickets. #6 counts because its only blocker, #5, is closed. #3 is unblocked but claimed, since assigning it to the driver is how a session claims it. #4 is still blocked, and #5 is closed.",
+      ref: "fog"
+    },
+    {
+      q: "Ticket #7 is blocked by #4 and #5. #4 is closed. #5 is still open, but a session has claimed it and is halfway through the grilling. Is #7 unblocked?",
+      a: "No, because every ticket blocking it must be closed first",
+      w: [
+        "Yes, because claiming #5 means its decision is already under way",
+        "Yes, because most of its blocking tickets have now been closed",
+        "No, because #7 must first be assigned to the person driving the map"
+      ],
+      why: "A ticket is unblocked when every ticket blocking it is closed, and #5 is still open. Being claimed or in progress doesn't count. Assigning a ticket is how you claim it, which is a separate frontier condition from being blocked.",
+      ref: "fog"
+    },
+    {
+      q: "During the session for #2, a new question comes up that you can phrase sharply, but it isn't the question #2 asks. What does the chapter's fog-clearing example do?",
+      a: "Create ticket #5 for it and add it to the map, then carry on with #2",
+      w: [
+        "Answer it in the same session, since it came up while working #2",
+        "Note it in #2's resolution comment and let `/to-spec` pick it up",
+        "Start a second map for it, since #2's map is already charted"
+      ],
+      why: "Decisions reveal further decisions. Working #2 surfaces a new question, so you create #5 and add it to the map (Fig 2.7). Answering it in the same session would break the rule of one ticket per session, and `/to-spec` doesn't interview anyone, so it can't settle an open question.",
+      ref: "fog"
+    },
+    {
+      q: "You can't choose between two reminder flows until you can see how the snooze interaction actually behaves on screen. Which ticket type fits?",
+      a: "Prototype, because “how should it behave?” is the key question",
+      w: [
+        "Grilling, because it is the default type for any open question",
+        "Research, because a sub-agent can find how other apps handle it",
+        "Task, because someone has to build the screen before you decide"
+      ],
+      why: "A prototype ticket raises the fidelity by making a cheap, rough, concrete artifact to react to. Use one when “how should it look?” or “how should it behave?” is the key question. Grilling is the default, but it is only discussion, too low-fidelity when you need to see something.",
+      ref: "ticket-types"
+    },
+    {
+      q: "Grilling is the default ticket type. When a session works a grilling ticket, which skills does it call through the Skill tool?",
+      a: "`grilling` and `domain-modeling`, the pair behind `/grill-with-docs`",
+      w: [
+        "`grilling` and `prototype`, which together raise the fidelity of the talk",
+        "`grill-with-docs` and `to-spec`, which together turn answers into a spec",
+        "`grilling` and `research`, which together pull in facts during the talk"
+      ],
+      why: "A grilling ticket answers a list of questions in a standard `/grill-with-docs` session: the skill calls the Skill tool twice, for `grilling` and `domain-modeling`, which is exactly what `/grill-with-docs` does. Reaching for `/prototype` is what a prototype ticket does when discussion isn't enough fidelity.",
+      ref: "ticket-types"
+    },
+    {
+      q: "In the course's example graph (Fig 2.9), prototype #4 is blocked by grilling #2 and research #3. Why does that layout work well in practice?",
+      a: "Research runs AFK while you grill, so its facts are often ready for the prototype",
+      w: [
+        "Research waits for the grilling to finish, so it only looks up what's needed",
+        "Grilling #2 first tells the sub-agent exactly which facts #3 should fetch",
+        "The prototype can begin early, since research blockers don't really count"
+      ],
+      why: "A research ticket is handed to a sub-agent as soon as it's created and runs in the background. While you grill #2, #3's facts are being gathered, so they're often ready when you reach the prototype. #2 and #3 are parallel frontier tickets, so #3 never waits on #2: it is handed off as soon as it is created.",
+      ref: "ticket-types"
+    },
+    {
+      q: "Why must a prototype ticket's prototype live on a throwaway branch and never in main?",
+      a: "So the agent can refer to it without mistaking it for real code",
+      w: [
+        "So `/to-spec` can merge it straight into the finished spec later",
+        "So code review skips it when the spec is implemented later",
+        "So it is deleted automatically once the ticket is closed"
+      ],
+      why: "The chapter says the prototype lives on a throwaway branch so the agent can reference it without mistaking it for real code. Its findings are folded back into the map, not merged anywhere. `/to-spec` only synthesises decisions and never merges code.",
+      ref: "ticket-types"
+    },
+    {
+      q: "Which statements about prototype tickets and the `/prototype` skill are accurate?",
+      a: [
+        "A logic prototype is a single shareable HTML file for testing a state model",
+        "A UI prototype renders several variations on one route, picked by URL parameter",
+        "The prototype's findings are folded back into the map once it's done",
+        "Prototyping is high-fidelity grilling: grilling with something to look at"
+      ],
+      w: [
+        "A UI prototype builds each variation on its own separate throwaway branch"
+      ],
+      why: "`/prototype` has two branches: a logic prototype is one shareable HTML file for checking a state model, and a UI prototype shows several variations on one route, switched with a URL parameter. Findings are folded back into the map, and the chapter calls prototyping high-fidelity grilling. The variations share one route; they don't each get a branch.",
+      ref: "ticket-types"
+    },
+    {
+      q: "Which statement about a research ticket such as “Which hosted notification vendor fits Cadence?” is NOT true?",
+      a: "You sit with the sub-agent and steer its research live",
+      w: [
+        "It is handed to a sub-agent as soon as the ticket is created",
+        "Its resolution is a comment posted on the research issue itself",
+        "Its full findings go on a throwaway `research/<name>` branch"
+      ],
+      why: "Research is AFK: the ticket is handed straight to a sub-agent, which runs `/research` and attaches the findings without you. The resolution is a comment on the issue, and the full findings are a Markdown file on a throwaway `research/<name>` branch linked from the ticket.",
+      ref: "ticket-types"
+    },
+    {
+      q: "Before you can prototype against a vendor's SDK, someone must create an account and set up CI secrets. The agent opens a task ticket and generates a `/wizard` script. Which statements are right?",
+      a: [
+        "You run the wizard in your own terminal, because it needs your input",
+        "Wizards are for steps only a human can do, such as setting up credentials"
+      ],
+      w: [
+        "The agent runs the wizard itself so it can read the output as it goes",
+        "A task ticket records a decision, just like a grilling ticket does",
+        "A task ticket is always HITL, even for steps the agent could do alone"
+      ],
+      why: "`/wizard` walks you through steps only a human can perform, and the chapter says to run it in your own terminal, not inside the agent. A task isn't really a decision ticket; it's manual work that must happen before one. A task can be either HITL or AFK: the agent does what it can alone and hands you a checklist for the rest.",
+      ref: "ticket-types"
+    },
+    {
+      q: "Which of these is NOT something chart mode (`/wayfinder <prompt>`) does?",
+      a: "Resolves the first frontier ticket before it ends",
+      w: [
+        "Grills you until the destination of the map is settled",
+        "Creates the map issue and its first decision tickets",
+        "Fires off sub-agents for any research tickets it opens"
+      ],
+      why: "Chart mode grills you to settle the destination, maps the frontier, creates the map and its tickets, and fires off research sub-agents. Working a frontier ticket belongs to the other mode, `/wayfinder #2`, which runs in a fresh session.",
+      ref: "running"
+    },
+    {
+      q: "In a fresh session you run `/wayfinder` and give it the map, but no ticket number. What does it do?",
+      a: "It picks the next ticket on the frontier and works on it",
+      w: [
+        "It charts a brand-new map, treating the existing map as the prompt",
+        "It works through every frontier ticket in turn until none are left",
+        "It asks you to name the destination again before it picks a ticket"
+      ],
+      why: "In work-through mode you give it the map and, optionally, a ticket. Without a ticket it takes the next one on the frontier. It never works through every ticket, because a session resolves at most one ticket, research excepted.",
+      ref: "running"
+    },
+    {
+      q: "According to the skill, what does resolving a ticket involve?",
+      a: [
+        "Posting a resolution comment on the ticket",
+        "Closing the ticket's issue on the tracker",
+        "Adding a pointer to the map's Decisions so far"
+      ],
+      w: [
+        "Running `/to-spec` on the ticket's resolution",
+        "Moving the ticket into the map's Out of scope"
+      ],
+      why: "Resolving a ticket means three things: post a resolution comment, close the issue, and add a pointer to the map's Decisions so far. `/to-spec` runs once, on the whole map, after every ticket is closed. Out of scope is for work you ruled out, not for decisions you made.",
+      ref: "running"
+    },
+    {
+      q: "The skill says never to resolve more than one ticket per session, with one exception. Which kind of ticket is it?",
+      a: "Research tickets",
+      w: [
+        "Grilling tickets",
+        "Task tickets",
+        "Prototype tickets"
+      ],
+      why: "Research tickets are the exception, because they are AFK: a sub-agent runs each one in the background rather than you working it in the session. Grilling is the most common type and the default case, but it is HITL and still gets one ticket per session.",
+      ref: "running"
+    },
+    {
+      q: "Every ticket on the map is closed, but the map's description still lists an open point. What does the chapter say to do?",
+      a: "Run one more grilling session, then turn the map into a spec",
+      w: [
+        "Run `/to-spec` right away and let the spec flag the open point",
+        "Run `/to-tickets` so the open point becomes a build ticket",
+        "Close the map and chart a new map for the remaining point"
+      ],
+      why: "When all tickets are closed, you check the map description for open points. If any remain, you run one more grilling session before `/to-spec`. `/to-spec` doesn't interview you. It only synthesises what's been decided, so it can't settle an open point.",
+      ref: "running"
+    },
+    {
+      q: "Which sequence matches the chapter's path from a large, foggy idea to reviewed code?",
+      a: "`/wayfinder` → `/to-spec` → `/to-tickets` → `/implement-spec` → `/code-review`",
+      w: [
+        "`/wayfinder` → `/to-tickets` → `/to-spec` → `/implement-spec` → `/code-review`",
+        "`/to-spec` → `/wayfinder` → `/to-tickets` → `/implement-spec` → `/code-review`",
+        "`/wayfinder` → `/to-spec` → `/implement-spec` → `/to-tickets` → `/code-review`"
+      ],
+      why: "Wayfinder clears the fog, `/to-spec` turns the closed map into a spec, `/to-tickets` breaks the spec into tracer-bullet tickets, and then you implement and review. Tickets have to exist before `/implement-spec`, which treats them as a task graph, so `/to-tickets` can't come after it.",
+      ref: "implementation"
+    },
+    {
+      q: "A Wayfinder map became a spec, and `/to-tickets` split it into 14 tracer-bullet tickets. Which statements describe the skill the chapter recommends for building it?",
+      a: [
+        "It starts a fresh implementer sub-agent per frontier ticket, each in its own worktree",
+        "A merger sub-agent merges the finished work onto one integration branch",
+        "It finishes with `/code-review` and then a single fix-up pass"
+      ],
+      w: [
+        "It works through the tickets in the current session, using `/tdd` at agreed seams",
+        "It needs no ticket dependencies, since every ticket is built at the same time"
+      ],
+      why: "A full spec with tickets, as Wayfinder produces, goes to `/implement-spec`. It treats the tickets as a task graph, runs an implementer per frontier ticket in its own worktree, merges with a merger sub-agent, then runs `/code-review` and one fix-up pass. Working in the current session with `/tdd` describes `/implement`, which suits a single ticket or a small spec.",
+      ref: "implementation"
+    },
+    {
+      q: "You want to change a button's label. The agent's diff will take seconds to review, and a retry costs almost nothing. What does the decision tree recommend?",
+      a: "One-shot it, and align after you've seen the diff",
+      w: [
+        "Grill it first, so your domain language stays firm",
+        "Chart a small map, so the decision is on record",
+        "Prototype it first, so you can react to the label"
+      ],
+      why: "If the diff is tiny, quick to review and almost free to retry, you one-shot it and align after you see the diff. `/grill-with-docs` is for when the diff isn't tiny, because then it's worth aligning before you build.",
+      ref: "choosing"
+    },
+    {
+      q: "Halfway through a `/grill-with-docs` session, the conversation is heading into the dumb zone and each answer reveals more fog than you expected. What does the decision tree say to do?",
+      a: "Turn the grilling session into a Wayfinder map and continue from there",
+      w: [
+        "Compact the conversation and keep grilling in this same session",
+        "Stop grilling and one-shot the feature, then align after the diff",
+        "Run `/to-spec` on the conversation so far and split it into tickets"
+      ],
+      why: "“Is it bigger than you thought?” If the grilling is heading into the dumb zone or there's more fog than expected, you turn the session into a Wayfinder map. Compacting is the failure the chapter opens with, because it loses valuable information. A `/to-spec` now would only capture decisions that haven't been made yet.",
+      ref: "choosing"
+    },
+    {
+      q: "A teammate wants to start every non-trivial feature with `/wayfinder`, just in case. What does the decision tree suggest instead?",
+      a: "Start with `/grill-with-docs`; switch to Wayfinder if it grows",
+      w: [
+        "One-shot it first, and start grilling only if the diff disappoints",
+        "Start with `/prototype` to raise fidelity before any grilling",
+        "Start with `/to-spec`, and let the tickets reveal where the fog is"
+      ],
+      why: "When the diff isn't tiny, the default is `/grill-with-docs`: align before you build and firm up the domain language. Wayfinder comes in only when the work turns out bigger than you thought. One-shotting is reserved for tiny diffs that are cheap to retry.",
+      ref: "choosing"
+    }
+  ]
+};
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>
