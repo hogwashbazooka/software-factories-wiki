@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills Index · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="skills">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+  <div class="row"><div>
+    <div class="crumbs">Reference</div>
+    <div class="chapter-tag">Index</div>
+    <h1>Skills</h1>
+    <p class="lede">Every skill used in the course, grouped by where it sits in the workflow.</p>
+    <p><b>User-invoked</b> skills only run when you type them. <b>Model-invoked</b> skills can also be loaded by the agent when their description matches the situation. Source: <code>cohort-005-project/.agents/skills/</code>.</p>
+    <input class="filter" id="filter" placeholder="Filter skills…" aria-label="Filter skills">
+  </div><aside class="refs"></aside></div>
+
+  <div class="row" id="list"><div>
+    <h2 id="align"><span class="sec">Align</span>Grilling &amp; domain language</h2>
+    <div class="skill-entry" id="grill-me"><h3>grill-me<span class="inv">User-invoked</span></h3><p>A relentless interview to sharpen a plan or design. The predecessor of <code>/grill-with-docs</code>.</p><div class="where">Covered in <a class="x" href="domain-language.html#grill-with-docs">Domain Language</a> · <a class="x" href="sf-choosing-infra.html#grilling">6.11 Choosing Your Infrastructure</a></div></div>
+    <div class="skill-entry" id="grilling"><h3>grilling<span class="inv">Model-invoked</span></h3><p>Grills you about a plan, decision or idea to stress-test your thinking. The foundation layer of <code>/grill-with-docs</code>, and used by Wayfinder and <code>/improve-codebase-architecture</code>.</p><div class="where">Covered in <a class="x" href="domain-language.html#grill-with-docs">Domain Language</a> · <a class="x" href="wayfinder.html#ticket-types">Wayfinder</a></div></div>
+    <div class="skill-entry" id="domain-modeling"><h3>domain-modeling<span class="inv">Model-invoked</span></h3><p>Builds and sharpens the domain model. It challenges terms, invents edge cases, and writes <code>GLOSSARY.md</code> and ADRs in <code>docs/adr/</code> as decisions crystallise.</p><div class="where">Covered in <a class="x" href="domain-language.html#adrs">Domain Language</a></div></div>
+    <div class="skill-entry" id="grill-with-docs"><h3>grill-with-docs<span class="inv">User-invoked</span></h3><p>A relentless interview that also produces docs (glossary and ADRs) as it goes. It calls <code>grilling</code> and <code>domain-modeling</code> together. The pre-spec ritual for neatly scoped work.</p><div class="where">Covered in <a class="x" href="domain-language.html#grill-with-docs">Domain Language</a> · <a class="x" href="wayfinder.html#choosing">Wayfinder</a></div></div>
+
+    <h2 id="plan"><span class="sec">Plan</span>Large work</h2>
+    <div class="skill-entry" id="wayfinder"><h3>wayfinder<span class="inv">User-invoked</span></h3><p>Plans work too big for one session as a map of decision tickets on the issue tracker, resolved one per session. <code>/wayfinder &lt;prompt&gt;</code> charts a new map; <code>/wayfinder #n</code> works one ticket.</p><div class="where">Covered in <a class="x" href="wayfinder.html">Wayfinder</a></div></div>
+    <div class="skill-entry" id="prototype"><h3>prototype<span class="inv">Model-invoked</span></h3><p>Builds a throwaway prototype to answer a design question: a single HTML file for logic, or several UI variations on one route. Used by prototype tickets.</p><div class="where">Covered in <a class="x" href="wayfinder.html#ticket-types">Wayfinder</a> · <a class="x" href="sf-prototyping.html#first-prototype">6.17 Prototyping</a></div></div>
+    <div class="skill-entry" id="research"><h3>research<span class="inv">Model-invoked</span></h3><p>Investigates a question against high-trust primary sources and saves the findings as Markdown on a throwaway <code>research/&lt;name&gt;</code> branch. Runs AFK in a sub-agent for research tickets.</p><div class="where">Covered in <a class="x" href="wayfinder.html#ticket-types">Wayfinder</a></div></div>
+    <div class="skill-entry" id="wizard"><h3>wizard<span class="inv">Model-invoked</span></h3><p>Generates an interactive bash wizard that walks you through steps only a human can do, such as credentials, dashboards or a one-off migration. Run it in your own terminal, not in the agent.</p><div class="where">Covered in <a class="x" href="wayfinder.html#ticket-types">Wayfinder</a></div></div>
+
+    <h2 id="specify"><span class="sec">Specify &amp; build</span>From spec to code</h2>
+    <div class="skill-entry" id="to-spec"><h3>to-spec<span class="inv">User-invoked</span></h3><p>Turns the current conversation, or a Wayfinder map, into a spec on the issue tracker. There's no interview, just a synthesis.</p><div class="where">Covered in <a class="x" href="wayfinder.html#implementation">Wayfinder</a> · <a class="x" href="sf-choosing-infra.html#to-spec">6.11 Choosing Your Infrastructure</a></div></div>
+    <div class="skill-entry" id="to-tickets"><h3>to-tickets<span class="inv">User-invoked</span></h3><p>Breaks a spec or plan into tracer-bullet tickets, each declaring its blocking edges.</p><div class="where">Covered in <a class="x" href="wayfinder.html#implementation">Wayfinder</a> · <a class="x" href="sf-implement-spec.html#to-tickets">6.18 Implement Spec</a></div></div>
+    <div class="skill-entry" id="implement"><h3>implement<span class="inv">User-invoked</span></h3><p>Implements one piece of work from a spec or ticket in the current session. It uses <code>/tdd</code> at agreed seams, typechecks and tests regularly, calls <code>/code-review</code>, then commits.</p><div class="where">Covered in <a class="x" href="wayfinder.html#implementation">Wayfinder</a> · <a class="x" href="code-review.html#automated-review">Code Review</a></div></div>
+    <div class="skill-entry" id="implement-spec"><h3>implement-spec<span class="inv">User-invoked</span></h3><p>Implements a whole spec from its tickets. It treats the tickets as a task graph and runs a fresh sub-agent per frontier ticket, each in its own worktree. Work is merged onto one integration branch, then <code>/code-review</code> runs and a final fix-up pass follows.</p><div class="where">Covered in <a class="x" href="wayfinder.html#implementation">Wayfinder</a> · <a class="x" href="codebase-design.html#improve-architecture">Code Base Design</a> · <a class="x" href="sf-implement-spec.html#from-skill">6.18 Implement Spec</a></div></div>
+    <div class="skill-entry" id="tdd"><h3>tdd<span class="inv">Model-invoked</span></h3><p>Test-driven development: red, green, refactor. Called by both implement skills.</p><div class="where">Covered in <a class="x" href="wayfinder.html#implementation">Wayfinder</a></div></div>
+
+    <h2 id="review"><span class="sec">Review</span>Quality &amp; improvement</h2>
+    <div class="skill-entry" id="code-review"><h3>code-review<span class="inv">Model-invoked</span></h3><p>Reviews the diff since a fixed point on two axes in parallel sub-agents: <b>Standards</b> (<code>CODING_STANDARDS.md</code> plus a baseline of code smells) and <b>Spec</b>. It only reports by default; tell it explicitly to fix issues as well.</p><div class="where">Covered in <a class="x" href="code-review.html#automated-review">Code Review</a> · <a class="x" href="sf-build-review.html#prompt">6.6 Splitting Build From Review</a></div></div>
+    <div class="skill-entry" id="pr"><h3>pr<span class="inv">Model-invoked</span></h3><p>Writes PR bodies with a visual <b>Summary</b>, before/after <b>Evidence</b>, and <b>Merge Danger</b> (door and blast radius). Based on Dex Horthy's show-me skill.</p><div class="where">Covered in <a class="x" href="code-review.html#human-review">Code Review</a> · <a class="x" href="sf-first-implementer.html#prompt">6.5 Your First Implementer</a> · <a class="x" href="sf-explore.html#explore-prompt">6.8 Explore Before You Commit</a></div></div>
+    <div class="skill-entry" id="retro"><h3>retro<span class="inv">User-invoked</span></h3><p>A retrospective on one or many sessions. It suggests improvements to the agent's environment: coding standards, AGENTS.md, tool economy, automated checks, navigation, no-ops and information access.</p><div class="where">Covered in <a class="x" href="code-review.html#retro">Code Review</a> · <a class="x" href="feedback-loops.html#determinism">Feedback Loops</a> · <a class="x" href="sf-retro-run.html#remote-retro">6.7 Retro a Run</a></div></div>
+
+    <h2 id="design"><span class="sec">Design</span>Codebase architecture</h2>
+    <div class="skill-entry" id="codebase-design"><h3>codebase-design<span class="inv">Model-invoked</span></h3><p>The shared vocabulary for deep modules: module, interface, implementation, depth, leverage, locality, seam and adapter. Use it to find deepening opportunities, place seams and make code testable.</p><div class="where">Covered in <a class="x" href="codebase-design.html#vocabulary">Code Base Design</a></div></div>
+    <div class="skill-entry" id="improve-codebase-architecture"><h3>improve-codebase-architecture<span class="inv">User-invoked</span></h3><p>Scans for shallow modules, presents deepening opportunities as a visual HTML report, then grills you through the one you pick and updates the glossary.</p><div class="where">Covered in <a class="x" href="codebase-design.html#improve-architecture">Code Base Design</a> · <a class="x" href="sf-improve-architecture.html#loop">6.13 Improve Codebase Architecture</a></div></div>
+    <div class="skill-entry" id="setup-ts-deep-modules"><h3>setup-ts-deep-modules<span class="inv">User-invoked</span></h3><p>Wires dependency-cruiser into a TypeScript repo, so each module's implementation is reachable only through its entry-point files.</p><div class="where">Covered in <a class="x" href="codebase-design.html#rescuing">Code Base Design</a></div></div>
+
+    <h2 id="verify"><span class="sec">Verify</span>Feedback loops</h2>
+    <div class="skill-entry" id="mutation-testing"><h3>mutation-testing<span class="inv">Model-invoked</span></h3><p>Reads the Stryker report after <code>npm run test:mutation</code>, lists surviving mutants, and has the agent either tighten each test or justify the survivor.</p><div class="where">Covered in <a class="x" href="feedback-loops.html#mutation-testing">Feedback Loops</a></div></div>
+    <div class="skill-entry" id="diagnosing-bugs"><h3>diagnosing-bugs<span class="inv">Model-invoked</span></h3><p>A six-phase loop for hard bugs and performance regressions: build a feedback loop, reproduce and minimise, hypothesise, instrument, fix with a regression test, clean up.</p><div class="where">Covered in <a class="x" href="feedback-loops.html#diagnosing-bugs">Feedback Loops</a></div></div>
+
+    <h2 id="factory"><span class="sec">Factory</span>Software factories</h2>
+    <div class="skill-entry" id="software-factory"><h3>software-factory<span class="inv">User-invoked</span></h3><p>A reference skill with no steps: the shared language for designing a software factory, from task, trigger, run and runner to the services it plugs into. Next to <code>SKILL.md</code> sit surveys of products per slot (<code>RUNNERS.md</code>, <code>GIT-HOSTS.md</code>, <code>TICKET-TRACKERS.md</code>, <code>OBSERVABILITY-PLATFORMS.md</code>) and <code>EXAMPLE-TASKS.md</code>, tasks grouped by the problem they solve.</p><div class="where">Covered in <a class="x" href="sf-choosing-infra.html#the-skill">6.11 Choosing Your Infrastructure</a> · <a class="x" href="sf-infrastructure.html#five-pieces">6.10 What Infrastructure?</a> · <a class="x" href="sf-whiteboard.html#vocabulary">6.12 Whiteboard Your Own Tasks</a></div></div>
+  </div><aside class="refs"></aside></div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+<script>
+document.getElementById('filter').oninput = (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('.skill-entry').forEach((d) => { d.style.display = !q || d.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+};
+</script>
+</body>
+</html>

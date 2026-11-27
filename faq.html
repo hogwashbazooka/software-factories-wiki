@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office Hours FAQ · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="faq">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Reference</div>
+    <div class="chapter-tag">Office hours · Q&amp;A</div>
+    <h1>Office Hours FAQ</h1>
+    <p class="lede">The questions asked in the cohort's six live office hours, and Matt's answers, grouped by topic.</p>
+    <p>Greetings, banter and repeats are removed, and questions asked more than once are merged. Answers are condensed from what was said on stream. The tag after each question shows which session it came from (<b>OH 1</b> to <b>OH 6</b>).</p>
+    <div class="faq-tools">
+      <input class="filter" id="filter" placeholder="Filter questions and answers…" aria-label="Filter questions">
+      <button type="button" id="toggle-all">Expand all</button>
+    </div>
+    <div class="faq-count" id="count"></div>
+    <div class="meta faq-topics" id="topics"></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row faq-sec"><div>
+    <h2 id="big-picture"><span class="sec">§ 1</span>Software factories: the big picture</h2>
+
+    <details class="qa" id="marketing-term"><summary>Isn't “software factory” just a marketing term?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Mostly, yes, but it names a real shift.</b> The term is a bandwagon. It sounds grander than it is: a software factory isn't an app that does everything for you, it's a set of loops attached to the work you already do with agents.</p>
+      <p>The shift is real, though. Earlier this year most teams used agents to work on the product. State-of-the-art teams have moved up a layer: they build the automations that help agents work on the product. That layer needs a word, and “software factory” is good enough.</p>
+      <div class="callout def"><div class="ic">D</div><div><p><b class="t">Software factory</b>A system of work where agent sessions are started by triggers (an issue being created, a schedule, a CI failure, another session finishing) rather than by a human, so that more work runs AFK.</p></div></div>
+      <p>See also <a class="x" href="sf-factory-goal.html#software-factory">6.1 Our Factory's Goal</a>.</p>
+    </div></details>
+
+    <details class="qa" id="solo-dev"><summary>Is a software factory worth it for a solo dev starting new web apps?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>Yes, if you have the time to invest.</b> A factory isn't a building or a piece of infrastructure. It's a set of practices you bring to a project. Once you've set one up, the next is easy, because you carry over what worked.</p>
+      <p>The developer's role is moving from building the product to building the loops that build the product: we are factory engineers now. The setup time and experimentation pay off on every later project.</p>
+    </div></details>
+
+    <details class="qa" id="time-limited"><summary>Should I use a factory for a time-limited project, such as a hackathon prototype?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>Probably not.</b> Time pressure changes the trade-off between long-term and short-term investment. A factory is a long-term investment: automations that make the code better over time and make future agent sessions run better. On a very tight deadline it won't pay back in time.</p>
+    </div></details>
+
+    <details class="qa" id="why-developers"><summary>My boss asked why we still need developers. What's the strongest answer?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>Because the “dark factory” doesn't work.</b> A dark factory is one where you never turn the lights on: no human ever looks at the code. Matt has tried to make one work for months, and people he respects in the industry agree it doesn't. Without a human in the loop, agents produce worse and worse code and can't climb out of the resulting software entropy.</p>
+      <p>Humans are needed to:</p>
+      <ul>
+        <li><b>Save the codebase</b>: stop it from reaching that state.</li>
+        <li><b>Build and run the factory</b>: set up the loops, run retros, steer it towards higher-quality output.</li>
+        <li><b>Feed the factory</b>: own a feature area and turn bug reports and requests into work.</li>
+        <li><b>Save the app</b>: agents solve the problem and no more. They don't aim for delightful software tuned to humans, and a team that does has a competitive advantage.</li>
+      </ul>
+      <p>The reason is structural. The process is stateful: code one agent writes becomes part of the prompt for the next. A bad pattern or a stupid steering instruction can mutate into the codebase, effectively prompt-inject later agents, and replicate. A smarter model still has a non-zero defect rate, so this doesn't go away.</p>
+    </div></details>
+
+    <details class="qa" id="read-code"><summary>Do we still read code, or treat it as a black box?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>It's a box, but not a black one.</b> If you never look inside, you can't know the code quality is good. You don't need to review every line. Do review every <a class="x" href="code-review.html#human-review">one-way door</a>, and sample the two-way doors: not as formal review, but to spot patterns and improve quality yourself.</p>
+    </div></details>
+
+    <details class="qa" id="quality-products"><summary>Will we be able to build developer-quality products after this cohort?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>That's the intent: quality before speed.</b> Agents take your whole codebase in as input, not just your prompt and steering files. If it's full of workarounds, those get copied. Agents happily repeat the status quo (“I've never met an agent that wanted a revolution”), so a garbage status quo produces more garbage.</p>
+    </div></details>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row faq-sec"><div>
+    <h2 id="setup"><span class="sec">§ 2</span>Repos, harnesses and infrastructure</h2>
+
+    <details class="qa" id="multiple-repos"><summary>How do I run one factory across multiple repositories?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>Use a home repo.</b> (Matt first called it the “agent repo”.) One repository holds everything the agent should know: skills, <code>AGENTS.md</code>, steering files, maybe a wiki, and the factory workflows. It tells the agent which other repos exist and that it may clone them.</p>
+      <p>In a factory you then only need the home repo in the sandbox. The agent clones the other repos when it needs them and makes changes there. Matt runs this over about 20 repos.</p>
+      <p>It gets harder at around 400 repos, because each needs a navigation pointer in <code>AGENTS.md</code>, and that's a lot of choices for the agent. At that scale, use progressive disclosure: build a file structure for the repos, for example one file per business area.</p>
+    </div></details>
+
+    <details class="qa" id="team-setup"><summary>How would you centralise an agent setup for a team, including sharing sessions?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>A shared home repo, plus a shared store for sessions.</b> For example, <code>acme-home</code> holds the skills and tooling. From there the agent clones <code>acme-storefront</code> or <code>payments-api</code>, works in them and manages their PRs.</p>
+      <p>Keep your agent sessions. They're valuable data, especially for <a class="x" href="code-review.html#retro">retros</a>. Matt's business partner uploads every session to an S3 bucket and explores it when running retros. The whole team should store sessions somewhere that whoever runs retros can find them and look for patterns over time.</p>
+      <p>This also avoids vendor lock-in: a home repo can configure several agents, and one bucket can hold sessions from several harnesses.</p>
+    </div></details>
+
+    <details class="qa" id="org-home-repo"><summary>Should there be one organisation-wide home repo, or one per team?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Try it out; a few team-sized home repos are a safe start.</b> More people in one home repo means more people using and improving the same tools. It also means more diverse tasks, so fewer skills that everyone needs at the top level. Use progressive disclosure (a front-end section, a back-end section) or split into two home repos.</p>
+      <p>The trade-offs aren't known yet. “Sometimes house parties get crowded and you'd prefer a dinner party.” Start with small teams that are keen to try it. Even a couple of home repos beats copying the setup into every repository, with churn every time it changes.</p>
+    </div></details>
+
+    <details class="qa" id="wayfinder-tickets"><summary>When I run Wayfinder from the home repo, where should the tickets go?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>Into one ticket tracker.</b> A separate tracker per repo gets confusing quickly and information gets lost. And where would you track work that spans several repos? Use the home repo's issues, or Linear, Jira or similar, and label tickets by repo.</p>
+      <p>If you do keep separate trackers, describe that setup (the repos and where each tracks its issues) when you run the setup skill in the home repo.</p>
+    </div></details>
+
+    <details class="qa" id="harness-agnostic"><summary>How harness-agnostic are the workflows? We may have to switch harnesses.<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Very.</b> Everything lives in skills or <code>AGENTS.md</code>. The course deliberately avoids harness-specific features such as hooks. Sandcastle lets you plug in different harnesses, and GitHub Actions was chosen because everyone already has access to it. See <a class="x" href="sf-coding-agent.html">6.4 Your Own Coding Agent</a>.</p>
+    </div></details>
+
+    <details class="qa" id="multi-agent"><summary>Can agents on different models and harnesses work together in parallel?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Yes, that's exactly what a factory is for.</b> With Sandcastle you can run Sonnet for one task and Opus for another, on different harnesses and effort levels. The big change is that you prompt less: you stop sitting there typing “implement the spec, now review it…”. A whole category of babysitting disappears.</p>
+    </div></details>
+
+    <details class="qa" id="docker-sandcastle"><summary>Docker sandboxes or Sandcastle?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>No fair comparison right now.</b> Matt built Sandcastle because he was tired of Docker sandboxes, but those have changed a lot since, and Sandcastle will change for v1 too. His impression is that Docker sandboxes suit human-in-the-loop work, and Sandcastle suits AFK workflows. Docker sandboxes can also keep secrets outside the agent. See <a class="x" href="sf-sandboxing.html">6.2 Sandboxing the Factory</a>.</p>
+    </div></details>
+
+    <details class="qa" id="secrets"><summary>How do I protect API keys from being leaked through prompt injection?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Matt mostly doesn't: his keys don't guard sensitive data.</b> Many people are working on this problem. One tool people are happy with is <b>Varlock</b>. For the factory's own tokens, see <a class="x" href="sf-secrets.html">6.3 Secrets &amp; Permissions</a>.</p>
+    </div></details>
+
+    <details class="qa" id="autonomy"><summary>How much should an AFK agent act alone, and how much should it ask permission?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Optimise for it never asking.</b> If you give a remote agent a way to ping you, it will use it a lot. The goal of AFK is to stay out of the loop and just get the result.</p>
+      <p>Get there by climbing the <a class="x" href="sf-factory-goal.html#trust-ladder">trust ladder</a>: automated checks, automated review, and human review at the end. Then lock the agent down so it physically can't do what you fear. Give it a tightly scoped GitHub token, or no push rights at all, and let a deterministic step take its output and push it.</p>
+    </div></details>
+
+    <details class="qa" id="self-hosted"><summary>How do I set up a self-hosted factory, with open models or a sovereign cloud?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Not Matt's area, so put it into the grilling.</b> Give your constraints on data and hosting to the infrastructure grilling session (<a class="x" href="sf-choosing-infra.html">6.11 Choosing Your Infrastructure</a>). It will find options that fit and give you a spec at the end.</p>
+    </div></details>
+
+    <details class="qa" id="iac"><summary>Does the factory approach work for infrastructure as code?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>Absolutely.</b> Infrastructure as code (AWS CDK, for example) is just code, and it can be tested. Anywhere an agent can edit code, run it and see the output works well. Remotion, which makes videos from React code, is another example.</p>
+    </div></details>
+
+    <details class="qa" id="data-engineering"><summary>How do I apply this to data engineering, where much of what matters lives in the data?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Start from the data-sources principle.</b> Matt isn't a data engineer. The course principle still holds: the better the <a class="x" href="feedback-loops.html#data-sources">data sources</a> an agent can reach, the better it performs. Agents are very good at going through data and finding patterns. Which automations you need on top is for you to work out.</p>
+    </div></details>
+
+    <details class="qa" id="own-factory-monorepo"><summary>Can I run my own factory just for my tasks, in a monorepo where everyone uses different tools?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Yes, that's reasonable.</b> Sometimes you want your own setup without the politics of bringing everyone along. The tricky part is infrastructure: making sure the orchestrator only picks up your tasks, and deciding where its state lives, since orchestrators often run in the cloud rather than on your machine.</p>
+    </div></details>
+
+    <details class="qa" id="grokbot"><summary>How would Grok bot or T3 Code fit into a factory?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>Grok bot could be your home environment and orchestrator.</b> Matt hasn't tried T3 Code. Grok bot is intuitive: you can connect it to many sources, run schedules from it, and have it kick off factory work such as GitHub Actions, sandboxes or task management.</p>
+      <p>Matt has a similar setup: his long-running chief-of-staff agents in Claude Code are essentially the “bots” in Grok bot's terms (see <a class="x" href="#chief-of-staff">chief of staff</a>). But Grok bot's easy integrations are hard to say no to.</p>
+    </div></details>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row faq-sec"><div>
+    <h2 id="grilling"><span class="sec">§ 3</span>Grilling, planning and specs</h2>
+
+    <details class="qa" id="obvious-questions"><summary>My grilling sessions are full of questions with obvious answers. How do I fix that?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>Give the agent the <i>why</i>, and remember you're in charge.</b> Someone in the Discord got worse grilling than Matt with the same harness and model. The difference was the opening prompt. Compare:</p>
+      <div class="compare">
+        <div><h4>The why</h4><p>“Admins can't currently see an overall view of purchases, revenue, or how teachers compare. My idea for a solution is an admin analytics page with graphs and filters.”</p></div>
+        <div><h4>Only the what</h4><p>“I want an analytics panel for admins with these filters and these graphs.”</p></div>
+      </div>
+      <p>With the problem in hand, the agent can make its own judgement calls. And you don't have to answer every question: say “I don't care about those, decide them yourself.”</p>
+    </div></details>
+
+    <details class="qa" id="accept-recommendations"><summary>I accept the recommended answer 60–70% of the time. Am I getting lazy?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>No, it's a sign you're aligned.</b> Within a session, you start vague and converge. As the agent understands the problem, its recommendations get better and you accept more of them. Once you're accepting everything, cut the session short and implement, or ask: “Is there anything really important we need to discuss before implementing?”</p>
+    </div></details>
+
+    <details class="qa" id="security-grilling"><summary>How do I bake security and monitoring into the grill → spec → implement flow?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>Add it at both ends; the middle follows.</b></p>
+      <ul>
+        <li><b>At the start</b>, add a line to <code>AGENTS.md</code> such as: “When grilling, always consider security if we're grilling about a security-sensitive surface.” Matt has also considered a <code>grill.md</code> file to customise what grilling focuses on.</li>
+        <li><b>At the end</b>, code review checks two axes, spec and standards. Add a third, <b>security</b>, run by its own sub-agent (see <a class="x" href="sf-build-review.html">6.6 Splitting Build From Review</a>).</li>
+      </ul>
+      <p>Once security is in the grilling and the review, <code>/to-spec</code> and implementation pick it up.</p>
+    </div></details>
+
+    <details class="qa" id="ui-design"><summary>Where does UI/UX design enter the workflow?<span class="src">OH 1 · asked again OH 2</span></summary><div class="ans">
+      <p><b>Mostly through prototyping.</b> Agents don't have eyes. They're excellent with text and weaker, but improving, with images, while UI design is about spacing, hierarchy and feel. Matt relies on his own front-end instincts and does many prototyping rounds, which <a class="x" href="wayfinder.html#ticket-types">Wayfinder</a> prompts for anyway.</p>
+      <p>Design skills such as <b>Impeccable</b> or <b>Emil Kowalski's</b> skills help, and prototyping with them gets you most of the way. See <a class="x" href="sf-prototyping.html">6.17 Prototyping</a>.</p>
+    </div></details>
+
+    <details class="qa" id="design-in-grilling"><summary>Should I design the codebase (interfaces, file paths) while grilling?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Sometimes. It already happens in <code>/to-spec</code>.</b> After the grilling, <code>/to-spec</code> asks which seams to test at, and that's where most design thinking goes. When you know design matters, ask for both: “grill with docs, codebase design, let's figure out this feature.”</p>
+      <p>It isn't built into the grilling skill because grilling is also used for prototypes and throwaway code. To make it the default in a mature project, add a pointer in <code>AGENTS.md</code>: when grilling, use the codebase design skill.</p>
+    </div></details>
+
+    <details class="qa" id="modify-spec"><summary>How do I change a spec and its tickets once they exist?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>The spec is the destination and the tickets are the journey.</b> If you're on ticket 3 of 8 and realise it's wrong, keep the code (unless it's really bad), delete the tickets, grill to change the spec, then recreate the tickets from where the code is now. If the destination changes, throw away the old route.</p>
+    </div></details>
+
+    <details class="qa" id="map-too-big"><summary>My Wayfinder map grew big enough for several specs. What then?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Use milestones.</b> Wayfinder isn't yet good at very distant destinations (“make me a million dollars”, or even “build a Facebook clone”). Matt's idea is milestones: a first outpost such as an MVP or a shippable prototype, which gets you feedback before you push further into the fog. Then start a second map, linked to the first, that goes further. It isn't built into the skill yet.</p>
+    </div></details>
+
+    <details class="qa" id="wayfinder-vs-cos"><summary>Wayfinder or chief of staff for managing large-scale work?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>Wayfinder for hard destinations, chief of staff (experimental) for everyday work.</b> Both keep memory across many sessions. <a class="x" href="wayfinder.html">Wayfinder</a> is mature, widely used, and finds the way to an ambitious, foggy destination. The <a class="x" href="#chief-of-staff">chief of staff</a> grew out of wanting something for small features and bugs without opening and managing sessions by hand. It isn't recommended for full-time use yet.</p>
+    </div></details>
+
+    <details class="qa" id="product-owner"><summary>How does a product owner fit into the factory?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Bring the grilling to where people communicate.</b> When a product question comes up mid-grilling, you should be able to tag the product owner into the session in Slack or Discord. Copying their answers into your terminal makes you a “meat proxy”, and the agent loses the full conversation.</p>
+      <p>Also pull meeting transcripts or summaries into a wiki or the home repo, so the agent has that discovery context without extra work.</p>
+    </div></details>
+
+    <details class="qa" id="estimation"><summary>How do sprint planning and estimation work in an agentic workflow?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>Matt honestly doesn't know: he doesn't do sprints or estimates.</b> His thoughts: tactical work has dropped to near zero, so you're estimating planning and review time instead. Plan your day so you never wait on agents. Complex changes still take longer than bug fixes, which may cost only review time. Other cohort members are better placed to answer.</p>
+    </div></details>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row faq-sec"><div>
+    <h2 id="docs"><span class="sec">§ 4</span>Glossaries, ADRs, docs and comments</h2>
+
+    <details class="qa" id="start-glossary"><summary>How do I start a glossary in an existing codebase?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Work outwards from the feature you're on.</b> The course does exactly this. If you're working on billing, sort out the billing terms first, then the neighbouring ones it depends on, like user or organisation. The glossary grows as you work. See <a class="x" href="domain-language.html#glossary">Domain Language § 3</a>.</p>
+    </div></details>
+
+    <details class="qa" id="glossary-health"><summary>What does an unhealthy glossary look like, and how do I prune it?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>Long, spec-like entries and terms nobody chose.</b> On stream, Matt pruned the <code>GLOSSARY.md</code> of his biggest app, the open-source <i>course video manager</i>. It had 732 lines and 170 terms in 25 subsections, too many to hold in your head.</p>
+      <ul>
+        <li>The entry for <i>Job</i> had turned into a spec: every kind of job, its retry rule, which jobs can be cancelled. The definition should be one line.</li>
+        <li>The <i>Sidecar</i> entry read like an operations manual.</li>
+        <li>Several terms were general programming concepts or common sense, and could go entirely.</li>
+      </ul>
+      <p>After cutting implementation details and spec material, <i>Background work</i> became one line: “Work the author starts and walks away from, such as an export, render, poster or publish. Keeps going when the browser closes.” A good entry, like <i>Diagram</i> (“a named, lasting identity; the home for a series of diagram snapshots”), lets you understand the app just by reading the glossary.</p>
+      <p>Give any Markdown file you rely on a once-over every so often, glossaries especially, since they're for communication between humans and agents. See <a class="x" href="domain-language.html#pruning">Domain Language § 6</a>.</p>
+      <p><b>Split a large glossary with pointers?</b> Matt prefers not to, because humans read it too. Several glossaries joined by a glossary map only make sense when different groups of people genuinely talk about the domain differently.</p>
+    </div></details>
+
+    <details class="qa" id="glossary-multi-repo"><summary>How do I manage a glossary when one domain spans several repos, such as front end and back end?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>Put it in the home repo.</b> In DDD terms, a glossary is one <a class="x" href="glossary.html#bounded-context">bounded context</a>: the boundary within which one model and its language have a consistent meaning. A context can span repos. Keep the glossary in the <a class="x" href="#multiple-repos">home repo</a>. If you have several bounded contexts, give each its own glossary and join them with a <code>GLOSSARY-MAP.md</code> (see <a class="x" href="domain-language.html#faq">Domain Language § 7</a>).</p>
+    </div></details>
+
+    <details class="qa" id="adr-lifecycle"><summary>When do you write, supersede or delete an ADR?<span class="src">OH 2</span></summary><div class="ans">
+      <ul>
+        <li><b>Write it before</b> implementing the feature.</li>
+        <li><b>Don't retire it</b> just because the work is done. An ADR explains something non-obvious. For example: “the recorder service starts on demand and idles out after 10 minutes”. Without the ADR that looks like a bug.</li>
+        <li><b>Delete it</b> when the feature it belongs to is deleted entirely.</li>
+        <li><b>When the decision changes</b>, write a new ADR and either delete the old one or mark it superseded by the new one.</li>
+      </ul>
+      <p>See <a class="x" href="domain-language.html#adrs">Domain Language § 4</a>.</p>
+    </div></details>
+
+    <details class="qa" id="stale-docs"><summary>How do I keep docs (README, ADRs, glossary) from going stale or growing without limit, at scale?<span class="src">OH 3 · OH 4</span></summary><div class="ans">
+      <p><b>First delete, then schedule the cleanup.</b> Ask whether you need the docs at all. Can you delete them, or move them into a home repo? Even with 200 repos you probably don't have 200 different glossaries.</p>
+      <p>Then make cleanup a factory task on a schedule, for example a weekly run that checks every ADR, finds the superseded ones and opens PRs to fix them. An implementer in the middle of a feature won't make good decisions about the docs and tends to fatten them, so a separate session should clean up every so often. A human can run it, but it doesn't have to be one. The course has lessons on pruning the glossary and ADRs (<a class="x" href="domain-language.html#pruning">Domain Language § 6</a>).</p>
+    </div></details>
+
+    <details class="qa" id="agent-vs-human-docs"><summary>How do I handle docs for agents (ADRs, glossary) versus docs for humans?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Avoid human-facing docs for as long as you can.</b> Every doc has to be kept up to date, and if humans rarely read it, that's tokens wasted. Use <b>just-in-time docs</b> instead: ask the agent how something works and let it read the code. With the ADRs, the glossary and the code, it can explain the app well, and once you understand it, you don't need the doc again.</p>
+      <p>If you must keep human docs, add an automation that removes discrepancies, running daily or every ten commits or so. Whether they live next to the agent docs or apart doesn't matter.</p>
+    </div></details>
+
+    <details class="qa" id="split-knowledge"><summary>How do I split a knowledge base or coding standards file as it grows?<span class="src">OH 5 · OH 6</span></summary><div class="ans">
+      <p><b>Progressive disclosure.</b> Keep an entry file, such as <code>CODING_STANDARDS.md</code>, that points to smaller files. Split by <i>kind</i> of information, not just size. Database rules, front end and back end in one file are a bad mix, because a change rarely touches all three.</p>
+      <p>For a knowledge base only the agent reads, such as an LLM wiki, just keep files small (lint file size in a pre-commit hook) and let there be many of them. Agents navigate large corpora well: Matt's wiki is close to two million words and retrieval still works without anything special.</p>
+      <p>For a document humans also read, humans are the tighter constraint. Structure it like a website: a clear file structure, easy navigation, and nothing that loads everything at once.</p>
+    </div></details>
+
+    <details class="qa" id="ban-comments"><summary>Should we ban code comments? Shouldn't ADRs just be comments?<span class="src">OH 5 · OH 6</span></summary><div class="ans">
+      <p><b>Matt is increasingly for banning them.</b> Comments let agents justify bad choices, so decisions belong in ADRs instead. In his course video manager, 14% of the code is comments. In one 21,000-line feature it was 20%, about 4,000 lines. Sorting those comments gave:</p>
+      <div class="tbl"><table>
+        <tr><th>Kind</th><th>Share</th><th>Action</th></tr>
+        <tr><td><b>Tautology</b>: repeats what the code already says</td><td>~80%</td><td>Delete</td></tr>
+        <tr><td><b>Excuse</b>: justifies a workaround, such as a <code>setTimeout</code>, a stray <code>useEffect</code> or patched Radix behaviour</td><td>~60 comments</td><td>Delete, and file an issue to fix the hack</td></tr>
+        <tr><td><b>Stale</b>: refers to code that no longer exists</td><td>~20 comments</td><td>Delete</td></tr>
+        <tr><td><b>Decision record</b>: a real, non-obvious decision</td><td>~5 comments</td><td>Move into an ADR</td></tr>
+      </table></div>
+      <p>Treating comments as a code smell produced about 30 issues for real improvements. Excuse comments are markers for bugs: on stream, a comment that switched off the React hook-dependency lint rule hid a bug that <code>useEffectEvent</code> fixed properly. Comments can also hide domain language that never reached the glossary. (The idea comes from Potato.)</p>
+      <p><b>Code that's hard to understand?</b> There's almost always a design that doesn't need the comment. If there isn't, link an ADR. <b>JSDoc and interface docs</b> are still an open question, and might need a specific lint rule. To enforce a ban, a pre-commit hook is enough; a hook on every file write is too noisy. The prompt Matt used is in <a class="x" href="#comment-cleanup">§ 11</a>.</p>
+    </div></details>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row faq-sec"><div>
+    <h2 id="review"><span class="sec">§ 5</span>Review, testing and verification</h2>
+
+    <details class="qa" id="quality-security"><summary>Without a human reviewing every line, how do we keep code quality and security under control?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>Review by door type.</b> The <a class="x" href="skills.html#pr"><code>/pr</code></a> skill writes a <i>Merge Danger</i> section that marks each PR as a one-way or a two-way door. A one-way door can't easily be walked back: a migration that deletes data, or a security hole that was open for a while. That time can't be given back. Those need close human review. See <a class="x" href="code-review.html#human-review">Code Review § 3</a>.</p>
+    </div></details>
+
+    <details class="qa" id="automated-qa"><summary>Once an agent has implemented a ticket, how do I automate QA?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>Implementer → automated reviewer → human, with the agent doing most of the clicking.</b> A second agent reviews before any human sees the work, so humans only see the best version. The agent can click through the app and do much of the manual QA. Humans then spot-check, mostly on the one-way doors.</p>
+      <div class="callout key"><div class="ic">!</div><div><p><b class="t">Example: the office hours app</b>The voting app used in these sessions is a local dev server talking to a Discord bot. Matt gave the agent everything it needed to verify it fully: a dummy Discord server, the real bot's token, and a token for a second bot that could react and ask questions. With the instruction “make sure this is fully verifiable”, the agent tried to break it in every way, found a load of issues, and fixed them. The result was far more robust than expected.</p></div></div>
+    </div></details>
+
+    <details class="qa" id="trust-tests"><summary>How can I trust the tests an agent wrote without reading them all?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>Ask for the change to be <i>fully verifiable</i>, and look at the evidence.</b> Tests alone were never enough to skip verifying the output. Agents aren't malicious. They're trying to work out what you care about when you ship. Tell them the change must be fully verifiable, and they will use every data source available to test it, and the unit tests benefit too.</p>
+      <p>That means giving agents good data and access to the services you call, mocked or real. When Matt gave his agents keys for the sandbox providers Sandcastle integrates with (Modal, Vercel, E2B), they found a batch of bugs. The idea comes from an interview with Potato.</p>
+    </div></details>
+
+    <details class="qa" id="tdd"><summary>Is TDD still the right approach with agents?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>As a phrase, yes. As red-green-refactor, less so.</b> Red-green-refactor is designed for humans: its small steps let you stop for a coffee or be interrupted at any point, which suits a tiny working memory. Agents hold far more in their short-term memory, so the loop matters less.</p>
+      <p>What “do TDD” does do is make the agent care about tests, in very few tokens. That's Matt's goal now; whether the agent goes through red-green-refactor no longer matters. See <a class="x" href="skills.html#tdd"><code>/tdd</code></a>.</p>
+    </div></details>
+
+    <details class="qa" id="test-buildup"><summary>Agents keep adding tests and I've lost track of what they check. How do I keep control?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Run a test audit on a schedule.</b> Peter Steinberger (author of OpenClaw) has a <b>test-audit</b> skill that sweeps the suite and kills tests that are no longer relevant. Matt has used it a few times. Run it weekly, say.</p>
+      <p>Think of a codebase as test tubes slowly filling: CI gets slower, tests get less relevant. Much factory work is checkups on a loop that bring each one back within healthy limits.</p>
+    </div></details>
+
+    <details class="qa" id="what-to-review"><summary>How do I decide which code to review myself?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Every one-way door, plus a steady sample of the rest.</b> Much of a developer's job now is de-risking what AI produces, turning one-way doors into two-way doors. Beyond those, sample at a steady pace: maybe one PR in ten, or let a rubric assign you an area nobody has looked at for a while.</p>
+      <p>Instead of blocking work, you watch it go out and read what catches your eye. That keeps you connected to the code and gives you the strategic improvements to feed back into the coding standards.</p>
+    </div></details>
+
+    <details class="qa" id="human-review-role"><summary>What's the human's role in code review in a factory?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Fast, well prioritised, and as little as you can get away with.</b> Human review is the most expensive kind: automated checks cost CPU, automated review costs tokens, human review costs brains and time. It also does more than check quality. It spreads knowledge of how something was built, after the work, to match the alignment before it. Never doing human review, especially on one-way doors, is scary.</p>
+    </div></details>
+
+    <details class="qa" id="overwhelming-prs"><summary>So many PRs come out that I can't keep up. Should I just trust the spec?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>No: put your attention on grilling and review.</b> Solo, you did all the grilling, so you know what's coming. In a team it can be overwhelming, and that isn't a solved problem. Read the PR bodies (problem, solution) and the diffs.</p>
+      <p>Align earlier, too, with collaborative grilling in Slack or similar (see <a class="x" href="#team-factories">§ 9</a>). Everything in between is handled by agents. The spec isn't the place to catch up, because it's a document for the agent, not the human.</p>
+    </div></details>
+
+    <details class="qa" id="retro-proof"><summary>When a retro PR changes a skill, how do I prove it helped, and when do I delete it?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>It depends on what <a class="x" href="code-review.html#retro"><code>/retro</code></a> changed.</b> It suggests two main kinds of change:</p>
+      <ul>
+        <li><b>Automated checks</b> (lint, types, tests) cost only CPU. As long as they're fast, have hundreds; there's little reason to remove them.</li>
+        <li><b>Automated review</b> (steering files, <code>CODING_STANDARDS.md</code>) costs tokens on every run. Keep these lean. Look for <b>no-ops</b>, instructions that don't change the output (“make no mistakes”), and <b>sediment</b>, lines that once did something and now don't.</li>
+      </ul>
+      <p>Retro is instructed to look for exactly these, so if you keep running it, it catches its own earlier mistakes.</p>
+    </div></details>
+
+    <details class="qa" id="deterministic-tooling"><summary>How do I turn retro learnings into deterministic tooling (“tokenless architecture”)?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>That's what retro already does.</b> It turns learnings into automated checks, so the same failure can't happen again. Checks cost no tokens later. Just make sure they don't make CI or the pipeline too slow, and keep adding more.</p>
+    </div></details>
+
+    <details class="qa" id="ui-state"><summary>Agents produce inconsistent UI and odd state changes. How do I constrain front-end work?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Use heavier state management early, and ask for visual evidence.</b> Agents make the smallest change possible, with simple tools like <code>useState</code>. Many simple pieces coordinating with each other become complex. Matt has banned <code>useState</code> in most of his repos: agents use <code>useReducer</code>, or XState for harder cases. Centralised state is easier to reason about and testable outside the UI.</p>
+      <p>For verification, the agent should attach evidence to the PR: screenshots, or videos if it can. See <a class="x" href="feedback-loops.html#frontend">Feedback Loops § 8</a>.</p>
+    </div></details>
+
+    <details class="qa" id="formal-verification"><summary>Will we look at formal verification?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>Not in this course, sadly.</b> Matt had the idea too late, and it's obviously a good one. He's been looking at the <b>Bend</b> language, where you write “laws” in code that are checked against the whole application as an automated check. Bend checks them fast, while most formal verification is slow. He hasn't used formal verification professionally. Expect content on it after his paternity leave. He also recommends Lauren's <i>create formal verification</i> skill.</p>
+    </div></details>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row faq-sec"><div>
+    <h2 id="quality"><span class="sec">§ 6</span>Code quality and guardrails</h2>
+
+    <details class="qa" id="design-patterns"><summary>Do design patterns still matter, and how do I make agents follow them?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>Yes. Call it code quality, and it matters a lot.</b> Well-known patterns are useful as leading words: naming one taps into everything the model already knows about it. Enforce quality in three ways:</p>
+      <ul>
+        <li><b>Automated review</b>: put the patterns in your coding standards, so the reviewer checks for them.</li>
+        <li><b>Codebase design</b>: structures and abstractions that lead the agent towards the good pattern.</li>
+        <li><b>Lint rules</b>: enforce the pattern deterministically.</li>
+      </ul>
+    </div></details>
+
+    <details class="qa" id="classitis"><summary>My coding agent has “classitis”, and the review agent makes it worse. What now?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Lint it, retro the reviewer, and check it actually matters.</b> <i>Classitis</i><sup class="cite">1</sup> means lots of tiny classes and functions. For anything you see and don't like:</p>
+      <ol>
+        <li>Lint it with an automated check, the best option.</li>
+        <li>If the review agent gets it wrong, run a retro on the reviewer or on the whole process.</li>
+        <li>Make sure you care about the right things. Tiny classes may annoy you, but what counts is how the agent performs and your defect rate. One way to measure that is to trace bugs back to the changes and sessions that caused them. Matt isn't sure classitis is bad.</li>
+      </ol>
+    </div></details>
+
+    <details class="qa" id="pragmatism"><summary>How do I stop agents over-engineering when a two-line fix would do?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Decide what “good enough” means and measure that.</b> Code is endlessly malleable. A bridge has far fewer valid designs than a function does. So decide what pragmatism means for you, and measure whether code is good enough: navigable, and simple enough for agents to work in. Cyclomatic-complexity limits, for example, push functions to be simpler.</p>
+      <p>Don't chase the perfect solution. Before AI there was a lot of bike-shedding over the perfect API. Healthy code matters, but there is a limit.</p>
+    </div></details>
+
+    <details class="qa" id="new-repo-guardrails"><summary>What guardrails go on a brand-new repo, before retro has anything to learn from?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>The strictest checks you can find, before the first line of code.</b> A new repo isn't really new: you bring your favourite stack and guardrails with you. Build that knowledge up over time. Wayfind your way to the tools, then, before writing code, crank up every automated check and lock the repo down. Agents are good at finding the strictest lint rules.</p>
+      <p>Matt loves <b>Effect</b> for back-end TypeScript. Its strict API and strict lint rules make it very hard for agents to get things wrong.</p>
+    </div></details>
+
+    <details class="qa" id="classifiers"><summary>Is there a place for fast classifiers like Jev in a factory?<span class="src">OH 3 · OH 6</span></summary><div class="ans">
+      <p><b>Yes, where speed matters, which in factories is rarely.</b> A classifier takes text in and returns structured data out. It can't generate prose, can't call tools, and doesn't work over many turns. These very fast “system one” models suit real-time features such as suggested search filters, autocomplete and ranking results.</p>
+      <p>Factories rarely need that speed. Code review needs a full coding harness that explores the code and writes a detailed verdict. Judging which comments to keep also needs an agent that investigates over several turns.</p>
+    </div></details>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">1</span><span class="who">John Ousterhout</span><span class="what">A Philosophy of Software Design</span><span class="why">2018. Coins “classitis” and the split between tactical and strategic programming.</span></div>
+  </aside></div>
+
+  <!-- 7 -->
+  <div class="row faq-sec"><div>
+    <h2 id="legacy"><span class="sec">§ 7</span>Legacy and vibe-coded codebases</h2>
+
+    <details class="qa" id="migration"><summary>How do I apply a factory to a legacy migration, such as .NET 4.7 to .NET 10, where sandboxing looks hard?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>Get the codebase factory-ready, then ratchet the migration.</b> An organisation can be factory-ready (it trusts agents and wants to automate) while its codebase isn't, for example because it can't run in a sandbox. If the code runs on a server, there's a way to run it in a sandbox, even if it's hacky for a while.</p>
+      <p>Migrations, especially small ones, are great factory candidates, because you can use a <a class="x" href="sf-ratchet.html">ratchet</a>. For a move from ESLint to OxLint:</p>
+      <ol class="steps">
+        <li>Run both linters side by side: <code>npm run lint:legacy</code> (ESLint, green) and <code>npm run lint:new</code> (OxLint, say 200 errors).</li>
+        <li>Never let the new count grow. New code can't add failures.</li>
+        <li>Each factory loop fixes a few, and the count falls from 200 to 20, 10, 0.</li>
+        <li>Delete <code>lint:legacy</code>, rename <code>lint:new</code> to <code>lint</code>, and CI is green.</li>
+      </ol>
+      <p>Whatever the migration, find its ratchet. Agents are very good at working one down.</p>
+    </div></details>
+
+    <details class="qa" id="thirty-years"><summary>How would you build a factory for 30 years of desktop code, with little documentation and few tests?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>Find out why the fences are there.</b> A legacy system that large is full of <i>Chesterton's fences</i><sup class="cite">2</sup>: things whose purpose nobody remembers. Don't take a fence down until you know why it went up. The people who built it may have retired, so you may need to call some of them back.</p>
+      <p>Once you know the why behind the code, the rest is routine: retros, automated checks, deepening modules so the checks get more leverage, and clearing out the cruft. Whether you call it a factory doesn't change much. This is classic legacy-code work, and <i>Working Effectively with Legacy Code</i><sup class="cite">3</sup> is the book for it.</p>
+    </div></details>
+
+    <details class="qa" id="unsloppify"><summary>How do I rescue a vibe-coded or “sloppified” codebase?<span class="src">OH 3 · OH 6</span></summary><div class="ans">
+      <p><b>This is a big theme of the course: what you have is legacy code.</b></p>
+      <ul>
+        <li><b>Turn what you want to improve into checks and review rules.</b> You can't fix everything on day one, so ratchet each new rule in with a factory loop.</li>
+        <li><b>Add tests, find seams, and refactor into deep modules</b> that are easy to test as larger chunks. A well-tested deep module is like <code>JSON.parse</code>: you know its interface and trust it without reading the inside. Sandcastle's orchestration code works like that for Matt.</li>
+        <li><b>Use domain language to reconnect.</b> The language you use to describe the application is your tether to the code. Signs you've lost it: domain words you've never seen, five names for one thing, tiny shallow modules, and tests that only cover small units on their own.</li>
+      </ul>
+      <p>See <a class="x" href="codebase-design.html#rescuing">Code Base Design § 6</a>.</p>
+    </div></details>
+
+    <details class="qa" id="legacy-lever"><summary>What's the biggest lever in a legacy codebase: tests, naming, boundaries or ADRs?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>They're linked, but find out the why first.</b> Making naming consistent reveals natural groupings, such as everything related to authentication. Those become modules with clean boundaries, and clean modules are easy to test.</p>
+      <p>The scariest gap is the missing ADRs. If you don't know why the code behaves as it does, you're facing Chesterton's fences. Especially on a high-stakes project, establish ADRs first, and contact people who used to work on the code.</p>
+    </div></details>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">2</span><span class="who">G. K. Chesterton</span><span class="what">The Thing</span><span class="why">1929. The source of “Chesterton's fence”: don't remove a fence until you know why it was put up.</span></div>
+    <div class="lit"><span class="n">3</span><span class="who">Michael Feathers</span><span class="what">Working Effectively with Legacy Code</span><span class="why">2004. Recommended for brownfield and “sloppified” codebases.</span></div>
+  </aside></div>
+
+  <!-- 8 -->
+  <div class="row faq-sec"><div>
+    <h2 id="measuring"><span class="sec">§ 8</span>Measuring and tracking the factory</h2>
+
+    <details class="qa" id="metrics"><summary>Which metrics and guardrails keep a codebase from degrading over time?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>There's no settled metric yet, and that's what the course is about.</b> Chapters 1–5 are all ways of protecting quality before you press the accelerator. Speeding up a factory is easy; slowing it down enough to keep quality is much harder.</p>
+      <p>A metric to hill-climb against would be ideal, but nobody has one. Code coverage can be gamed. Module depth (lines of code against interface size) is tricky. And once a metric becomes a target, it distorts. People have been looking for 30 to 50 years. Matt expects good metrics to follow once the community agrees on what a good codebase for agents is. In OH 3 he showed a promising candidate, the <a class="x" href="#code-health">code health</a> metric.</p>
+    </div></details>
+
+    <details class="qa" id="factory-improving"><summary>How do I tell whether my factory is getting better over time?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>Watch the defect rate and the app, not individual changes.</b> Look at delivery speed, defect risk and the number of bugs introduced. If your team already tracks DORA metrics<sup class="cite">4</sup>, keep tracking them before and after AI.</p>
+      <p>You can't really measure whether one particular retro change helped. Judge the changes as a whole. A deterministic metric like code health can help.</p>
+    </div></details>
+
+    <details class="qa" id="keep-track"><summary>I'm losing track of what I've built. How do I keep track of the factory?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>Split it into two questions.</b></p>
+      <ul>
+        <li><b>What are my agents doing?</b> What are they spending, which tools do they use, are they efficient? That needs an observability tool: build your own or use one like Langfuse. See <a class="x" href="sf-infrastructure.html#observability">6.10 What Infrastructure?</a>.</li>
+        <li><b>Where is my project going?</b> Losing track of that is <i>cognitive debt</i>: the agent gets so far ahead that you're confused by everything it says. You pay it off by planning and domain modelling. Shape the codebase's language together with the agent for every feature, and align through grilling before work starts.</li>
+      </ul>
+    </div></details>
+
+    <details class="qa" id="choosing-models"><summary>How do I choose the right model and effort level for each part of the factory?<span class="src">OH 3 · OH 4</span></summary><div class="ans">
+      <p><b>A/B test it inside the factory.</b> Take a recurring task such as a weekly <a class="x" href="sf-improve-architecture.html"><code>/improve-codebase-architecture</code></a> run. Run it twice, A on Opus and B on Sonnet, say. A judge (an LLM, or a human) picks the better result. Only the winner is shown to you, and the verdict is saved.</p>
+      <div class="pipeline"><span>Run A · Opus</span><i>+</i><span>Run B · Sonnet</span><i>→</i><span class="hl">Judge</span><i>→</i><span>Best result shown</span><i>+</i><span>Verdict saved</span></div>
+      <p>It doubles the token spend for that task. In return you build a dataset that grows over time and matches your own codebase and work. It's an eval of sorts, and an underused technique.</p>
+      <p>Matt uses Opus 5.5 on medium effort in Claude Code for most work. Some workflows go down a level: his wiki ingestion runs on Sonnet, which is capable enough there and an order of magnitude cheaper.</p>
+    </div></details>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">4</span><span class="who">Nicole Forsgren, Jez Humble, Gene Kim</span><span class="what">Accelerate</span><span class="why">2018. The research behind the DORA delivery metrics.</span></div>
+  </aside></div>
+
+  <!-- 9 -->
+  <div class="row faq-sec"><div>
+    <h2 id="teams"><span class="sec">§ 9</span>Teams and adoption</h2>
+
+    <details class="qa" id="team-factories"><summary>Is this aimed at solopreneurs? How do factories work in a team?<span class="src">OH 1</span></summary><div class="ans">
+      <p><b>No: teams are the setting Matt cares about most.</b> Solo work is easier, with no communication overhead and no PR review, but teams need the most help. He's currently reading <i>Software Engineering at Google</i><sup class="cite">5</sup> and Cat Hicks on the psychology of software teams<sup class="cite">6</sup>.</p>
+      <p>In a team, many people contribute to <code>AGENTS.md</code>, the skills, the wiki and the factory workflows, which should live in the home repo or a repo next to it. Questions like “should we add this retro finding?” need team discussion. Work through the course together, section by section, and talk about how to improve your setup.</p>
+      <p>The hardest part is grilling, the alignment before code is written. Matt's advice, which isn't in the course: <b>grill where your team already is</b>. Run grilling sessions with an agent in Slack, Teams or Discord. Tag a colleague when a question needs them, and let the conversation kick off the work. Do more pair and mob programming with agents, too, to break down communication barriers.</p>
+    </div></details>
+
+    <details class="qa" id="team-trust"><summary>Building trust solo is straightforward. How does a team build trust in agents?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>Together, and slowly. It's a political process.</b> Adopting any new technology means climbing the trust ladder as a group, even when people start at different trust levels or are hostile to AI. That happens in small teams: pair programming with agents, sharing knowledge, seeing what the AI does, and agreeing on acceptable limits. Only then go AFK.</p>
+      <p>If one person in a team of six starts running agents AFK alone and it goes wrong, the others will treat them as a “slop monkey” and question their motives. Constrain the agents so their work is higher quality, and don't go too fast too soon.</p>
+    </div></details>
+
+    <details class="qa" id="team-adoption"><summary>I want my small team to adopt this workflow. I'm planning to git-ignore the glossary for now. Any advice?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Offer pieces, not the whole thing.</b> Don't ask “should we adopt this workflow?” Ask something smaller: “For alignment, could we try Grill Me instead of plan mode for a while?” Then have many conversations, do some pair programming, and trial and error to build trust as you go.</p>
+    </div></details>
+
+    <details class="qa" id="practice-team"><summary>How can I practise these methods in a team setting during the course?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>Apply them at work straight away.</b> Domain language is the big one: build a shared language with your team, even subtly, just by asking slightly different questions. Wayfinder and grilling also suit teams, especially when they happen in Slack or Discord rather than a terminal.</p>
+    </div></details>
+
+    <details class="qa" id="foresight"><summary>How does a newcomer develop architectural foresight while orchestrating agents?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Through experience: own something with real users and learn from your mistakes.</b> Architectural foresight is <i>strategic</i> programming, the long-term view, as opposed to <i>tactical</i> day-to-day coding.<sup class="cite">1</sup> Juniors used to do tactical work until they were trusted with strategy. AI has taken the tactical work, so people need to build strategic skill directly.</p>
+      <p>That comes from responsibility. Matt still triple-checks time zones because of a bug in his first job. The thing you own needs users who report bugs; personal software doesn't count, because you're too forgiving of your own tools. Read the books, take courses, and talk to experienced people. Because code is cheap now, you get into that feedback loop much faster than before.</p>
+    </div></details>
+
+    <details class="qa" id="solo-saas"><summary>How should a solo developer start a SaaS from scratch with a factory?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Find an audience before building much.</b> Matt has never wanted to build a SaaS, but here's how he'd build something from scratch. Find an underserved community that needs something. Listen to how its members talk (their domain language) and build a very specific tool, not a general one. Then test it with them.</p>
+      <p>Think of yourself as a servant of that community, and invite them into the journey. A solo developer who never talks to another human won't make a good product. Then turn what you learn into the glossary and use Wayfinder to work your way there.</p>
+    </div></details>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">5</span><span class="who">Titus Winters, Tom Manshreck, Hyrum Wright</span><span class="what">Software Engineering at Google</span><span class="why">2020. Mentioned as current reading on teams.</span></div>
+    <div class="lit"><span class="n">6</span><span class="who">Cat Hicks</span><span class="what">The psychology of software teams</span><span class="why">Recommended by Titus Winters; named in OH 1 as next on Matt's reading list (title as mentioned on stream).</span></div>
+  </aside></div>
+
+  <!-- 10 -->
+  <div class="row faq-sec"><div>
+    <h2 id="skills"><span class="sec">§ 10</span>Skills, context and tools</h2>
+
+    <details class="qa" id="writing-skills"><summary>How do you write a good skill, and improve it over time?<span class="src">OH 3 · OH 1</span></summary><div class="ans">
+      <p><b>Find the leading words, start small, and keep it small.</b> Matt's framework is his <i>writing for agents</i> skill. It covers context load versus cognitive load, information hierarchy, progressive disclosure, sprawl and when to split, and above all <b>leading words</b>.</p>
+      <div class="callout def"><div class="ic">D</div><div><p><b class="t">Leading word</b>A compact concept that already lives in the model's pre-training. Repeated as a single token, never spelled out in a sentence, it anchors a whole area of behaviour in very few tokens.</p></div></div>
+      <p>The grilling skill, for example, rests on “interview the user relentlessly”, a <i>design tree</i> walked in <i>rounds</i>, and a <i>frontier</i> of decisions whose prerequisites are settled. Once you have those, the rest is tweaking. Leading words come from your own prompting habits, from other people's skills, from Twitter, or from out of nowhere. ASD-STE100 Simplified Technical English is one Matt borrowed.</p>
+      <p>Start from that small kernel, add only what proves necessary, and keep cutting: small skills are easier to audit, maintain, adopt and adapt. Matt usually handwrites the first draft, lets an agent add to it, and handwrites it again before release.</p>
+    </div></details>
+
+    <details class="qa" id="recommended-skills"><summary>Which other people's skills do you recommend?<span class="src">OH 5 · OH 1</span></summary><div class="ans">
+      <ul>
+        <li><b>Dex Horthy</b>: a major influence from day one. His <i>Show Me</i> skill is the only one Matt has integrated directly, into <a class="x" href="skills.html#pr"><code>/pr</code></a>. It's why the PR bodies are easy to read.</li>
+        <li><b>Potato</b>: clear thinking with a strong focus on verification and automated checks. Matt's <i>CVM Verify</i> skill is built on her <b>P Stack</b>, and he plans to adopt more of it.</li>
+        <li>Secondary picks for design: <b>Impeccable</b>, which many people praise, and <b>Emil Kowalski's</b> skills.</li>
+      </ul>
+    </div></details>
+
+    <details class="qa" id="complementary-stacks"><summary>Can I combine skill stacks like P Stack with yours?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>Yes, but don't bloat your setup.</b> They complement each other. Everyone is describing roughly the same process, software engineering, with different emphases and names. Matt stresses alignment, grilling, wayfinding and domain language. P Stack stresses verification, brownfield exploration and runtime debugging. Take the best parts into a set you actually use.</p>
+    </div></details>
+
+    <details class="qa" id="typescript-examples"><summary>Do the TypeScript examples in the skills hurt them in other languages?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>No.</b> They're <i>exemplars</i>, concrete examples of the output wanted. Models translate between languages effortlessly, so one example in a language models know well keeps the skill concrete without bloating it. No issue reports suggest otherwise.</p>
+    </div></details>
+
+    <details class="qa" id="smart-zone"><summary>Is the 150k-token “smart zone” still relevant with newer models?<span class="src">OH 2 · OH 1</span></summary><div class="ans">
+      <p><b>150k is still where Matt gets nervous, but it isn't a cliff.</b> The names “smart zone” and “dumb zone” suggest quality falls off a cliff at some point. Really, a long context has three costs:</p>
+      <ul>
+        <li><b>Faithfulness hallucinations</b>: the agent forgets or contradicts what you told it.</li>
+        <li><b>More tokens</b>: caching makes old tokens cheap, but when you return to an old session the cache has expired and you pay for all of them again.</li>
+        <li><b>Latency</b>: every new token depends on all the earlier ones, so grilling feels slower.</li>
+      </ul>
+      <p>So even if a 750k-token session works fine, it's slower and costlier. Mechanical tasks such as writing tickets are fine in the dumb zone. For long-running agents, keep context in files (a wiki) and compact aggressively. Matt compacts at around 125–150k tokens.</p>
+    </div></details>
+
+    <details class="qa" id="graph-tools"><summary>What's your take on tools like Graphify or Code Graph?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>Matt doesn't use them.</b> A graph excites people because the agent can walk its paths, but having a graph doesn't mean navigation is good, and graphs can be bad too. A file system is already a (hierarchical) graph. The Claude Code team reported that semantic search over embeddings was never as good as the file system. Graphs also have to be re-indexed as the code changes, a recurring cost that's pointless if the file system is good enough. Use navigation pointers (which retro helps with) and a better file layout instead.</p>
+    </div></details>
+
+    <details class="qa" id="memory-settings"><summary>Should I use the built-in memory features of Claude or Codex?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>Better to disable them</b>, as the course says. Keep control of your own setup: context lives in files you own, such as the glossary, ADRs or a wiki in your home repo.</p>
+    </div></details>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 11 -->
+  <div class="row faq-sec"><div>
+    <h2 id="experiments"><span class="sec">§ 11</span>Experiments shown in the office hours</h2>
+    <p>Each session had a 15-minute segment for something outside the course material. These are the questions about them.</p>
+
+    <details class="qa" id="chief-of-staff"><summary>What is the chief-of-staff skill, and how does it manage context?<span class="src">OH 1 · OH 3 · OH 6</span></summary><div class="ans">
+      <p><b>An experiment: one long-running session per project that you never clear.</b> Matt has about 15–20 of these, one each for this cohort, the AI coding crash course, Sandcastle, chess, fitness and his personal life. Each runs the chief-of-staff skill:</p>
+      <ul>
+        <li>The agent is a chief of staff coordinating sub-agents and schedules towards a long-running goal. It's the directly responsible individual and thinks on two tracks: <i>tactical</i> (finish this task) and <i>strategic</i> (improve the environment for the next one).</li>
+        <li>Where the harness allows, it suggests recurring schedules, such as a daily stand-up or a weekly chess-game analysis.</li>
+        <li>All work goes to sub-agents, often in the background, each with a fresh context, so the main session stays free to talk. Communication with sub-agents is sparse, through context pointers such as notes, commits and wiki pages.</li>
+        <li>It keeps a <b>wiki</b> in the home repo, Markdown pages that outlive the session (based on Karpathy's LLM wiki<sup class="cite">7</sup>). Every claim is dated, and claims about code cite the commit they were true at. That makes the wiki a historical record: the agent knows a claim might be out of date, instead of trusting stale pages as current truth.</li>
+        <li>It runs <code>/retro</code> on about one in five sub-agent sessions, starting with those where something went wrong. It uses <code>/to-spec</code> and <code>/implement-spec</code> for large work.</li>
+      </ul>
+      <p><b>Context:</b> because the work happens in sub-agents and the knowledge lives in the wiki, you can compact aggressively, at about 125–150k tokens, even while background sub-agents run. Matt compacts by hand rather than lowering the auto-compact threshold.</p>
+      <p><b>Verdict so far:</b> the wiki and the sub-agent delegation are excellent, and it removes the decision of where to start each task. The strategic track has failed, though, even with a detailed section about the “pit of success”. The agent almost never proposes environment improvements on its own. It's in Matt's skills repo, still marked in progress.</p>
+    </div></details>
+
+    <details class="qa" id="personal-wiki"><summary>How does your personal LLM wiki work?<span class="src">OH 4</span></summary><div class="ans">
+      <p><b>A GitHub repo of Markdown files that an agent updates every hour.</b> It's based on Karpathy's LLM wiki pattern<sup class="cite">7</sup>, and it lives in Matt's home repo. It started as a way to follow his audience: what people are interested in and confused about, which shapes future courses.</p>
+      <ul>
+        <li><b>Ingestion</b>: a scheduled GitHub Action runs hourly on weekdays and calls Sandcastle, with Sonnet, on Matt's subscription. Its prompt: “You are the maintainer of a personal knowledge base… new source material has arrived; fold it in.” The source is a big JSON bundle from X, bookmarks, LinkedIn, YouTube comments, GitHub issues, Gmail, Slack and Discord. It's never done by hand.</li>
+        <li><b>Structure</b>: for example, an audience section with one page per “gap”. Each page lists who asked what, the closest public answer, and why it matters.</li>
+        <li><b>Size</b>: about 1.8 million words in 172 files, written for the agent, not for Matt. It may need more progressive disclosure one day, but retrieval is still fine.</li>
+        <li><b>Use</b>: “What are people confused about in yesterday's home repo video?” brought back accurate themes for the article's FAQ. It also knows who people are when he mentions them by name.</li>
+      </ul>
+      <p><b>Stale decisions?</b> Matt reviewed changes early on, even listening to AI-generated daily podcasts of the wiki's changes, and found nothing outrageous. This wiki reads the temperature of a crowd, so it doesn't need to be exact. He's wary of wikis <i>about code</i>: code changes constantly, and a wiki turns the primary source into a stale secondary copy.</p>
+      <p>For a company, the same idea is a company brain: an ingestion workflow every couple of hours over Slack and public channels.</p>
+    </div></details>
+
+    <details class="qa" id="vector-method"><summary>What is the VECTOR method?<span class="src">OH 5</span></summary><div class="ans">
+      <p><b>A guided grilling session for handing a repeated workflow to agents</b>, coding or not. The course teaches automated checks, review, context and memory, but not how to break a real-world process (email, Discord support, job hunting) into parts an agent can take over. Matt designed this method for that:</p>
+      <ol class="steps">
+        <li><b>Verify.</b> Define “done” so a check can test it. For email: every message has been read, then answered, turned into a task, or ignored.</li>
+        <li><b>Map.</b> Write out the current process step by step, splitting each part into tasks and decisions.</li>
+        <li><b>Context.</b> What does the agent need for each step: inbox access, a memory of who people are?</li>
+        <li><b>Trust.</b> What may it read, and what may it do? Send emails, or only draft them?</li>
+        <li><b>Order.</b> A new turn order. The agent reads everything in a batch, you decide in a better interface, the agent carries it out.</li>
+        <li><b>Remember.</b> What should it learn over time, saved to a wiki?</li>
+      </ol>
+      <p>The skill grills one question at a time, in plain language, aimed at people who aren't power users. In a live job-hunting demo, it started by proposing a checkable definition of done. For example: every lead has a source, every lead is marked pursue, watch or reject with a one-line reason, and no two leads are the same job.</p>
+      <p>Matt's own example is how cohort Discord questions get answered. Every half hour, an agent finds unanswered threads, searches earlier threads and lessons, and drafts replies. It then asks Matt for his take and uses mostly his words. Posting counts as a one-way door, so he checks first, and his takes are saved to the wiki. The skill was shared as a gist in the Discord. Compared with Wayfinder, VECTOR is just a more opinionated grilling session.</p>
+    </div></details>
+
+    <details class="qa" id="comment-cleanup"><summary>What prompt do you use to clean up code comments?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>This one, from Matt's prompt of the day.</b> On stream, a pilot on one folder found 1,500 comment lines in 40 files. Most were design notes already in ADRs or needing one. It found tautologies (“how a channel is named in a failure reason” above <code>export const channelName</code>), stale comments, a workaround that hid a fixable React bug, and domain language that had never reached the glossary.</p>
+      <div class="prompt"><header>comment triage</header><pre>Take a look at every code comment in [my codebase / this section of the code]. Categorise each comment as one of:
+
+- Tautology: simply repeats what's already visible from the code.
+- Excuse: lets the agent get away with a hacky implementation because it wrote a comment about it.
+- Stale: references code or an implementation that's no longer relevant.
+- Decision record: documents an important, non-obvious decision about the code.
+
+For each comment:
+- Tautology or stale: delete it.
+- Excuse: delete it, explore how the hack could be fixed, and file an issue to fix it.
+- Decision record: move it into an ADR.
+
+Once that's done, create a lint rule banning comments in the code we looked at. Take a ratchet approach: assume not every comment gets deleted in this PR, and plan to delete the rest later. Finally, create a delete-comments skill in this repo so we can repeat this process.</pre></div>
+      <p>Matt has a high bar for new skills now. Many would be better as useful prompts hidden behind simple interfaces, for example a comment-deletion agent run on a schedule.</p>
+    </div></details>
+
+    <details class="qa" id="code-health"><summary>What did Adam Tornhill's code health talk show?<span class="src">OH 3</span></summary><div class="ans">
+      <p><b>That agents need healthier code than humans do.</b> Matt played a cut-down version of the talk<sup class="cite">8</sup> because it argues the course's thesis with data:</p>
+      <ul>
+        <li>In a study of over 1,000 open-source projects adopting AI, velocity rose about 200% in the first weeks. Two months later the gains were gone and the projects were <i>slower</i> than before AI. The cause was a sharp rise in code complexity. AI often writes code it can't safely change itself.</li>
+        <li><b>Code health</b> is a deterministic score from 1 to 10, essentially a set of lint-style checks such as function size and cyclomatic complexity. Healthy code is up to 10× faster to work on, with up to 15× less defect risk.</li>
+        <li>The rate at which AI breaks tests tracks code health almost perfectly. At 9, which humans find comfortable, AI defect risk is already up about 60%. AI-friendly code needs at least 9.5.</li>
+        <li>The average codebase scores 5.15. Legacy code will hold back enterprise adoption, and the uplift can itself be done by agents. Agents raised a 300k-line C codebase (<i>Street Fighter III: 3rd Strike</i>) to a score of 10 for about $4,000 in API tokens, writing a refactoring playbook of named recipes as they went.</li>
+        <li>Healthy code needs 40–45% fewer tokens per change. The uplift also cut AI-induced defects by 17%.</li>
+        <li>Tracking who changes which files shows hotspots, such as god classes that cause recurring merge conflicts. Refactoring them into independent modules removes the conflicts.</li>
+      </ul>
+      <p>Matt's takeaway: the more automated checks and quality instructions you give an agent, the lower the defect rate and the fewer tokens you spend, almost whatever the checks are. A deterministic health metric also gives agents something to hill-climb against.</p>
+    </div></details>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">7</span><span class="who">Andrej Karpathy</span><span class="what">LLM Wiki</span><span class="why">A widely starred gist describing knowledge bases that agents build and maintain as linked Markdown files.</span></div>
+    <div class="lit"><span class="n">8</span><span class="who">Adam Tornhill</span><span class="what">Code for Machines</span><span class="why">Talk and paper (CodeScene) on code health and how much AI-introduced defects depend on it.</span></div>
+  </aside></div>
+
+  <!-- 12 -->
+  <div class="row faq-sec"><div>
+    <h2 id="course"><span class="sec">§ 12</span>About the course</h2>
+
+    <details class="qa" id="access"><summary>Will the material and the repo stay available after the cohort?<span class="src">OH 5 · OH 6</span></summary><div class="ans">
+      <p><b>Yes.</b> You have lifetime access and the course is self-paced. The videos stay, the <code>cohort-005-project</code> repo stays open so you can finish the exercises, and the Discord community stays. Official support ended with the cohort, but Matt still drops in.</p>
+    </div></details>
+
+    <details class="qa" id="pace"><summary>Is each section meant to take the same amount of time?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>No.</b> Sections are logical groupings rather than equal sizes. They were meant to be released over two weeks, but all came out in week one, which people liked. There's no deadline: move at a reasonable pace and keep discussing.</p>
+    </div></details>
+
+    <details class="qa" id="sharing"><summary>Can I share the office-hours videos with colleagues outside the cohort?<span class="src">OH 6</span></summary><div class="ans">
+      <p><b>Please don't.</b> The office hours are part of the course, so sharing them is “not quite cricket”.</p>
+    </div></details>
+
+    <details class="qa" id="prerequisites"><summary>Does the course assume I've done Matt's earlier courses?<span class="src">OH 2</span></summary><div class="ans">
+      <p><b>No.</b> You have access to the earlier course (the AI coding crash course), and you can do as much of it as you like.</p>
+    </div></details>
+  </div><aside class="refs"></aside></div>
+
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+<script>
+(function () {
+  const qs = [...document.querySelectorAll("details.qa")];
+  const secs = [...document.querySelectorAll(".faq-sec")];
+  const count = document.getElementById("count");
+  const toggle = document.getElementById("toggle-all");
+
+  // topic chips
+  document.getElementById("topics").innerHTML = secs.map((s) => {
+    const h = s.querySelector("h2"), c = h.cloneNode(true);
+    c.querySelectorAll(".sec,.anchor").forEach((n) => n.remove());
+    return '<a class="chip" href="#' + h.id + '">' + c.textContent.trim() + ' <span class="n">' + s.querySelectorAll("details.qa").length + "</span></a>";
+  }).join("");
+
+  function setCount(n) { count.textContent = n === qs.length ? qs.length + " questions" : n + " of " + qs.length + " questions match"; }
+  setCount(qs.length);
+
+  // filter
+  document.getElementById("filter").oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    let n = 0;
+    qs.forEach((d) => {
+      const hit = !q || d.textContent.toLowerCase().includes(q);
+      d.hidden = !hit;
+      if (hit) n++;
+      if (q.length > 2) d.open = hit;
+    });
+    secs.forEach((s) => (s.hidden = !!q && !s.querySelector("details.qa:not([hidden])")));
+    setCount(n);
+  };
+
+  // expand / collapse all
+  function syncToggle() { toggle.textContent = qs.every((d) => d.open || d.hidden) ? "Collapse all" : "Expand all"; }
+  toggle.onclick = () => {
+    const open = toggle.textContent === "Expand all";
+    qs.forEach((d) => { if (!d.hidden) d.open = open; });
+    syncToggle();
+  };
+  qs.forEach((d) => d.addEventListener("toggle", syncToggle));
+
+  // open the question named in the URL hash, including from in-page links
+  function openHash() {
+    const t = location.hash && document.getElementById(location.hash.slice(1));
+    if (t && t.matches("details.qa")) { t.open = true; t.scrollIntoView({ block: "start" }); }
+  }
+  addEventListener("hashchange", openHash);
+  openHash();
+})();
+</script>
+</body>
+</html>

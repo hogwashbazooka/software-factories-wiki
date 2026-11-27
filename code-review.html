@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Review · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="code-review">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Part 1 › Chapter 3</div>
+    <div class="chapter-tag">Chapter 3</div>
+    <h1>Code Review</h1>
+    <p class="lede">Don't waste human effort reviewing bad code.</p>
+    <p>Work passes through three quality gates: automated checks, automated review and human review. This chapter covers the last two. It explains how a fresh review agent polishes the implementer's draft, how to make human review fast and well prioritised, and how every review comment can feed back into the system.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#code-review">code-review</a><a class="chip skill" href="skills.html#pr">pr</a><a class="chip skill" href="skills.html#retro">retro</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="pipeline"><span class="sec">§ 1</span>The review pipeline</h2>
+    <p>Automated review is often not done properly. The idea is that work moves through three stages:</p>
+    <div class="pipeline"><span>Automated checks</span><i>→</i><span>Automated review</span><i>→</i><span class="hl">Human review</span></div>
+    <p>Quality rises at each stage. By the time work reaches a human, the code should be as good as it can possibly be. <mark>You don't want to waste human effort reviewing bad code.</mark> Automated checks are covered in <a class="x" href="feedback-loops.html">Feedback Loops</a>.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="automated-review"><span class="sec">§ 2</span>Automated review</h2>
+    <h3>Why not get it right first time?</h3>
+    <p>Why bother with automated review at all? Because implementation and review are different shapes of job. The agent running <code>/implement</code> has a lot to do:</p>
+    <ul><li>explore the codebase</li><li>implement</li><li>debug</li></ul>
+    <p>A review agent with a cleared context, looking at the diff that was produced:</p>
+    <ul><li>doesn't need to find the diff</li><li>doesn't need to explore, because it's already in the right part of the codebase</li><li>has no files it really needs to change</li></ul>
+    <p>So you can load the review agent with lots of instructions: <i>tweak this, do this, find these patterns and remove them or report on them.</i></p>
+    <figure><img src="assets/rv-context.png" alt="Context window bars for /implement and /code-review; the review run has far more free space"><figcaption><b>Fig 3.1</b>Context window usage. The review agent starts with far more free context than the implementer.</figcaption></figure>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Context pressure</b>The implementer has the most <b>context pressure</b>, because it explores, writes code and debugs. The reviewer has the least: it receives a diff and often needs neither to write code nor to debug. So coding standards should be enforced by the reviewer, not the implementer.</p></div></div>
+
+    <h3>Review runs in a sub-agent</h3>
+    <p>Usually you run a session with <code>/implement</code>, which calls <code>/code-review</code> at the end. The review runs in a <b>sub-agent</b>, so it gets a fresh context window right then and there.</p>
+
+    <h3>Loading up the review agent</h3>
+    <p>Step 3 of <code>/code-review</code> identifies the <b>standards sources</b>: every file in the repo that documents how code should be written. If <code>CODING_STANDARDS.md</code> or <code>CONTRIBUTING.md</code> exists, it's always on the list. Anything you want caught in automated review can go in <code>CODING_STANDARDS.md</code>, and the review will find it.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Two axes</b><code>/code-review</code> reviews the diff on two axes in parallel sub-agents: <b>Standards</b> (does the code follow the repo's documented standards?) and <b>Spec</b> (does it do what the issue or spec asked?). Even when a repo documents nothing, the Standards axis checks a baseline of code smells from Fowler's <i>Refactoring</i><sup class="cite">1</sup>, such as Feature Envy, Shotgun Surgery and Middle Man. Each one is treated as a judgement call, and documented repo standards always override it.</p></div></div>
+
+    <h3>CODING_STANDARDS.md or AGENTS.md?</h3>
+    <p>Many people put their standards in <code>AGENTS.md</code>, so every agent in the codebase picks them up. The alternative is to keep them away from the implementer, or at least not push them at it. That leaves the implementer free to produce a rough draft, which the reviewer, armed with <code>CODING_STANDARDS.md</code>, then polishes.</p>
+    <div class="tbl"><table>
+      <tr><th>Skill</th><th>Job</th></tr>
+      <tr><td><code>/implement</code></td><td>Make it work</td></tr>
+      <tr><td><code>/code-review</code></td><td>Make it good</td></tr>
+    </table></div>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Let the reviewer fix things</b>The review agent should fix the issues it finds, not just report them. <code>/code-review</code> only reports by default, so you have to tell it explicitly to fix the issues as well.</p></div></div>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">1</span><span class="who">Martin Fowler</span><span class="what">Refactoring</span><span class="why">Chapter 3, “Bad Smells in Code”, is the smell baseline used by <code>/code-review</code>.</span></div>
+  </aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="human-review"><span class="sec">§ 3</span>Human review with <code>/pr</code></h2>
+    <p>Human review should get better in two ways:</p>
+    <div class="compare">
+      <div><h4>Speed</h4><p>Whoever reviews a PR should understand it as fast as possible.</p></div>
+      <div><h4>Priority</h4><p>Review time should go where it matters, with less of it spent on trivial PRs.</p></div>
+    </div>
+    <p>Agents write bad PR descriptions. The bodies are full of noise and hard to review, which makes you not want to review the PR at all. The <code>/pr</code> skill fixes this. The model invokes it automatically whenever it writes a PR body, and the body it produces has three sections:</p>
+<pre class="code">## Summary
+&lt;diagram, diff-sketch, or tree&gt;
+
+## Evidence
+- **Before:** &lt;screenshot/output/failing test run&gt;
+  **After:**  &lt;screenshot/output/passing test run&gt;
+
+## Merge Danger
+**Door:** &lt;one-way or two-way&gt;
+**Blast Radius:** &lt;one-word description&gt;</pre>
+
+    <h3>Summary: show, don't tell</h3>
+    <p>The Summary section is based on Dex Horthy's <a class="x" href="https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md">show-me</a> skill, which helps you understand a topic visually. The agent skips the preamble, keeps prose brief, and uses visual pseudocode explainers. These are especially useful for:</p>
+    <ul>
+      <li>looking at UI (component trees)</li>
+      <li>file responsibility (shallow file trees)</li>
+      <li>component interaction, and how things happen over time (Mermaid diagrams)</li>
+      <li>diffs of component changes, file-layout changes, and call-tree or call-stack changes</li>
+    </ul>
+    <p>The result is that you understand the intent of a change before reading any code. You know <i>why</i> the code is changing, and review gets faster.</p>
+
+    <h3>Evidence: before and after</h3>
+    <p>Speed has a second part. Besides knowing why a change was made, you need to be sure the <i>right</i> change was made. The agent should show as much hard evidence as possible, so you don't have to pull the branch and test it yourself.</p>
+    <p>The <b>before</b> proves the old behaviour really was broken. That matters for bug fixes and new features: it gives the agent an extra hurdle to clear, and proves to you the change works. The <b>after</b> shows the fix.</p>
+    <blockquote><p>“Screenshots are S-tier, when the environment is set up for it and the change is visual. Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.”</p><cite>The /pr skill</cite></blockquote>
+    <p>So the agent has to actually run the code to get console output and test results. That gives you confidence, at a basic level, that the change does what it should.</p>
+
+    <h3>Merge Danger: prioritising review</h3>
+    <p>The Merge Danger section rates each PR on two things: its <b>door</b> and its <b>blast radius</b>.</p>
+    <div class="callout def"><div class="ic">D</div><div>
+      <p><b class="t">One-way vs two-way doors</b>The idea comes from Amazon<sup class="cite">2</sup>. Every PR is one or the other.</p>
+      <ul>
+        <li><b>Two-way door:</b> you can walk through and walk back. You can merge the PR, then revert it.</li>
+        <li><b>One-way door:</b> walking through causes something you can't undo, such as data loss, cost incurred or a security implication. Examples: a change that emails 50,000 people, or a breaking change in a public library.</li>
+      </ul>
+    </div></div>
+    <p>One-way doors need much closer review. The <b>blast radius</b> asks: if something goes wrong, what are the consequences? Examples are layout shift, breakage for consumers and mobile responsiveness.</p>
+    <div class="tbl"><table>
+      <tr><th>Door</th><th>Blast radius</th><th>Review attention</th></tr>
+      <tr><td>Two-way</td><td>Small</td><td>Lowest. Might not need human review</td></tr>
+      <tr><td>Two-way</td><td>Large</td><td>Bad if it goes wrong, but easy to walk back</td></tr>
+      <tr><td>One-way</td><td>Small</td><td>Review closely. It's irreversible, even if small</td></tr>
+      <tr><td>One-way</td><td>Large</td><td>Review very closely</td></tr>
+    </table></div>
+    <p>The <code>/pr</code> skill is meant to be tinkered with to fit the project.</p>
+    <div class="callout personal"><div class="ic">✎</div><div><p><b class="t">Personal note</b>Extend <code>/pr</code> to record GIFs as evidence of interactions.</p></div></div>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">2</span><span class="who">Jeff Bezos</span><span class="what">2015 Letter to Amazon Shareholders</span><span class="why">“Type 1” (one-way door) and “Type 2” (two-way door) decisions.</span></div>
+  </aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="retro"><span class="sec">§ 4</span>Improving the system with <code>/retro</code></h2>
+    <p>So far, human review has been about speed and priority. But while reviewing, you're not only checking the code does what you want. You should also be improving the <b>system that produced the code</b>.</p>
+
+    <h3>Reviewing the process, not just the diff</h3>
+    <p>As you work through a diff, look for patterns you can warn the agent about next time: <i>“I like this.” “I don't like this.” “Maybe it should have done that.” “Maybe it shouldn't have done that.”</i></p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Key idea</b>You should never have to leave the same comment twice. Instead of catching the same mistakes over and over, feed every comment back into the system so it improves.</p></div></div>
+    <p>So human review improves the code and two other layers:</p>
+    <div class="tbl"><table>
+      <tr><th>Layer</th><th>What it is</th></tr>
+      <tr><td><b>Automated review</b></td><td>LLM-as-a-judge checks, where an agent is run on the output</td></tr>
+      <tr><td><b>Automated checks</b></td><td>Deterministic checks on the quality of the code</td></tr>
+    </table></div>
+
+    <h3>What /retro does</h3>
+    <blockquote><p>“The user has asked for a retrospective. You are suggesting improvements to the coding agent's environment to improve future runs.”</p><cite>The /retro skill</cite></blockquote>
+    <div class="tbl"><table>
+      <tr><th>Category</th><th>What /retro looks at</th></tr>
+      <tr><td><b>Coding standards</b></td><td>Rules the reviewer agent should enforce in <code>CODING_STANDARDS.md</code>, or existing ones to remove or clarify</td></tr>
+      <tr><td><b>Global AGENTS.md</b></td><td>Steering instructions that should move into coding standards or automated checks</td></tr>
+      <tr><td><b>Tool economy</b></td><td>Expensive tool calls, and custom CLIs or MCPs that are token-inefficient</td></tr>
+      <tr><td><b>Automated checks</b></td><td>Checks that could catch the mistakes the agent made</td></tr>
+      <tr><td><b>Navigation</b></td><td>How easily the agent found the right files, and whether a navigation pointer would help</td></tr>
+      <tr><td><b>No-ops</b></td><td>Instructions in steering files that don't change the agent's behaviour</td></tr>
+      <tr><td><b>Information access</b></td><td>Ways to give the agent more information, such as teeing dev server logs or read-only access to third-party services</td></tr>
+    </table></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Where things belong</b><code>CLAUDE.md</code> and <code>AGENTS.md</code> are pushed into every agent's context, so use them very sparingly, mostly for <b>navigation pointers</b> to other files. <code>CODING_STANDARDS.md</code> is read during review, not implementation.</p></div></div>
+
+    <h3>How /retro finds sessions</h3>
+    <p>You can run <code>/retro</code> on a single session or across many:</p>
+    <div class="prompt"><header>Prompt · retro across sessions</header><pre><span class="sk">/retro</span> look at my last 25 sessions to see if you can find improvements</pre></div>
+    <p>This works because most <a class="x" href="glossary.html#harness">harnesses</a> save their sessions to files on your machine. <code>/retro</code> finds those files, reads the raw material the agent saw, and suggests improvements. Running it regularly shows how poor an agent's environment often is, and how many opportunities there are to improve it.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="wayfinder.html"><small>← Previous</small>2 · Wayfinder</a>
+    <a href="codebase-design.html" style="text-align:right"><small>Next →</small>4 · Code Base Design</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Factory's Goal · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-factory-goal">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part One › 6.1</div>
+    <div class="chapter-tag">Chapter 6.1</div>
+    <h1>Our Factory's Goal</h1>
+    <p class="lede">Take the human out of every step where the brakes make it safe, and keep them where it matters.</p>
+    <p>The first five chapters were about slowing agents down to raise the quality of what they produce. This chapter does the opposite. It speeds the agents up, pushes more work through them, and above all <b>schedules work autonomously</b>, so that you don't have to prompt every agent by hand. The result is a <b>software factory</b>.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="brakes-accelerators"><span class="sec">§ 1</span>Brakes and accelerators</h2>
+    <p>Everything so far has been a brake: better quality, <a class="x" href="code-review.html#human-review">human review</a> that works, <a class="x" href="feedback-loops.html#determinism">automated checks</a> and <a class="x" href="code-review.html#automated-review">automated review</a>. The factory adds the other half.</p>
+    <div class="compare">
+      <div><h4>Brakes</h4><p>Things that slow agents down and increase the quality of the outputs.</p></div>
+      <div><h4>Accelerators</h4><p>Things that speed the agent up, or schedule work autonomously.</p></div>
+    </div>
+    <p>The order matters. You learn the brakes first so that you can then jam on the accelerator safely.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="trust-ladder"><span class="sec">§ 2</span>The trust ladder</h2>
+    <p>The more you trust your agents, the more of them you can run at the same time. Most people start comfortable with one to five agents at once. As trust in the agents' work grows, you stack more up, until you may have 50 or 100 running simultaneously and push an outrageous number of PRs through every month.</p>
+    <figure><img src="assets/sf1-01-01.png" alt="Line chart with trust on the vertical axis and number of agents on the horizontal axis, marked at 1-5, 6-10, 10-25, 26+ and 50+; the curve rises steeply and then flattens"><figcaption><b>Fig 6.1.1</b>Climbing the trust ladder: each step up in trust lets you run more agents at once.</figcaption></figure>
+    <p>Where you stop depends on your company's appetite for spending <b>tokens</b> and how far you want to push it. Somewhere on the curve is your happy place: you're shipping fast enough, your tokens-to-value ratio is right, and the work is better than it has ever been.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">The real problem</b>With 50 agents running, you can't prompt each one yourself. The factory needs mechanics that start and hand off work without you.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="steps-to-merge"><span class="sec">§ 3</span>The five steps to merge</h2>
+    <p>Every piece of work goes through the same five steps on its way into the main branch:</p>
+    <ol class="steps">
+      <li><b>Explore.</b> Think about what to build, in a <a class="x" href="glossary.html#grilling">grilling</a> session or by having the agent investigate the bug.</li>
+      <li><b>Approve.</b> Decide that yes, this is what gets built. It may blend into exploring, or you may go in knowing you'll do it.</li>
+      <li><b>Implement.</b> The agent goes away and does its thing.</li>
+      <li><b>Review.</b> Partly done by the agent, partly by a human.</li>
+      <li><b>Merge.</b> A human presses the button and sends it to production.</li>
+    </ol>
+    <figure><img src="assets/sf1-01-03.png" alt="Timeline of Explore, Approve, Implement, Review and Merge, with a HITL badge under every step"><figcaption><b>Fig 6.1.2</b>Today every step is human in the loop.</figcaption></figure>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">HITL · AFK</b><b>HITL</b> (human in the loop): a step where a human is involved, even if an agent does part of the work. <b>AFK</b> (away from keyboard): a step that runs with no human involved at all.</p></div></div>
+    <p>In the process so far, even with an agent involved, a human is in the loop at every single step.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="flipping-to-afk"><span class="sec">§ 4</span>Flipping steps to AFK</h2>
+    <p>The factory flips steps from HITL to AFK, one at a time.</p>
+    <ul>
+      <li><b>Implement</b> is basically AFK already: you explore and approve, the agent implements, and you come back for review.</li>
+      <li><b>Review</b> is close to AFK too. It mainly serves to improve the process and to spot anything really dangerous on <a class="x" href="glossary.html#one-way-door">one-way doors</a>.</li>
+      <li><b>Explore</b> can go AFK: agents find problems or bugs in the repo on their own, check whether they're valid and build reproductions. They can respond to incoming feature requests, judge whether they're valid, and work out what would need to change.</li>
+      <li><b>Approve</b> can go AFK for some work: for a bug report, the agent approves its own reproduction if it's satisfactory.</li>
+    </ul>
+    <div class="figpair">
+      <figure><img src="assets/sf1-01-05.png" alt="The five-step timeline with Implement and Review marked AFK and Explore, Approve and Merge still HITL"><figcaption><b>Fig 6.1.3</b>Implement and review are already close to AFK.</figcaption></figure>
+      <figure><img src="assets/sf1-01-07.png" alt="The five-step timeline with Explore, Approve, Implement and Review marked AFK and only Merge still HITL"><figcaption><b>Fig 6.1.4</b>Everything up to the merge runs AFK.</figcaption></figure>
+    </div>
+    <p>With the first four steps AFK, the implementer builds and the reviewer reviews before anyone looks. The human only comes back at the merge, once all the information is there.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="auto-merge"><span class="sec">§ 5</span>Merging some PRs automatically</h2>
+    <p>The last step is the merge. Some PRs can merge without a human pressing the button. The candidates are PRs that:</p>
+    <ul>
+      <li>are <a class="x" href="code-review.html#human-review">two-way doors</a>: you can merge, then revert</li>
+      <li>have a small <b>blast radius</b></li>
+      <li>contain no data migrations, which are hard to undo however small the diff looks</li>
+    </ul>
+    <figure><img src="assets/sf1-01-08.png" alt="The five-step timeline with the first four steps AFK and Merge marked AFK / HITL"><figcaption><b>Fig 6.1.5</b>The merge becomes AFK for some PRs and stays HITL for the rest.</figcaption></figure>
+    <p>A one-way door keeps a human at the merge, even after an agent has reviewed it. An agent saying it's confident is not a check either.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · The merge stays a human's</b>The course factory doesn't auto-merge yet. Its implementer always opens a <b>draft</b> PR: <i>“the human checkpoint we removed from the build has not been removed from the merge.”</i> The reviewer marks the PR ready once its verdict is posted, but ready is not approved. See <a class="x" href="../cohort-005-project/.github/workflows/agent-implement.yml">agent-implement.yml</a>.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="software-factory"><span class="sec">§ 6</span>What a software factory is</h2>
+    <p>Take the checkpoints where humans used to work, manually exploring, approving and even implementing, and take the human out of them. That is a software factory.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Software factory</b>A system of agents that turns tickets, PRs and schedules into merged code, deployed on remote infrastructure you choose (the <code>/software-factory</code> skill's definition).</p></div></div>
+    <p>Taking the human out speeds things up: you've jammed on the accelerator. That only feels safe, and only feels possible, when you can also apply the brakes. Humans still have to keep the output quality high. Without them, this kind of setup very easily turns into a <b>slop cannon</b>.</p>
+    <blockquote><p>“Once you do have it working, it is the fastest way to create high quality code on the planet.”</p></blockquote>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Start slow</b><i>“Every trigger is an accelerator. Accelerators without brakes make a slop cannon.”</i> The <code>/software-factory</code> skill names three brakes:</p>
+    <ul><li><b>Automated checks:</b> deterministic gates (types, lint, tests) that every run must pass.</li><li><b>Automated review:</b> a separate run that reads the diff cold against the codebase's standards and the ticket.</li><li><b>Human review:</b> a human reads the PR before it merges, and what they catch becomes new checks and sharper review.</li></ul>
+    <p style="margin-top:8px">Add one automated trigger at a time, throttled at first (one bug report in ten, a clock once a day), with human review on every PR. Open the throttle as the brakes earn trust, and cap every loop of runs at a few tries before a human. See <a class="x" href="../cohort-005-project/.agents/skills/software-factory/SKILL.md">SKILL.md</a>.</p></div></div>
+    <p>The rest of this chapter builds such a factory, step by step, and gives you the tools to build your own.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="feedback-loops.html"><small>← Previous</small>5 · Feedback Loops</a>
+    <a href="sf-sandboxing.html" style="text-align:right"><small>Next →</small>6.2 · Sandboxing the Factory</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain Language · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="domain-language">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Part 1 › Chapter 1</div>
+    <div class="chapter-tag">Chapter 1</div>
+    <h1>Domain Language</h1>
+    <p class="lede">The quality of what you get out depends on the quality of how you talk.</p>
+    <p>Models are hard to talk to, and agents make it worse by inventing their own names. This chapter builds a shared vocabulary between you and the agent with a glossary and a small set of decision records, and shows how to keep both healthy.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#grill-with-docs">grill-with-docs</a><a class="chip skill" href="skills.html#grilling">grilling</a><a class="chip skill" href="skills.html#domain-modeling">domain-modeling</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="why"><span class="sec">§ 1</span>Why a shared vocabulary</h2>
+    <p>Agents invent names, partly to save tokens. Packing a lot of meaning into a short name lets the agent reuse it again and again without explaining it each time. For a user who doesn't know what those names mean, the result is a nightmare.</p>
+    <p>The fix sounds very simple: a <b>shared vocabulary</b>, written down in a <code>GLOSSARY.md</code> that both you and the agent use. A glossary also makes your prompts more precise. Its effects reach well beyond the conversation. It is one of the best techniques for:</p>
+    <ul>
+      <li>increasing the quality of your communication with the agent</li>
+      <li>increasing the quality of the agent's output</li>
+      <li>improving your codebase</li>
+      <li>improving the experience for your users downstream</li>
+    </ul>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Ubiquitous Language</b>The Domain-Driven Design<sup class="cite">1</sup> term for one shared language, used in conversation, in the code and in the product. The glossary is where that language is written down.</p></div></div>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">1</span><span class="who">Eric Evans</span><span class="what">Domain-Driven Design</span><span class="why">2003. Source of “ubiquitous language” and “bounded context”.</span></div>
+  </aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="grill-with-docs"><span class="sec">§ 2</span>Grilling with docs</h2>
+    <p><code>/grill-with-docs</code> is how the glossary gets built. It improves on <code>/grill-me</code> by layering two skills:</p>
+    <div class="compare">
+      <div><h4>/grilling</h4><p>The foundation: the same relentless interview as <code>/grill-me</code>, used to stress-test a plan or idea.</p></div>
+      <div><h4>/domain-modeling</h4><p>Layered on top. It actively challenges your language while the grilling session runs.</p></div>
+    </div>
+    <p>During the session, <code>/domain-modeling</code>:</p>
+    <ul>
+      <li>challenges your terms</li>
+      <li>invents edge-case scenarios</li>
+      <li>writes glossary entries and decision records the moment they crystallise</li>
+    </ul>
+    <p>It writes to <code>GLOSSARY.md</code> and to <code>docs/adr/</code>. Every other skill in the setup reads that glossary, so they all use consistent language. The result is more than good names: you discover the <mark>domain concepts and the relationships between them</mark>.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b><code>/grill-with-docs</code> contains one instruction: call the Skill tool twice, for <code>grilling</code> and <code>domain-modeling</code>. It is user-invoked, so the agent never starts it on its own.</p></div></div>
+
+    <h3>Scenario testing</h3>
+    <p>When a question is confusing or hard to pin down, ask the agent to <b>“do some scenario testing”</b> around it. Walking through concrete scenarios improves your understanding and surfaces the right domain concepts.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="glossary"><span class="sec">§ 3</span>The glossary</h2>
+    <p>The glossary holds <b>only domain concepts that belong to the ubiquitous language</b>, never implementation details. Each new term tends to sharpen existing entries. In the course example, as soon as “Platform Admin” was named, every fuzzy reference to “the team” or “admin” became a problem you could fix.</p>
+    <p>Code comments are another good place to reinforce the domain language.</p>
+    <div class="callout skill"><div class="ic">/</div><div>
+      <p><b class="t">From the skill · Glossary format</b>Terms are grouped under a context heading. Each term gets a one- or two-sentence definition of what it <i>is</i>, not what it does, plus the words to avoid.</p>
+    </div></div>
+<pre class="code"># {Context Name}
+
+{One or two sentence description of what this context is and why it exists.}
+
+## Language
+
+**Invoice**:
+A request for payment sent to a customer after delivery.
+_Avoid_: Bill, payment request</pre>
+    <ul>
+      <li><b>Be opinionated.</b> When several words exist for one concept, pick the best one and list the rest under <i>Avoid</i>.</li>
+      <li><b>Only project-specific terms.</b> General programming concepts such as timeouts or error types don't belong, however often the code uses them.</li>
+    </ul>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="adrs"><span class="sec">§ 4</span>Architectural Decision Records</h2>
+    <p>Code tells you what you ended up with. It can't tell you what you decided against or which approaches you didn't take.</p>
+    <blockquote><p>“Code is like the answer with all of the working rubbed out.”</p></blockquote>
+    <p>ADRs hold that working. They list the major decisions in a repository, preserving history so the same mistakes aren't made twice.</p>
+
+    <h3>Format</h3>
+    <p>The template is intentionally tiny. An ADR can be a single paragraph, but it must be very small and very tight.</p>
+<pre class="code"># {Short title of the decision}
+
+{1-3 sentences: what's the context, what did we decide, and why.}</pre>
+    <p>Optional sections, used only when they add real value:</p>
+    <div class="tbl"><table>
+      <tr><th>Section</th><th>Use it when</th></tr>
+      <tr><td><b>Considered Options</b></td><td>The rejected alternatives are worth remembering</td></tr>
+      <tr><td><b>Consequences</b></td><td>Non-obvious downstream effects need calling out</td></tr>
+      <tr><td><b>Status</b> (frontmatter)</td><td>Decisions get revisited: <code>proposed | accepted | deprecated | superseded by ADR-NNNN</code></td></tr>
+    </table></div>
+    <p>ADRs live in one global <code>docs/adr/</code> folder at the top of the repo, numbered sequentially (<code>0001-slug.md</code>, <code>0002-slug.md</code>, …), so the agent can find and surface them easily.</p>
+
+    <h3>The three-part test</h3>
+    <p>ADRs are offered sparingly, so the files don't multiply. All three conditions must hold:</p>
+    <ol class="steps">
+      <li><b>Hard to reverse:</b> changing your mind later would be costly.</li>
+      <li><b>Surprising without context:</b> a future reader will wonder “why did they do it this way?”</li>
+      <li><b>The result of a real trade-off:</b> there were genuine alternatives, and you picked one for specific reasons.</li>
+    </ol>
+    <p>If any one is missing, skip the ADR.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · What qualifies</b></p><ul>
+      <li>architectural shape</li>
+      <li>integration patterns between contexts</li>
+      <li>technology choices with lock-in</li>
+      <li>boundary and scope decisions</li>
+      <li>deliberate deviations from the obvious path</li>
+      <li>constraints not visible in the code</li>
+      <li>rejected alternatives where the rejection is non-obvious</li>
+    </ul></div></div>
+
+    <h3>When to write them</h3>
+    <p>Grilling is when decisions get made, so that's the moment to capture the important ones. That's why <code>/grill-with-docs</code> does domain modelling and ADRs together. Write them in the ubiquitous language: communication gets easy once you've found the right concepts and names. <b>If the agent doesn't suggest any ADRs, push back.</b></p>
+
+    <h3>Example from the course project</h3>
+<pre class="code"># Store every amount of money as integer cents
+
+Every amount Cadence stores — courses.price, purchases.amount_paid,
+refunds.amount_refunded — is a whole number of cents in an integer column,
+and only formatPrice(cents) turns it into dollars for the screen. […]
+
+## Considered Options
+- real columns holding dollars. Rejected: rounding errors show up in totals and refunds.
+- Decimal strings. Rejected: every comparison and sum would need parsing […]
+
+## Consequences
+Any new money column must be an integer of cents […]</pre>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="sources"><span class="sec">§ 5</span>Primary vs secondary sources</h2>
+    <div class="compare">
+      <div><h4>Primary: the codebase</h4><p>Large, but it's the source of truth, because it is what actually runs.</p></div>
+      <div><h4>Secondary: specs &amp; docs</h4><p>Much smaller, but not true by definition. They can go out of date and confuse the agent.</p></div>
+    </div>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Key idea</b>ADRs and the glossary only fill gaps the code can't explain itself. An ADR is <i>not</i> a new source of truth for what the code should do. The glossary doesn't redefine the code; it helps you navigate it.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="pruning"><span class="sec">§ 6</span>Pruning</h2>
+    <h3>The glossary</h3>
+    <p>Give an agent a markdown file and it will eventually fill it with garbage. <code>GLOSSARY.md</code> is no exception, especially in a repo with a lot of churn and contributors who don't use these skills. Remove anything that isn't a domain concept in the ubiquitous language. Pruning is an art, not an exact science. The language gets more precise over time, and the code benefits.</p>
+    <h3>ADRs</h3>
+    <ul>
+      <li><b>Always apply the three-part test.</b></li>
+      <li>A decision <i>not</i> to do something is often the best kind of ADR. It's invisible in the code, and the ADR stops the agent from trying it again.</li>
+      <li><b>Check ADRs against the code.</b> <code>/grill-with-docs</code> checks whether ADRs still match the code. This matters because ADRs go out of date.</li>
+      <li>When a new ADR overrides an old one, mention the old ADR in the new one's <i>Considered Options</i> and mark the old one <code>superseded by ADR-NNNN</code>.</li>
+    </ul>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="faq"><span class="sec">§ 7</span>In practice</h2>
+
+    <h4>Is one glossary always enough?</h4>
+    <p>Not always. There are two levels of fix:</p>
+    <ul>
+      <li><b>Prefix the entity</b> when a few terms clash. In the Cadence example, never say just “question”; say “quiz question” or “discussion question”. Likewise “platform admin” and “team admin” are never just “admin”.</li>
+      <li><b>Split the glossary</b> when prefixing gets excessive, because that means two different conversations are happening. Product and finance can both define “refund” correctly but differently. In DDD each is a <b>bounded context</b><sup class="cite">1</sup> with its own glossary, listed in a <code>GLOSSARY-MAP.md</code> at the repo root. ADRs can likewise be global or scoped to one context.</li>
+    </ul>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Rule</b>Split whenever two bounded contexts are trying to fit into the same glossary.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · GLOSSARY-MAP.md</b>The map lists each context with a link to its glossary, plus how the contexts relate (for example, “Ordering emits <code>OrderPlaced</code>; Fulfillment consumes it”). The skill picks the structure automatically: it reads the map if one exists, falls back to a single root glossary, and creates one lazily when the first term is resolved.</p></div></div>
+
+    <h4>When do you ship glossary updates?</h4>
+    <p><b>As soon as the decision is made, before writing the spec.</b> The same goes for code renames. Then the spec and tickets reference the already-renamed files, and the codebase matches the language by the time you implement.</p>
+
+    <h4>How do you pick good words?</h4>
+    <p><b>The best domain language comes from your users.</b> Listen to how they talk and mine their words for glossary terms, especially early in a project. A product whose language matches how its users think is easier to use and easier to work on.</p>
+
+    <h4>Do you need the glossary first?</h4>
+    <p>No. <b>Start with no glossary and build it up as you go.</b> It's never quite finished, and adding and pruning entries is hard thinking work. Go slowly and add only the entries needed for what you're building now. Rushing produces poor entries you'll have to prune later.</p>
+
+    <h4>Can an agent own the glossary?</h4>
+    <p><b>Not without a human in the loop.</b> The language only works if it's ubiquitous across code, team and product. An agent inventing its own terms splits the language from what the team actually uses. Glossary work is one of the most valuable things a human can contribute to codebase health.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="index.html"><small>← Previous</small>Overview &amp; workflow</a>
+    <a href="wayfinder.html" style="text-align:right"><small>Next →</small>2 · Wayfinder</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Literature · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.book{display:grid; grid-template-columns:64px 1fr; gap:18px; padding:20px 0; border-top:1px solid var(--border)}
+.book .spine{height:86px; border-radius:4px 7px 7px 4px; background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 80%,#000) 0 8px,var(--accent) 8px); box-shadow:0 10px 20px -12px rgba(0,0,0,.4)}
+.book:nth-child(even) .spine{background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 80%,#000) 0 8px,var(--ink) 8px)}
+.book .t{font:500 italic 22px/1.2 Newsreader,serif; margin:0}
+.book .a{font-weight:600; font-size:14px; margin:2px 0 6px}
+.book p{margin:0 0 6px; color:var(--muted)}
+.book .where{font-size:13px}
+</style>
+</head>
+<body data-page="literature">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+  <div class="row"><div>
+    <div class="crumbs">Reference</div>
+    <div class="chapter-tag">Further reading</div>
+    <h1>Literature</h1>
+    <p class="lede">The books and sources the course draws on.</p>
+
+    <div>
+      <div class="book"><div class="spine"></div><div><p class="t">A Philosophy of Software Design</p><div class="a">John Ousterhout · 2018</div><p>Defines complexity as whatever makes a system hard to understand and modify. Introduces deep vs shallow modules, tactical vs strategic programming, and the “tactical tornado”.</p><div class="where">Cited in <a class="x" href="codebase-design.html#environment">Code Base Design</a></div></div></div>
+      <div class="book"><div class="spine"></div><div><p class="t">Working Effectively with Legacy Code</p><div class="a">Michael Feathers · 2004</div><p>Coined “seam”. Shows how to get untested code under test by finding the points where behaviour can be swapped. Relevant because vibe-coded codebases behave like legacy code.</p><div class="where">Cited in <a class="x" href="codebase-design.html#seams">Code Base Design</a></div></div></div>
+      <div class="book"><div class="spine"></div><div><p class="t">Domain-Driven Design</p><div class="a">Eric Evans · 2003</div><p>The source of “ubiquitous language” and “bounded context”, the ideas behind <code>GLOSSARY.md</code> and <code>GLOSSARY-MAP.md</code>.</p><div class="where">Cited in <a class="x" href="domain-language.html#why">Domain Language</a></div></div></div>
+      <div class="book"><div class="spine"></div><div><p class="t">Shape Up</p><div class="a">Ryan Singer · Basecamp, 2019</div><p>Finding the right shape of work and planning at the right fidelity: discussion, breadboards, wireframes, prototypes, working code. Free to read at <a class="x" href="https://basecamp.com/shapeup">basecamp.com/shapeup</a>.</p><div class="where">Cited in <a class="x" href="wayfinder.html#limits">Wayfinder</a></div></div></div>
+      <div class="book"><div class="spine"></div><div><p class="t">Refactoring</p><div class="a">Martin Fowler</div><p>Chapter 3, “Bad Smells in Code”, is the baseline of smells that <code>/code-review</code> checks for, such as Feature Envy, Shotgun Surgery and Middle Man.</p><div class="where">Cited in <a class="x" href="code-review.html#automated-review">Code Review</a></div></div></div>
+      <div class="book"><div class="spine"></div><div><p class="t">2015 Letter to Amazon Shareholders</p><div class="a">Jeff Bezos</div><p>Distinguishes Type 1 decisions (one-way doors) from Type 2 decisions (two-way doors), the basis of the <code>/pr</code> skill's Merge Danger section.</p><div class="where">Cited in <a class="x" href="code-review.html#human-review">Code Review</a></div></div></div>
+    </div>
+  </div><aside class="refs"></aside></div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

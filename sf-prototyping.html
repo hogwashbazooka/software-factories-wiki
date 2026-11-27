@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototyping · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-prototyping">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part Two › 6.17</div>
+    <div class="chapter-tag">Chapter 6.17</div>
+    <h1>Prototyping</h1>
+    <p class="lede">Anyone can iterate on a prototype through the ticket tracker, and the developer gets a draft PR plus the whole conversation.</p>
+    <p>So far the factory has handled bug reports and codebase improvements, not features. A prototype early on is hugely valuable, and agents are good at building them, especially when they start one themselves from an exploration. The hard part isn't the first prototype. It's that a prototype needs <b>iteration</b>, and that loop has to run through the factory.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="third-verdict"><span class="sec">§ 1</span>A third verdict</h2>
+    <p>The design starts from a runner that <b>explores a feature request</b>, as in <a class="x" href="sf-explore.html">Explore Before You Commit</a>. That exploration already has two verdicts:</p>
+    <ul>
+      <li><b>Complex:</b> post a comment on the ticket and leave it to a human.</li>
+      <li><b>Simple:</b> post a comment on the tracker and kick off an implement runner, which goes through the implement and review flow.</li>
+    </ul>
+    <p>Some requests are neither. They are visual, and the discussion can't move forward without something to look at. That is a third verdict: <b>a prototype is needed</b>. Instead of only leaving a comment to read, the factory should produce a rich asset that people can look at and react to.</p>
+    <figure class="narrow"><img src="assets/sf2-08-02.png" alt="Whiteboard titled Prototyping: a runner explores a feature request and branches three ways: if complex, post a comment on the ticket; if simple, post a comment on the tracker and kick off an implement runner; and a new, unfinished branch: if a prototype needed"><figcaption><b>Fig 6.17.1</b>The starting point: the third branch has nothing after it yet.</figcaption></figure>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="first-prototype"><span class="sec">§ 2</span>The first prototype</h2>
+    <p>When a prototype is needed, the orchestrator kicks off a <b>prototype runner</b>. It creates the prototype and, ideally, <b>deploys</b> it somewhere. A deployed prototype lets even a non-technical person click through everything the prototype offers, then give feedback.</p>
+    <p>Two things follow from the runner:</p>
+    <ul>
+      <li><b>A draft PR on the git host.</b> The prototype's code needs a home. A draft PR works, labelled specifically so nobody tries to merge it.</li>
+      <li><b>A comment on the tracker,</b> with a link to the prototype. It only makes sense to post it once the prototype actually exists.</li>
+    </ul>
+    <div class="figpair">
+      <figure><img src="assets/sf2-08s-01.png" alt="Whiteboard: from 'If a prototype needed', the orchestrator kicks off a prototype runner, which creates the prototype"><figcaption><b>Fig 6.17.2</b>The orchestrator kicks off a prototype runner.</figcaption></figure>
+      <figure><img src="assets/sf2-08s-02.png" alt="Whiteboard: the prototype runner saves the prototype as a draft PR on the git host and posts a comment on the ticket tracker"><figcaption><b>Fig 6.17.3</b>Code goes to a draft PR; the link goes to the tracker.</figcaption></figure>
+    </div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · /prototype</b>A prototype is “throwaway code that answers a question”. The skill picks one of two shapes: a <b>logic</b> prototype, a single shareable HTML file “that a non-developer can drive”, or a <b>UI</b> prototype with several radically different variations on one route. Either way it is captured on a throwaway branch out of main, with a pointer left on the issue. This is the same skill behind Wayfinder's <a class="x" href="wayfinder.html#ticket-types">prototype tickets</a>; here the factory runs it AFK instead of in a session with you.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="loop"><span class="sec">§ 3</span>Closing the loop</h2>
+    <p>Next, the <b>human reacts</b> to the prototype. They probably don't look at the code, but they certainly look at the deployed asset. They hear about it through the ticket tracker, roughly: <i>you were interested in this feature request; come back, there's something here to look at.</i></p>
+    <p>Their reaction has to travel all the way back to the prototype runner. One reasonable way:</p>
+    <ol class="steps">
+      <li>The human reacts to the prototype.</li>
+      <li>They post a <b>follow-up comment</b> on the ticket.</li>
+      <li>They <b>tag the agent</b> explicitly, which the orchestrator picks up.</li>
+    </ol>
+    <p>That kicks off another prototype runner, which gets the existing prototype and every comment made so far. The tracker comments are the <b>conversation history</b> the runner needs to rebuild the prototype. The runner box therefore becomes <b>Create/update the prototype</b>, and the orchestrator has to tell two signals apart: a ticket that already has a prototype, and one that has none.</p>
+    <figure class="narrow"><img src="assets/sf2-08s-04.png" alt="Whiteboard: the orchestrator kicks off a prototype runner, which saves the prototype as a draft PR and posts a comment on the tracker; the human reacts to the prototype and posts a follow-up comment tagging the agent, which loops back to the orchestrator"><figcaption><b>Fig 6.17.4</b>The follow-up comment loops back to the orchestrator.</figcaption></figure>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · A run never waits</b>The <code>software-factory</code> skill defines a run so that it “never waits for a human: it ends, and the human's later change to the ticket tracker or git host triggers a new run.” The prototype loop is exactly that: each runner finishes, and the tagged comment starts the next one.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="human-route"><span class="sec">§ 4</span>A human route in</h2>
+    <p>So far, the only way in is for an agent to explore a feature request and decide a prototype is needed. The finished design adds a <b>ticket tracker watcher</b>: a human tags an issue as <code>needs prototype</code>, and the orchestrator kicks off the prototype runner directly. It is a shortcut for when a person already knows that a prototype is what's needed.</p>
+    <figure><img src="assets/sf2-08s-07.png" alt="Finished Prototyping board: the exploration runner's prototype branch and a human tagging an issue as needs prototype both lead to the orchestrator, which kicks off a runner that creates or updates the prototype, saves it as a draft PR and posts a comment on the tracker; the human reacts and posts a follow-up comment tagging the agent, which loops back to the orchestrator"><figcaption><b>Fig 6.17.5</b>The finished prototyping loop, with both an agent route and a human route in.</figcaption></figure>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="non-technical"><span class="sec">§ 5</span>What the loop enables</h2>
+    <p>Someone can build a working prototype <b>entirely by interacting with the ticket tracker</b>:</p>
+    <ul>
+      <li>no local development environment</li>
+      <li>no real expertise</li>
+      <li>just reacting: I like this, I don't like this</li>
+    </ul>
+    <p>When they're done, the result sits on the git host as a draft PR, with code for a developer to look at. Crucially, the developer also gets the <b>full history of the person's opinions and wants</b>, straight from the ticket.</p>
+    <h3>Non-technical people and code</h3>
+    <p>Should non-technical people be allowed to write code? The course's answer is yes, and this is a good way in. The condition is a shared understanding of what they produce:</p>
+    <blockquote><p>“What they're shipping is more like a very detailed spec than working code.”</p></blockquote>
+    <p>Such a prototype shouldn't go straight to production. It runs through the proper system and gets proper code review. It can also feed a grilling session, or become part of a <a class="x" href="wayfinder.html">Wayfinder</a> map. Most organisations with people who want to create prototypes would benefit from a flow like this.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="lessons"><span class="sec">§ 6</span>Lessons for designing factories</h2>
+    <div class="terms">
+      <div class="term"><b>The iterative loop</b><span>A runner either creates or updates something, and the orchestrator follows the conversation to see how it's going. It adds a little complexity to the orchestrator, but it isn't hard to build.</span></div>
+      <div class="term"><b>A human route as well as an agent route</b><span>If an agent can trigger a workflow, you probably also need a way for a human to trigger it.</span></div>
+      <div class="term"><b>The tracker as a communication tool</b><span>The ticket tracker carries human-to-agent conversation, not just work items.</span></div>
+    </div>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="sf-slow-query.html"><small>← Previous</small>6.16 · The Slow-Query Monitor</a>
+    <a href="sf-implement-spec.html" style="text-align:right"><small>Next →</small>6.18 · Implement Spec</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

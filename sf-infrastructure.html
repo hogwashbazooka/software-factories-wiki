@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Infrastructure Do I Need? · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-infrastructure">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part Two › 6.10</div>
+    <div class="chapter-tag">Chapter 6.10</div>
+    <h1>What Infrastructure Do I Need?</h1>
+    <p class="lede">Five slots make a software factory. GitHub filled all of them; your own factory can fill each one separately.</p>
+    <p>Part One ended with a working <b>software factory</b> whose every moving part you could see. It wasn't yet <i>your</i> factory, though. Part Two takes the concepts into your own setup, your own workplace and your own infrastructure. The first step is to pull apart everything GitHub was quietly doing for us, so each piece can be replaced on its own.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="beyond-github"><span class="sec">§ 1</span>Why move beyond GitHub</h2>
+    <p>Part One used GitHub for everything. That made it a very good teaching tool, but GitHub is a paid service. Most of the projects you work on are private, so a factory running on GitHub Actions ends up paying Actions pricing.</p>
+    <p>To rebuild the factory elsewhere, you first need to name the parts GitHub gave you. The course breaks a working factory into five of them. Once they're named, Part Two applies them to your workplace in a brainstorming session, then works out what your factory will actually do, and ends with a <b>spec</b> for a factory you can hand to an agent to build and run.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="five-pieces"><span class="sec">§ 2</span>The five pieces</h2>
+    <figure><img src="assets/sf2-01-01.png" alt="Five labelled rows: Ticket Tracker, Git Host, Runner, Orchestrator and Observability Platform, each with a one-line description"><figcaption><b>Fig 6.10.1</b>The five parts of software factory infrastructure.</figcaption></figure>
+    <div class="terms">
+      <div class="term"><b>Ticket tracker</b><span>Where tasks are tracked and agent–human communication happens</span></div>
+      <div class="term"><b>Git host</b><span>Where your branches, PRs and reviews live</span></div>
+      <div class="term"><b>Runner</b><span>The machine where your agents do their work</span></div>
+      <div class="term"><b>Orchestrator</b><span>Keeps track of your runners, triggers them and handles errors</span></div>
+      <div class="term"><b>Observability platform</b><span>Lets you see the whole factory, to measure costs and success rates</span></div>
+    </div>
+    <p>In the Part One factory, GitHub fills every one of these slots, though it only half fills the last:</p>
+    <figure><img src="assets/sf2-01-11.png" alt="The five rows mapped to GitHub: Ticket Tracker and Git Host to GitHub, Runner and Orchestrator to GitHub Actions, Observability Platform to 'GitHub Actions - ish', with Langfuse, LangSmith and Model Provider listed as alternatives"><figcaption><b>Fig 6.10.2</b>The Part One factory: GitHub in every slot, and only “GitHub Actions – ish” for observability.</figcaption></figure>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · One language for the factory</b>The <code>/software-factory</code> skill (<a class="x" href="../cohort-005-project/.agents/skills/software-factory/SKILL.md">SKILL.md</a>) is the shared vocabulary for designing a factory, and the rest of Part Two uses its terms:</p><ul><li><b>Task</b>: a kind of work the factory performs, defined once and run many times (review, explore, implement…). A CI workflow file is where a task is wired up, not the task itself.</li><li><b>Trigger</b>: the event that starts a run: a change in the ticket tracker or git host, a clock in the orchestrator, or another run.</li><li><b>Run</b>: one execution of a task on one runner, from trigger to finish. A run never waits for a human; it ends, and the human's later change triggers a new run.</li><li><b>Runner</b>: the disposable machine a run executes on.</li></ul><p style="margin-top:8px">Each service is a <b>slot</b> filled with a product. One product can fill several slots, as GitHub does here.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="tracker-and-host"><span class="sec">§ 3</span>Ticket tracker and git host</h2>
+    <h3>Ticket tracker</h3>
+    <p>Every factory needs a human-to-agent interface: somewhere tasks are tracked, users give feedback, and agents and humans talk. In Part One that's GitHub Issues, but Jira, Linear, Trello, Asana or any tracker where both users and agents can read and update tickets will do. GitHub has a CLI agents can drive; Linear and Jira have MCP servers. Every one of these tools is racing to make agents good contributors.</p>
+    <p>Any tracker works if it has:</p>
+    <ul>
+      <li>a list of tickets</li>
+      <li>a way to assign tickets to different people</li>
+      <li>labels, or some other way to organise them</li>
+      <li>a way for the agent to access it</li>
+    </ul>
+    <h3>Git host</h3>
+    <p>Once work is tracked, you need a place for branches and PRs and for deciding whether something gets merged. In Part One that's GitHub again. Alternatives include <b>GitLab</b>, <b>Bitbucket</b> (usually paired with Jira in an Atlassian shop), and self-hosted <b>Forgejo</b> or <b>Gitea</b> for code that can't leave your network.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Surveys by type</b>Each slot has a survey next to the skill that groups products by type. <a class="x" href="../cohort-005-project/.agents/skills/software-factory/TICKET-TRACKERS.md">TICKET-TRACKERS.md</a> separates the <b>git-host tracker</b> (GitHub Issues, where labels are the dependable router), the <b>agent-native dev tracker</b> (Linear, Jira, where agents are first-class assignees and “moved to Ready” is a clean trigger), open-source trackers and general work tools. <a class="x" href="../cohort-005-project/.agents/skills/software-factory/GIT-HOSTS.md">GIT-HOSTS.md</a> separates <b>all-in-one platforms</b> (GitHub, GitLab), <b>suite git hosts</b> (Bitbucket, Azure DevOps), <b>self-hosted</b> ones and review-first ones such as Gerrit. Every survey is dated and says it may be out of date: use it for orientation, then research current products and prices.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="runner"><span class="sec">§ 4</span>Runner</h2>
+    <p>With tickets tracked and code hosted, the agent needs somewhere to work. The <b>runner</b> is the sandboxed environment where the agent actually does its thing. In Part One it's GitHub Actions: free space on a disposable machine.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Run</b>One execution on a runner. For example, one run reviewed a pull request, and it ran on the GitHub Actions runner.</p></div></div>
+    <p>Runner services are springing up everywhere. <b>E2B</b> and <b>Daytona</b> give you real sandboxes like Actions does, but you can do anything with them: spawn one programmatically, run your agent in it, shut it down. Or you can rent your own <b>VPS</b> that spins up a fresh container for each run.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Runners are disposable</b>Make the runner as disposable as possible. Any state a run creates either goes back to the git host as commits, branches and PRs, or is stored in the ticket tracker. Nothing should live on the runner.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Five runner types</b><a class="x" href="../cohort-005-project/.agents/skills/software-factory/RUNNERS.md">RUNNERS.md</a> sorts runners into five types, by who owns the agent loop and who owns the machine. Runner choice is per run: a cheap CI runner for review runs and a microVM for implementer runs is a normal design.</p></div></div>
+    <div class="tbl"><table>
+      <tr><th>Type</th><th>Agent loop</th><th>Machine</th><th>Also fills</th></tr>
+      <tr><td><b>CI runner</b> (GitHub Actions)</td><td>yours, inside the CI job</td><td>CI vendor's, or yours</td><td>orchestrator, observability platform</td></tr>
+      <tr><td><b>MicroVM API</b> (E2B, Daytona, Vercel Sandbox)</td><td>yours</td><td>provider's</td><td>nothing</td></tr>
+      <tr><td><b>Bundled agent platform</b> (Claude Code cloud, Codex cloud)</td><td>vendor's</td><td>vendor's</td><td>part of orchestrator, observability platform</td></tr>
+      <tr><td><b>Bring-your-own worker</b></td><td>vendor's</td><td>yours</td><td>part of orchestrator, observability platform</td></tr>
+      <tr><td><b>Own VPS or containers</b> (Fly Machines, Hetzner)</td><td>yours</td><td>yours</td><td>nothing</td></tr>
+    </table></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="orchestrator"><span class="sec">§ 5</span>Orchestrator</h2>
+    <p>Something has to keep track of all those runners and keep them working in parallel. The <b>orchestrator</b> tracks your runners, triggers them on certain events, and handles errors. In Part One, GitHub Actions does this for free: label an issue <code>agent:explore</code> or <code>agent:implement</code> and Actions sets up the runner.</p>
+    <p>Other ways to fill the slot:</p>
+    <ul>
+      <li><b>A CI platform</b>, as in Part One: GitHub Actions, GitLab or similar.</li>
+      <li><b>Your own orchestrator</b>: a server with a database. OpenAI's <b>Symphony</b> is a spec for exactly this, and a particularly good one.</li>
+      <li><b>A hosted agent platform</b>: if your company has invested heavily in one agent or harness, use its hosted platform, such as Claude Code on the web.</li>
+    </ul>
+    <p>Whatever fills it, the orchestrator must be able to:</p>
+    <ul>
+      <li>trigger runners</li>
+      <li>listen to outside data</li>
+      <li>run loops, such as schedules</li>
+    </ul>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Orchestrator</b>“The component that receives triggers, starts runs on runners, and records which runs are queued, in flight or finished.” The skill asks you to avoid <i>dispatcher</i>, <i>scheduler</i> and <i>control plane</i> as names for it.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="observability"><span class="sec">§ 6</span>Observability platform</h2>
+    <p>Finally, you need to see the whole factory and measure costs and success rates. GitHub Actions only sort of does this. You can dig into individual runs, but there are no global metrics: you can't see that one approach is working and another isn't.</p>
+    <p>Langfuse and LangSmith are two of many tools for this, with more observability startups appearing all the time. If you've committed to one model provider, its own observability tools are a natural choice. And if you're building your own orchestrator anyway, you may bundle observability into it, since the orchestrator already tracks every runner.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · A deliberate none</b>The skill calls this slot optional: the product filling the runner or orchestrator slot often shows enough on its own. <a class="x" href="../cohort-005-project/.agents/skills/software-factory/OBSERVABILITY-PLATFORMS.md">OBSERVABILITY-PLATFORMS.md</a> splits the options by what the human needs to see inside a run:</p><ul><li><b>None</b>: the CI run page or sandbox dashboard is enough. Most factories start here.</li><li><b>LLM and agent tracing platform</b> (Langfuse, LangSmith, Braintrust): each run as a tree of model and tool calls, with cost per run.</li><li><b>General APM and logging backend</b> (Datadog, Grafana, Honeycomb): the stack you already pay for, with an agent view added.</li><li><b>LLM gateway</b> (LiteLLM, Portkey): a logging proxy in front of the model. It sees model calls only, not tool calls.</li></ul><p style="margin-top:8px">A run never acts on what the platform shows until something writes it into the ticket tracker or git host.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="priorities"><span class="sec">§ 7</span>Which decisions come first</h2>
+    <p>The five pieces are listed in the best teaching order, which is also the order of priority for deciding them:</p>
+    <ol class="steps">
+      <li><b>Ticket tracker.</b> Your team almost certainly has one already, and migrating is probably out of the question. Work with what you've got.</li>
+      <li><b>Git host.</b> A massive lift to move. Again, work with what you've got.</li>
+      <li><b>The bottom three.</b> This is where the real decisions are, because it's likely new infrastructure, or existing infrastructure such as virtual machines or cloud containers used in a new way.</li>
+    </ol>
+    <figure><img src="assets/sf2-01-13.png" alt="The five rows with an empty right-hand column; Runner and Orchestrator carry red P1 badges and Observability Platform a yellow P2 badge"><figcaption><b>Fig 6.10.3</b>Runner and orchestrator are P1; the observability platform is P2.</figcaption></figure>
+    <p>So the ticket tracker and git host are usually decided already. The runner and the orchestrator are <b>P1</b>. The observability platform is <b>P2</b>, and arguably optional until the factory has proved its worth.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 8 -->
+  <div class="row"><div>
+    <h2 id="worked-example"><span class="sec">§ 8</span>A worked example</h2>
+    <p>The course demonstrates a setup it has been running for a while and that works well:</p>
+    <figure><img src="assets/sf2-01-14.png" alt="The five rows mapped to Linear, GitHub, Daytona, Custom Server and Langfuse"><figcaption><b>Fig 6.10.4</b>An example stack: Linear, GitHub, Daytona, a custom server and Langfuse.</figcaption></figure>
+    <div class="tbl"><table>
+      <tr><th>Slot</th><th>Choice</th><th>Why</th></tr>
+      <tr><td><b>Ticket tracker</b></td><td>Linear</td><td>Excellent, with a nice UI for fiddling with tasks</td></tr>
+      <tr><td><b>Git host</b></td><td>GitHub</td><td>No reason to move off it</td></tr>
+      <tr><td><b>Runner</b> (P1)</td><td>Daytona</td><td>Starts up extremely fast, customisable, and sandboxes well. The pricing structure is a little odd.</td></tr>
+      <tr><td><b>Orchestrator</b> (P1)</td><td>Custom server</td><td>A fairly simple process that schedules work in Daytona, built on Sandcastle</td></tr>
+      <tr><td><b>Observability platform</b> (P2)</td><td>Langfuse</td><td>Observability across all runs</td></tr>
+    </table></div>
+    <p>The custom server takes real work to keep reliable, and it's a little buggy, which is one reason the course didn't make it the default. The other is that this is a <b>build-versus-buy</b> decision, and the course didn't want to mandate one tool.</p>
+    <h3>How the pieces fit together</h3>
+    <ol class="steps">
+      <li>A ticket comes in on Linear, which the orchestrator monitors.</li>
+      <li>The orchestrator starts a runner, which completes its task.</li>
+      <li>The runner opens a PR on the git host, or just comments back on the ticket.</li>
+      <li>All of that data flows into the observability platform, so you can see what's happening as it happens.</li>
+    </ol>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Buy the services, build the tasks</b>The tasks carry your design; the services are generic. The skill favours an off-the-shelf ticket tracker because it's robust, people already know it, and outside users are easy to let in. A design is finished when every slot names a product (or, for observability, a deliberate none).</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="sf-chaining.html"><small>← Previous</small>6.9 · Chaining the Whole Factory</a>
+    <a href="sf-choosing-infra.html" style="text-align:right"><small>Next →</small>6.11 · Choosing Your Infrastructure</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

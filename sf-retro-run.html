@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro a Run · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-retro-run">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part One › 6.7</div>
+    <div class="chapter-tag">Chapter 6.7</div>
+    <h1>Retro a Run</h1>
+    <p class="lede"><code>/retro</code> works on remote runs too. Point it at the run logs and tune the factory to how you want it.</p>
+    <p>The factory has produced a PR, and the review agent has reviewed it. The result works, but the review isn't as good as it could be. The verdict is a wall of text, it repeats the inline comments, and the action logs are full of detail that shows where the agents struggled. So the next step is a retrospective on the factory itself.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#retro">retro</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="remote-retro"><span class="sec">§ 1</span>Retros aren't only for local sessions</h2>
+    <p>Locally, <a class="x" href="code-review.html#retro"><code>/retro</code></a> reads the session files your harness saves on your machine. A remote run leaves the same kind of raw material behind: its <b>run logs</b> in GitHub Actions, with every turn, tool call and tool result. The skill doesn't care where the logs live. Give it the run URLs and it reads them.</p>
+    <figure class="narrow"><img src="assets/sf1-07-01.png" alt="Two kinds of agents: local agents run on your computer and are great for HITL; remote agents run in sandboxes and are great for AFK"><figcaption><b>Fig 6.7.1</b>Local agents suit HITL work, remote sandboxes suit AFK work. <code>/retro</code> works on both.</figcaption></figure>
+    <p>A retro on one PR needs the two runs that produced it: the <b>implement run</b> that opened the PR, and the <b>review run</b> that found and pushed fixes. Runs of sibling workflows that were skipped (they fire on any label change) can be ignored.</p>
+    <p>The prompt passes both run URLs, then says how you feel about the result. Tell the agent what you care about, so it doesn't only report what it happens to notice:</p>
+    <div class="prompt"><header>Prompt · retro a remote run</header><pre><span class="sk">/retro</span> &lt;review-run-url&gt; &lt;implement-run-url&gt; I found that the code review contains a lot of duplication between the summary and the code comments. The code review also pulled up a bunch of stuff that we could potentially add into coding standards. You should also check out the runs themselves to check for any inefficiencies.</pre></div>
+    <p>Three things are in there: the duplication you spotted, the rules the review surfaced, and an open request to look for inefficiencies in the runs themselves.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="review-problems"><span class="sec">§ 2</span>What was wrong with the review</h2>
+    <figure><img src="assets/sf1-07-02.png" alt="A long PR review comment on GitHub headed Standards: CHANGES REQUESTED, listing fixed findings and a long list of findings left for the human"><figcaption><b>Fig 6.7.2</b>The verdict before the retro: a long wall of text under the Standards heading.</figcaption></figure>
+    <ul>
+      <li><b>A wall of text.</b> The verdict is far longer than a human wants to read. A skill such as <code>show-me</code> could make it simpler.</li>
+      <li><b>Duplicated findings.</b> Each finding left for the human appears twice: once as an inline comment on the code, and again in full in the verdict.</li>
+      <li><b>A useful wish list.</b> At the end of the verdict, <b>Rules this review wanted and could not find</b> lists rules the reviewer wanted to apply but couldn't find in the standards. There are good ideas in it, and it's written for the retro to read.</li>
+    </ul>
+
+    <h3>The reviewer isn't aggressive enough</h3>
+    <p>There's a less obvious problem too: the reviewer didn't fix enough. A module with no tests and a shallow interface, some duplicated code, a server module depending on a UI component: all of these could have been fixed with a commit. Instead they were handed back to the human.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Key idea</b>If automated review isn't aggressive enough, human review slows down. Every finding the reviewer could have fixed, but passed on, is work for the person merging.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="findings"><span class="sec">§ 3</span>What the retro found</h2>
+    <p>The retro comes back with findings ordered by severity. The first is the one you pointed out.</p>
+    <figure><img src="assets/sf1-07s-02.png" alt="Terminal output of the retro: item 1, the verdict repeats every inline comment, with what happened, the root cause in review.ts, and a fix in prompt.md and review.ts"><figcaption><b>Fig 6.7.3</b>Finding 1: the verdict repeats every inline comment, with its root cause and a fix.</figcaption></figure>
+    <p><b>The verdict repeats every inline comment.</b> The root cause is in the code: the review script dropped any comment whose line wasn't in the diff, so the verdict was the only place a finding was sure to survive, and the agent wrote everything twice to be safe. The fix gives each finding one home. In <code>prompt.md</code> the agent writes only the entries it <i>fixed</i>, with one line of reasoning per axis. The script adds the findings left for the human from its structured output.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · The verdict after the retro</b>The review prompt (<a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/review/prompt.md">review/prompt.md</a>) now asks for “one line of reasoning, then each finding you fixed, worst first: its commit, citing the rule by heading”, under <b>Standards</b> and <b>Spec</b>. The workflow adds the findings left for the human: “They appear there once, not in your text.”</p></div></div>
+
+    <h3>Inefficiencies in the runs</h3>
+    <p>The run logs show things that would be painful to pick through by hand, and a retro is very good at finding them:</p>
+    <div class="tbl"><table>
+      <tr><th>What happened</th><th>Fix</th></tr>
+      <tr><td>Both runs called <code>agent-browser</code>, found it missing, then installed it and downloaded Chromium mid-session.</td><td>A workflow step that installs it, with its Chrome cached.</td></tr>
+      <tr><td>Both runs worked out from scratch how to sign in as an enrolled student.</td><td>A short section on signing in.</td></tr>
+      <tr><td>The reviewer posted screenshots that showed nothing useful.</td><td>In the review prompt: screenshot what your own fixes change, and check the PR's after-state in the browser.</td></tr>
+    </table></div>
+    <p>The cache matters: without it, every run downloads Chrome again.</p>
+<pre class="code">- name: Cache agent-browser's Chrome
+  uses: actions/cache@v4
+  with:
+    path: ~/.agent-browser/browsers
+    key: agent-browser-0.27.0-${{ runner.os }}
+
+- name: Install agent-browser
+  run: |
+    npm install -g agent-browser@0.27.0
+    agent-browser install</pre>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="checks-vs-review"><span class="sec">§ 4</span>When checks and review disagree</h2>
+    <p>The token check in the pre-commit hook forced a refactor late in the implement run: about seven minutes in, with the feature finished, the agent learned that it couldn't commit an oversized file, and spent the rest of the run moving code. Then the reviewer flagged that refactor as <b>scope creep</b>, because the issue didn't ask for it.</p>
+    <figure class="narrow"><img src="assets/sf1-07s-03.png" alt="Three layers: automated checks are deterministic checks on code quality; automated review is LLM-as-a-judge on the output; human review is a human checking the code"><figcaption><b>Fig 6.7.4</b>The three layers. Here, automated checks and automated review pulled in opposite directions.</figcaption></figure>
+    <p>The automated checks and the automated review disagree. The retro's fix is a coding standard that settles it:</p>
+    <blockquote><p>“A split the token check forced is in scope for any ticket. Confirm that no behavior changed and do not flag it as scope creep.”</p></blockquote>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the coding standards · A split the token check forced is in scope</b>The rule as it landed in <a class="x" href="../cohort-005-project/CODING_STANDARDS.md">CODING_STANDARDS.md</a>: a one-line fix to an oversized file arrives with a split, and “that split belongs to every ticket. Review it as a move: the code arrives unchanged in its new home, and the new files follow every rule here, function length included.”</p></div></div>
+
+    <h3>Not on every file edit</h3>
+    <p>The retro also suggested a line in the implement prompt: before editing a file, run the token script on it, and if it fails, do the split first as its own commit. That's the same reason the factory uses a pre-commit hook rather than harness hooks: a check that fires on every file edit is too frequent and too noisy for the agent. Batching checks until commit time works better.</p>
+    <figure class="narrow"><img src="assets/sf1-07s-04.png" alt="A timeline of four file edits followed by a commit, with the check bracketed at the commit"><figcaption><b>Fig 6.7.5</b>Many file edits, one commit. Checks run at the commit, not on every edit.</figcaption></figure>
+    <p>A short warning in <code>AGENTS.md</code> is enough, so the implementer knows in advance. The agent's first attempt still told it to run the script before editing a large file, which was exactly the heavy version. After a correction, the line reads:</p>
+<pre class="code">The pre-commit hook refuses any file over 5000 tokens, including one you only touched, so editing a large file means splitting it in the same change.</pre>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="checks-and-standards"><span class="sec">§ 5</span>Sorting rules into checks and standards</h2>
+    <p>The retro takes the reviewer's wish list and sorts it. The <b>mechanical</b> rules become automated checks:</p>
+    <div class="tbl"><table>
+      <tr><th>Rule</th><th>Check</th></tr>
+      <tr><td>Server modules don't import from app components</td><td>A dependency-cruiser rule</td></tr>
+      <tr><td>Parse input with Zod, not <code>Number()</code></td><td>A custom Oxlint rule in <code>lint-rules/</code></td></tr>
+      <tr><td>A route doesn't query data a module owns</td><td>Another boundaries check</td></tr>
+      <tr><td>A new module ships with tests</td><td>A file system check: every module has a tests folder with tests in it</td></tr>
+    </table></div>
+    <p>All of these are simple and fast. And once checks live in the repo, the agent knows they're on the table as an option in future runs and future retros.</p>
+
+    <h3>The judgment calls</h3>
+    <p>The rest can't be checked mechanically, so they go into the coding standards:</p>
+    <ul>
+      <li><b>Key a controlled field by the entity it edits.</b> This would have prevented the real bug of the run, where lesson A's draft overwrote lesson B's note.</li>
+      <li><b>Client and server share one normalisation function</b> for trimming and limits. This would have prevented an “Unsaved changes” state that never cleared.</li>
+      <li><b>A PR that reverses a <i>why</i> comment says so.</b> (See <a class="x" href="#why-comments">§ 6</a>.)</li>
+    </ul>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">The pattern</b>A bug gets through to review. The retro turns it into a coding standard, so the reviewer catches that kind of bug next time.</p></div></div>
+
+    <h3>Dropping a check with a huge exemption list</h3>
+    <p>Before building, a scan found 24 routes that import a module and also import <code>~/db</code> and <code>drizzle-orm</code>. The route check would have needed a massive exemption list from day one. So it was dropped, and the rule went into the coding standards instead.</p>
+    <p>Three checks shipped, each tried on a throwaway file first:</p>
+    <div class="tbl"><table>
+      <tr><th>Rule</th><th>Check</th></tr>
+      <tr><td>Parse request input with Zod, not <code>Number()</code></td><td><code>input/no-number-coercion</code> in <a class="x" href="../cohort-005-project/lint-rules/input.js">lint-rules/input.js</a></td></tr>
+      <tr><td>Server code doesn't import components</td><td><code>server-code-no-components</code> in dependency-cruiser</td></tr>
+      <tr><td>Every module has tests</td><td><code>npm run lint:modules</code> (<a class="x" href="../cohort-005-project/scripts/check-module-tests.js">check-module-tests.js</a>)</td></tr>
+    </table></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="why-comments"><span class="sec">§ 6</span>Why comments</h2>
+    <p>The rule about <b>why comments</b> needed explaining. On <code>main</code>, the lesson route had a comment above the note saying it sits under the video so the student can write while they watch. That comment was the only record of a <b>product decision</b>. The implementer moved the note down and deleted the comment along with the old line.</p>
+    <p>The rule says: when a PR changes a decision that a why comment records, name the reversal in the PR description, and replace the comment with the new reason if the code still needs one.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Why comment</b>A code comment that records <i>why</i> the code is the way it is, often a product decision, rather than what it does.</p></div></div>
+
+    <h3>The course's take: why comments belong in ADRs</h3>
+    <p>Product decisions are better kept out of comments, and in <a class="x" href="domain-language.html#adrs">ADRs</a> if they need to exist at all. Comments go stale quickly. A lot of why information or product decisions in comments is a sign that the workflow isn't working, and that should be flagged in the PR. Those comments can then be removed fairly aggressively, and turned into ADRs where they matter.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="closing-loop"><span class="sec">§ 7</span>Shipping it and closing the loop</h2>
+    <p>The change is fairly large. It could have become a spec and tickets, but the work isn't complicated, so it fits in one session without heading into the <a class="x" href="glossary.html#dumb-zone">dumb zone</a>. It lands as a separate PR to <code>main</code>.</p>
+    <figure><img src="assets/sf1-07s-06.png" alt="GitHub PR titled 'Make the reviewer fix more, list its findings once, and add the checks it asked for', with a summary explaining that each unfixed finding now appears once"><figcaption><b>Fig 6.7.6</b>The PR from the retro: the reviewer fixes more, lists each finding once, and gains new checks.</figcaption></figure>
+    <p>The agent didn't test the workflow changes, and couldn't: workflows run from the default branch, so they only change once the PR is merged. It describes the change as a <a class="x" href="glossary.html#two-way-door">two-way door</a> whose <a class="x" href="glossary.html#blast-radius">blast radius</a> is only the factory.</p>
+
+    <h3>Retro bigger chunks</h3>
+    <p>You don't have to point <code>/retro</code> at a single PR. Ask it to look at the last 10 implement runs, or the last 20 review runs. Each retro makes runs more efficient and tunes the factory to how you want it. Human review feeds back into automated review and automated checks.</p>
+    <blockquote><p>“It is the circle of life, folks.”</p></blockquote>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="sf-build-review.html"><small>← Previous</small>6.6 · Splitting Build From Review</a>
+    <a href="sf-explore.html" style="text-align:right"><small>Next →</small>6.8 · Explore Before You Commit</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

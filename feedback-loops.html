@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feedback Loops · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="feedback-loops">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Part 1 › Chapter 5</div>
+    <div class="chapter-tag">Chapter 5</div>
+    <h1>Feedback Loops</h1>
+    <p class="lede">Trade tokens for CPU cycles. Give away probabilism, get determinism.</p>
+    <p>Agents gather feedback from their environment and act on it. That feedback comes from two places: <b>automated checks</b> that fail in useful ways, and <b>data sources</b> that give the agent better information. This chapter improves both.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#retro">retro</a><a class="chip skill" href="skills.html#mutation-testing">mutation-testing</a><a class="chip skill" href="skills.html#diagnosing-bugs">diagnosing-bugs</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="determinism"><span class="sec">§ 1</span>Determinism first</h2>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Principle</b>When you can choose between deterministic and non-deterministic, pick determinism.</p></div></div>
+    <p>So coding standards should become <b>automated checks</b> wherever possible. A big <code>CODING_STANDARDS.md</code> also collects sediment: stale rules pile up over time. Code review has more headroom than implementation, but you still want to take pressure off it where you can.</p>
+
+    <h3>Pruning CODING_STANDARDS.md with /retro</h3>
+    <p><code>/retro</code> normally reviews previous sessions. Here it doesn't need to scan any, so say so in the prompt. You only want it to apply its built-in rules to spot oddities in the file.</p>
+    <div class="prompt"><header>Prompt · prune coding standards</header><pre>Use <span class="sk">/retro</span>, but do not scan any previous sessions. Look only at CODING_STANDARDS.md. For each rule, either delete it or turn it into an automated check. Don't implement any checks yet. Give me a list of ideas for the checks instead.</pre></div>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Using a skill for its reference material</b>Most skills have two halves: a list of <b>steps</b> to complete, and <b>reference material</b> explaining what the skill is trying to achieve and how. Here <code>/retro</code> is used only for its reference material. That's a perfectly legitimate way to use a skill: agents are good at working out what you actually want from the skill you call.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="pre-commit"><span class="sec">§ 2</span>The pre-commit hook</h2>
+    <p>Run deterministic checks in a <b>git pre-commit hook</b>. Many people run checks on every file edit instead, but that's slow, noisy and wastes tokens, because an agent makes a lot of edits per session. Running at commit time batches the feedback.</p>
+    <blockquote><p>“Whenever I add one, I'm trading tokens for CPU cycles. I'm giving away probabilism and getting determinism.”</p></blockquote>
+
+    <h3>Capping file size</h3>
+    <p>Go beyond linters. One of the most useful checks is custom and very simple: agents build enormous files, and a 10,000-token file is hard for an agent to navigate. So cap file size at <b>5,000 tokens</b>, which leaves a comfortable margin. The prompt below takes the gist of the <code>/retro</code> results as input:</p>
+    <div class="prompt"><header>Prompt · pre-commit hook with token cap</header><pre>https://gist.github.com/mattpocock/9ccd6319bb565428e01ceeaa9fbd0514 I want you to create a precommit hook that checks for prettier like we have described in the gist. Also, in this precommit hook, I want you to write a custom script that checks whether the file is over five thousand tokens. If it's over five thousand tokens, we should error and we should provide some guidance to the agent on how it should split up that file. You can use a cheap calculation to determine the tokens, such as bytes divided by four.</pre></div>
+    <p>The agent installed two packages:</p>
+    <ul>
+      <li><b>Husky</b>: a simple way to set up and manage pre-commit hooks in JavaScript projects. Raw git hooks work too; Husky just makes them easier.</li>
+      <li><b>lint-staged</b>: a popular CLI that runs commands only on the files staged for the commit.</li>
+    </ul>
+    <p>The token check should return a <b>very detailed message</b> on how the agent should split the file. The one in the course project (<a class="x" href="../cohort-005-project/scripts/check-file-tokens.js">check-file-tokens.js</a>) reads, in part:</p>
+<pre class="code">Split each file before you commit. Do not delete code or squash it onto fewer
+lines to get under the limit.
+
+How to split:
+- Find the seams. Look for groups of functions, components, or tests that
+  change together and share little with the rest of the file.
+- Route modules (app/routes/*): keep the loader, action, and page component in
+  the route file. Move the business logic into a module in app/modules/ and
+  sub-components into their own files in app/components/.
+- Tests: split by the behaviour under test, one file per area […]
+
+When you are done, run `npm run check` and commit again.</pre>
+
+    <h3>Files that are already too big</h3>
+    <p>About 15 files were already over the limit. Because the check only looks at <b>staged</b> files, they only block a commit when someone edits them. That's another reason to use a pre-commit hook: you can adopt the rule today, and whenever a large file is touched, the agent touching it splits it.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="row"><div>
+    <h3>A strict time budget</h3>
+    <p>The pre-commit hook is not your last chance before production. It gives quick feedback to whoever is committing, agent or human. Most projects also have <b>CI</b>: a remote server that runs checks on every PR into main. So the hook doesn't need to run everything, and if it does, it slows every commit, especially with the test suite in it.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Keep pre-commit under ~3 seconds</b>Put anything that takes minutes on CI. If the agent added something slower to the hook, tell it to take it out, and have it time the checks to prove the budget holds.</p></div></div>
+    <p>For some commits, such as formatting-only changes, the agent may suggest skipping the hook once with <code>HUSKY=0</code>. That's handy, but it also shows that agents can bypass pre-commit hooks. The hook isn't a hard gate. <b>CI is the only real hard stop.</b></p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="speed"><span class="sec">§ 3</span>Speeding up checks</h2>
+    <p>People massively underestimate how much automated checks slow an agent down. Making checks faster pays off hugely. There are two levers: <b>faster tools</b>, and running checks <b>in parallel</b> instead of one after another. If all checks take about as long as each other, running them in parallel takes roughly a third of the time.</p>
+    <div class="prompt"><header>Prompt · faster, parallel checks</header><pre>I want you to take a look at the automated checks in our repo that are running pre-commit. I want to look for two opportunities. First, to replace the ones that we have with faster versions, so possibly replacing Prettier with Biome, maybe going to version seven of TypeScript that runs 10x faster. And then I want you to look at doing more in parallel. Remember that I have a three second budget for the pre-commit hook. Let's see how much we can squeeze into that budget.</pre></div>
+    <div class="compare">
+      <div><h4>TypeScript 7</h4><p>Rewritten in native code, so it's often about 10× faster.</p></div>
+      <div><h4>Biome</h4><p>A faster alternative to Prettier, written in native code instead of JavaScript.</p></div>
+    </div>
+
+    <h3>Tests don't belong in the hook</h3>
+    <p>Every check slows down as the repo grows, so watch them against the budget. The test runner (Vitest) is the one that will go over: even a lightly tested repo already stretches the limit. Move tests out of the hook and into CI. They still run in <code>npm run check</code>.</p>
+
+    <h3>The final hook</h3>
+    <p>Four checks run in parallel, with caches, in under a second on a small commit (<a class="x" href="../cohort-005-project/scripts/pre-commit.sh">scripts/pre-commit.sh</a>):</p>
+    <div class="tbl"><table>
+      <tr><th>Check</th><th>What it does</th></tr>
+      <tr><td><b>lint-staged</b></td><td>Staged files only: Biome formatting, the token cap, Oxlint for JS/TS, Prettier for Markdown</td></tr>
+      <tr><td><b>typecheck</b></td><td>TypeScript, using a cache</td></tr>
+      <tr><td><b>boundaries</b></td><td>dependency-cruiser enforces <a class="x" href="codebase-design.html#rescuing">deep-module boundaries</a></td></tr>
+      <tr><td><b>modules</b></td><td>Fails if any module in <code>app/modules/</code> has no tests</td></tr>
+    </table></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="lint-rules"><span class="sec">§ 4</span>Custom lint rules</h2>
+    <p>Use <b>Oxlint</b> rather than ESLint: it's much faster. Custom rules let you encode very targeted protections. For example, this prompt turns a SQL injection into a rule:</p>
+    <div class="prompt"><header>Prompt · targeted lint rule</header><pre>There is currently a security leak inside courses.tsx. Can you spot it? I want to prevent this ever happening again, but I don't want to prevent the usage of sql.raw in the repo. Instead, I want a highly targeted lint rule that prevents any dynamic strings being passed in to sql.raw.</pre></div>
+    <p>The agent found the leak: the user's search value was interpolated into <code>sql.raw</code>.</p>
+<pre class="code">sql.raw(`(title LIKE '%${search}%' OR description LIKE '%${search}%')`)</pre>
+    <p>The resulting rule (<a class="x" href="../cohort-005-project/lint-rules/sql-raw.js">lint-rules/sql-raw.js</a>) only accepts string literals and template literals without <code>${}</code>. Dynamic values have to go through the parameterising <code>sql``</code> tag. A rule's code can be complicated and hard to write by hand, but the agent writes it cheaply, and its error messages are terse and token-efficient.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">When custom rules fit</b>They're superb whenever a problem can be detected just by looking at the code. <code>/retro</code> is good at spotting whether a standard belongs in automated review, or can be turned into an automated check with a creative rule like this.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="mutation-testing"><span class="sec">§ 5</span>Mutation testing</h2>
+    <p>Passing tests tell you the suite is green. They don't tell you whether it would notice if your code were wrong. Mutation testing <b>grades the test suite itself</b>. It changes your code on purpose, for example flipping <code>===</code> or turning <code>-</code> into <code>+</code>, then reruns your tests. If they stay green, that <b>mutant survived</b>, and you have a hole in your tests.</p>
+    <p>It's slow, because the suite reruns for every mutant. The course script uses <b>Stryker</b> and only mutates the lines you changed, which keeps it fast enough to use routinely:</p>
+<pre class="code">"test:mutation": "tsx scripts/mutate-diff.ts"</pre>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the script · What counts as “changed”</b>A line is touched if a commit changed it since your diff base, if it's staged or unstaged in the work tree, or if it's in an untracked file. You can also name files or directories to grade every line in them: <code>npm run test:mutation -- app/lib</code>. See <a class="x" href="../cohort-005-project/scripts/mutate-diff.ts">scripts/mutate-diff.ts</a>.</p></div></div>
+
+    <h3>The /mutation-testing skill</h3>
+    <p>Its description makes the agent load it only when reading the report, after running <code>npm run test:mutation</code>. It tells the agent how to handle each surviving mutant:</p>
+    <blockquote><p>“For each one, either tighten the test until it fails against <code>replacement</code>, or state why that behaviour is unspecified and the mutant is accepted.”</p><cite>The /mutation-testing skill</cite></blockquote>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Reading the report</b>Query <code>reports/mutation/mutation.json</code> with <code>jq</code> for survivors. Treat a survivor as a review comment on the <i>test</i>, not on the implementation.</p>
+    <div class="tbl" style="margin:8px 0 0"><table>
+      <tr><th>Status</th><th>Meaning</th></tr>
+      <tr><td><code>Survived</code></td><td>A test ran the mutated code and passed. <b>Act on it.</b></td></tr>
+      <tr><td><code>NoCoverage</code></td><td>No test ran the mutated code at all. <b>Act on it.</b></td></tr>
+      <tr><td><code>Killed</code>, <code>Timeout</code></td><td>A test caught the change.</td></tr>
+      <tr><td><code>CompileError</code>, <code>RuntimeError</code>, <code>Ignored</code></td><td>Stryker couldn't test it. Not a signal about your tests.</td></tr>
+    </table></div></div></div>
+
+    <h3>Information, not a gate</h3>
+    <p>The goal isn't 100% of mutants killed. Treat the mutation score as <b>informational input to the agent</b>, not a deterministic check its output fails on. So it doesn't go in the pre-commit hook. Put it in the <b>verification checks the agent runs itself</b> (typecheck → boundaries → tests → mutation), which it's encouraged to run at the end.</p>
+    <p>Your mileage may vary. If you do want a gate, set a threshold such as 85–90%, or even 100%, and run it on CI.</p>
+    <div class="callout personal"><div class="ic">✎</div><div><p><b class="t">Personal note</b>Stryker also exists for .NET (Stryker.NET).</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="data-sources"><span class="sec">§ 6</span>Data sources</h2>
+    <p>Automated checks run through this whole course. <b>Data sources</b> are the other half: they give the agent information about its own environment, so it can verify its work. Some are always available. Others take some work to set up. Often there's information the agent simply can't reach.</p>
+    <h3>What the agent might be missing</h3>
+    <ul>
+      <li>credentials for a read-only copy of the production database</li>
+      <li>logs from production, or from wherever you deploy</li>
+      <li>logs from your dev server or browser console</li>
+    </ul>
+    <p>Access to the test suite and the local filesystem often isn't enough for informed decisions. <mark>The more data sources you open up, the better the agent can verify its work.</mark></p>
+    <h3>Sources worth plugging in</h3>
+    <div class="terms">
+      <div class="term"><b>Dev server logs</b></div>
+      <div class="term"><b>Production logs</b></div>
+      <div class="term"><b>The front end</b><span>Clicking around the app</span></div>
+      <div class="term"><b>Local database</b></div>
+      <div class="term"><b>Read-only prod DB</b></div>
+      <div class="term"><b>Issue tracker</b></div>
+      <div class="term"><b>Bug reporter</b><span>Sentry, Bugsnag</span></div>
+      <div class="term"><b>Client transcripts</b><span>A wiki of every client meeting, so the agent knows what people said about the app</span></div>
+    </div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="diagnosing-bugs"><span class="sec">§ 7</span>Diagnosing bugs</h2>
+    <p>With the right data sources, fixing bugs becomes nearly trivial. An agent can ingest, sort and understand logs far better than a human can. When people say agents are bad at fixing bugs, it's often because the agent didn't have the right data.</p>
+    <p>The <code>/diagnosing-bugs</code> skill is a disciplined loop for hard bugs and performance regressions. It loads when you say “diagnose” or “debug this”, or report something broken, failing or slow. It reads <code>GLOSSARY.md</code> and the relevant ADRs first, and redacts every secret before showing output.</p>
+    <ol class="steps">
+      <li><b>Build a feedback loop.</b> <i>“This is the skill.”</i> Get one command that goes red on <i>this exact</i> bug. Candidates, in order: a failing test, a curl script, a CLI snapshot diff, a headless browser script, a replayed trace, a throwaway harness, a fuzz loop, a bisection harness, a differential loop, or, as a last resort, a human-in-the-loop bash script. Then tighten it: faster, sharper signal, deterministic. For flaky bugs, raise the reproduction rate.</li>
+      <li><b>Reproduce and minimise.</b> Confirm it's the user's symptom, then cut inputs one at a time until every remaining element is load-bearing.</li>
+      <li><b>Hypothesise.</b> Write 3–5 ranked, falsifiable hypotheses (“if X is the cause, changing Y makes it disappear”) and show them to the user before testing.</li>
+      <li><b>Instrument.</b> One variable at a time. Debugger first, then targeted logs tagged with a unique prefix such as <code>[DEBUG-a4f2]</code>. For performance, measure a baseline, then bisect.</li>
+      <li><b>Fix with a regression test,</b> written before the fix, at a seam that reproduces the real bug pattern. If no such seam exists, that is itself a finding about the architecture.</li>
+      <li><b>Clean up.</b> Re-run the loop, remove the tagged logs, delete throwaway prototypes, and state the confirmed hypothesis in the commit or PR.</li>
+    </ol>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Key idea</b>Build the right feedback loop and the bug is 90% fixed. Jumping straight to a hypothesis before a red-capable command exists is exactly the failure this skill prevents.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 8 -->
+  <div class="row"><div>
+    <h2 id="frontend"><span class="sec">§ 8</span>Verifying frontend apps</h2>
+    <p>Give the agent a real browser with <a class="x" href="https://github.com/vercel-labs/agent-browser">agent-browser</a>, a CLI with one command per action and the answer on stdout. In the course project, <code>AGENTS.md</code> has a short context pointer to <a class="x" href="../cohort-005-project/docs/agents/agent-browser.md">docs/agents/agent-browser.md</a>, which explains setup and usage. It could also have been written as a skill.</p>
+<pre class="code">agent-browser open http://localhost:5173/courses
+agent-browser find placeholder "Search courses..." fill "typescript"
+agent-browser find role button click --name "Search"
+agent-browser get count 'a[href^="/courses/"]'
+agent-browser errors</pre>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the doc</b>“A screenshot is pixels. To verify a fix you need a yes or a no, so read the DOM.” And: “Ask the page, do not ask the person.” Screenshots are still the right PR evidence for a visual change.</p></div></div>
+    <div class="prompt"><header>Prompt · reproduce, fix, and prove it</header><pre>In the DevUI, when I switch user and pick someone from the list, it switches me over but the user list stays open. Clicking outside doesn't close it either. I have to click Switch user again to close it.
+
+Use agent-browser to see it for yourself. docs/agents/agent-browser.md says how.
+
+Then fix it and create a PR. Include before and after screenshots of the interaction as evidence.</pre></div>
+    <div class="callout personal"><div class="ic">✎</div><div><p><b class="t">Personal note</b>agent-browser could also record GIFs of interactions as PR evidence.</p></div></div>
+
+    <h3>Verification benefits from higher effort</h3>
+    <p>Think of effort as how much work goes into the asset being created. For verification, that asset is the <b>evidence that the change works</b>. The more effort the model puts in, the better the verification you get out.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="codebase-design.html"><small>← Previous</small>4 · Code Base Design</a>
+    <a href="sf-factory-goal.html" style="text-align:right"><small>Next →</small>6.1 · Our Factory's Goal</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

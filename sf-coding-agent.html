@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running Your Own Coding Agent · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-coding-agent">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part One › 6.4</div>
+    <div class="chapter-tag">Chapter 6.4</div>
+    <h1>Running Your Own Coding Agent</h1>
+    <p class="lede">One export picks the agent for every workflow. Swapping the harness means changing it, the install step, and the secret.</p>
+    <p>The factory defaults to Claude Code on a subscription. If you use a different <a class="x" href="glossary.html#harness">harness</a>, or pay for Claude Code through the API, the factory can run that instead. This page shows where the choice is made, which harnesses are supported, and what a swap actually changes.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="where"><span class="sec">§ 1</span>Where the factory picks its agent</h2>
+    <p>The choice lives in one file, <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/shared/common.ts">.sandcastle/agent-workflows/shared/common.ts</a>. The <code>claudeAgent</code> export names the harness (<code>sandcastle.claudeCode</code>), the model, and the environment the agent gets:</p>
+<pre class="code">export const claudeAgent = () =>
+  sandcastle.claudeCode("claude-opus-5-5", {
+    env: {
+      CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
+    },
+  });</pre>
+    <p>Every agent script in the factory (explore, implement, review, and the spec's decompose and build) uses the same line, <code>agent: claudeAgent()</code>. So this is the one place that sets the model and harness for every workflow.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the code · Permissions</b>Sandcastle runs every agent with its permission checks skipped, so it can use any tool. Claude Code alone also accepts <code>permissionMode: "auto"</code> here, for AI-mediated approvals instead.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="harnesses"><span class="sec">§ 2</span>Supported harnesses</h2>
+    <p>Sandcastle supports five harnesses. Each one reads its key from a different environment variable, stored as a repository secret.</p>
+    <div class="tbl"><table>
+      <tr><th>Harness</th><th>Sandcastle export</th><th>Secret</th><th>Worth knowing</th></tr>
+      <tr><td><b>Claude Code</b>, subscription</td><td><code>claudeCode</code></td><td><code>CLAUDE_CODE_OAUTH_TOKEN</code></td><td>The default</td></tr>
+      <tr><td><b>Claude Code</b>, API key</td><td><code>claudeCode</code></td><td><code>ANTHROPIC_API_KEY</code></td><td>Pay per token. If both secrets are present, the API key wins, so delete the other</td></tr>
+      <tr><td><b>Codex</b></td><td><code>codex</code></td><td><code>OPENAI_API_KEY</code></td><td>Handed to Codex as <code>CODEX_API_KEY</code>, the name <code>codex exec</code> reads</td></tr>
+      <tr><td><b>OpenCode</b></td><td><code>opencode</code></td><td>the provider's key</td><td>Many providers; model ids are <code>provider/model</code>. Can't resume a session</td></tr>
+      <tr><td><b>Pi</b></td><td><code>pi</code></td><td>the provider's key</td><td>Many providers; model ids are <code>provider/model</code></td></tr>
+      <tr><td><b>GitHub Copilot</b></td><td><code>copilot</code></td><td><code>COPILOT_GITHUB_TOKEN</code></td><td>Needs a Copilot plan. Can't resume a session, and very large prompts fail</td></tr>
+    </table></div>
+    <p>A few of these differences shape how the factory runs them:</p>
+    <ul>
+      <li><b>No session resume.</b> OpenCode and Copilot can't resume a session, so the factory asks for the run's structured output at the end of the work, in the same run.</li>
+      <li><b>Copilot's token name.</b> Copilot reads <code>COPILOT_GITHUB_TOKEN</code> ahead of <code>GH_TOKEN</code>, so it never picks up the <a class="x" href="sf-secrets.html#factory-pat">FACTORY_PAT</a> by mistake. The token is a fine-grained PAT with the “Copilot Requests” permission.</li>
+      <li><b>Copilot's prompt.</b> Copilot takes the prompt on its command line, which is why a very large prompt fails.</li>
+    </ul>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="swap"><span class="sec">§ 3</span>What a swap changes</h2>
+    <p>The harness is chosen in <code>common.ts</code>, but each workflow also installs the agent's CLI and passes its secret to the step that runs the script. So a swap touches three places, and it's the same flow for every harness:</p>
+    <ol class="steps">
+      <li><b>Work out which environment variables</b> the new agent needs.</li>
+      <li><b>Switch the harness in <code>common.ts</code></b>: the Sandcastle export, the model id, and the variable it reads.</li>
+      <li><b>Fix the workflows' install step</b> so they install the new CLI instead of Claude Code.</li>
+      <li><b>Fix the workflows' <code>env:</code> keys</b> so the right secret reaches the agent, and add that secret to the repo.</li>
+    </ol>
+    <p>For Codex, the export becomes:</p>
+<pre class="code">export const claudeAgent = () =>
+  sandcastle.codex("gpt-5.4", {
+    env: {
+      CODEX_API_KEY: required("OPENAI_API_KEY"),
+    },
+  });</pre>
+    <p>The name <code>claudeAgent</code> stays even when it runs Codex, because renaming it would mean editing every file that imports it. Moving Claude Code from a subscription to an API key is the smallest swap: the harness and install step stay, and only the variable changes, in <code>common.ts</code> and in every workflow.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Skip a place, break the factory</b>Changing only <code>common.ts</code> leaves the wrong CLI installed, or the key never reaching the agent. And because the workflows run from the <a class="x" href="sf-secrets.html#default-branch">default branch</a>, the swap only takes effect once it's pushed there.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="swap-script"><span class="sec">§ 4</span>The swap script</h2>
+    <p>The course provides a small Node script that does all three edits in one command. It's saved inside <code>.git</code>, so git never commits it and the formatter never sees it. It:</p>
+    <ul>
+      <li>rewrites the <code>claudeAgent</code> export in <code>common.ts</code> for the agent, model and secret you pick</li>
+      <li>renames the “Install …” step in every workflow and swaps the package it installs</li>
+      <li>renames the agent's secret everywhere in the workflows, so no stray <code>CLAUDE_CODE_OAUTH_TOKEN</code> is left</li>
+    </ul>
+    <p>It works out every change before writing any. If something doesn't match, it stops and changes nothing, so you never get a half-swap. You can run it again to switch to another agent. Every setup is the same line with five values:</p>
+<pre class="code">node .git/swap-agent.mjs --agent &lt;sandcastle-export&gt; --model &lt;model-id&gt; \
+  --env &lt;VAR_THE_AGENT_READS&gt;=&lt;SECRET_NAME&gt; --install &lt;npm-package&gt; --name "&lt;Agent Name&gt;"</pre>
+    <div class="tbl"><table>
+      <tr><th>Flag</th><th>Meaning</th></tr>
+      <tr><td><code>--agent</code></td><td>The function Sandcastle exports for the agent</td></tr>
+      <tr><td><code>--model</code></td><td>The model id, in the form that agent's command line takes</td></tr>
+      <tr><td><code>--env</code></td><td>The variable the agent reads its key from, then <code>=</code> and the repo secret it comes from. Leave off <code>=</code> when they're the same name. GitHub won't accept a secret name starting with <code>GITHUB_</code></td></tr>
+      <tr><td><code>--install</code></td><td>The npm package that puts the agent's command on the path</td></tr>
+      <tr><td><code>--name</code></td><td>The name for the install step</td></tr>
+    </table></div>
+    <p>After a swap, check the diff and typecheck the agent scripts directly with <code>npx tsc --noEmit -p .sandcastle/agent-workflows</code>, because the project's normal typecheck doesn't cover the <code>.sandcastle</code> folder.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="unsupported"><span class="sec">§ 5</span>If your agent isn't supported</h2>
+    <p>The script only handles agents installed with <code>npm install -g</code>. For one that installs another way, run the script, then edit the install step in each workflow by hand.</p>
+    <p>If Sandcastle doesn't support your agent at all, it lets you implement your own agent provider. A robust one that fits how Sandcastle works can be contributed back as a PR.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="sf-secrets.html"><small>← Previous</small>6.3 · Setting Up Secrets and Permissions</a>
+    <a href="sf-first-implementer.html" style="text-align:right"><small>Next →</small>6.5 · Your First Implementer</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

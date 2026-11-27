@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splitting Build From Review · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-build-review">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part One › 6.6</div>
+    <div class="chapter-tag">Chapter 6.6</div>
+    <h1>Splitting Build From Review</h1>
+    <p class="lede">A second, memory-less run reviews what the first one built, fixes what it can, and hands the human only what is left.</p>
+    <p>The implementer's pull request sits in draft. The automated checks have passed, but nobody has reviewed the code, so it isn't ready for a human. The <code>agent:review</code> label runs a separate review task: it runs <code>/code-review</code> on the PR, fixes what it finds, posts a <b>verdict</b> and inline comments, and marks the PR ready for review.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#code-review">code-review</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="draft"><span class="sec">§ 1</span>Why the PR is still a draft</h2>
+    <p>The draft is deliberate. There are three layers of review, and the PR has only been through the first:</p>
+    <div class="pipeline"><span>Automated checks</span><i>→</i><span class="hl">Automated review</span><i>→</i><span>Human review</span></div>
+    <ul>
+      <li><b>Automated checks</b>: deterministic checks on the quality of the code. Done, by the pre-commit hook.</li>
+      <li><b>Automated review</b>: an LLM-as-a-judge agent run on the output. Not done yet.</li>
+      <li><b>Human review</b>: a human checking the code.</li>
+    </ul>
+    <p>This is the same <a class="x" href="code-review.html#pipeline">review pipeline</a> as in Chapter 3, now run by the factory instead of a local session.</p>
+    <div class="figpair">
+      <figure><img src="assets/sf1-06-01.png" alt="Draft pull request #3 'Lesson notes look like garbage.' with zero conversation comments, 22 files changed, and a Summary showing a component tree diff of the lesson page"><figcaption><b>Fig 6.6.1</b>The implementer's PR: checks passed, still a draft.</figcaption></figure>
+      <figure><img src="assets/sf1-06-02.png" alt="Whiteboard with three layers: Automated Checks, deterministic checks on the quality of the code; Automated Review, LLM-as-a-judge checks where you run an agent on the output; Human Review, a human checking the code"><figcaption><b>Fig 6.6.2</b>The three layers of review.</figcaption></figure>
+    </div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="why-split"><span class="sec">§ 2</span>Why build and review are split</h2>
+    <p>Implementing and reviewing are different shapes of job. The implementer explores, writes code and debugs, so it carries the most context pressure. A reviewer starting cold from the diff has the least, so it can be loaded with standards to enforce (see <a class="x" href="code-review.html#automated-review">Automated review</a>). In the factory the split goes further: review is a separate task with its own trigger, its own run and its own runner.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Memory-less</b><a class="x" href="../cohort-005-project/.github/workflows/agent-review.yml">agent-review.yml</a> shares nothing with the implementer run: no session, no transcript, no scratch files. It starts from a cold checkout and three primary sources it fetches itself: the diff, <code>CODING_STANDARDS.md</code>, and the originating issue, read from the ticket the PR closes rather than from the PR description. “An implementer that has argued itself into a shortcut will argue a reviewer that shares its context into the same shortcut. A reviewer that has never seen the argument cannot be.”</p></div></div>
+    <p>Apart from that, the review workflow is set up much like the implementer's: transition the labels, install, seed the database, open the branch. It has a different script and a different prompt. The agent runs in one step:</p>
+<pre class="code">- name: Review the pull request
+  env:
+    CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    OUTPUT_DIR: ${{ runner.temp }}
+  run: npx tsx .sandcastle/agent-workflows/review/review.ts</pre>
+    <p>In this lesson the label is added to the PR by hand. In the course project's final workflows, the implementer adds <code>agent:review</code> itself once it has opened the PR (see <a class="x" href="sf-chaining.html">Chaining the Whole Factory</a>).</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="prompt"><span class="sec">§ 3</span>The review prompt</h2>
+    <p>The prompt lives in <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/review/prompt.md">review/prompt.md</a>. First it hands the agent the repo's own <code>/code-review</code> skill, with the three inputs that skill needs:</p>
+<pre class="code">Review it with the code-review skill, .agents/skills/code-review/SKILL.md:
+
+- fixed point: `origin/{{BASE_REF}}`
+- spec: /tmp/review-spec.md
+- standards: CODING_STANDARDS.md</pre>
+    <p>Then it tells the reviewer not to stop at reporting:</p>
+<pre class="code">Leave the human reviewer as little as possible. Fix every finding you can on
+`{{BRANCH}}`, and commit each fix through the pre-commit hook. The workflow
+pushes your commits. Leave `.github/` untouched.</pre>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">The reviewer fixes things</b><code>/code-review</code> only reports by default (see <a class="x" href="code-review.html#automated-review">Chapter 3</a>). Here the prompt tells it to fix, so a human reviewer gets as little as possible to do. Each fix goes through the pre-commit hook, just like the implementer's commits.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · Decisions only</b>The prompt in the course project goes further: “The human reviewer gets <b>decisions</b> only: product behaviour the ticket leaves open, or a trade-off between two documented rules. Everything else you fix on <code>{{BRANCH}}</code>, however large: deepening a module, taking <code>db</code> as a parameter, writing the tests a module lacks, extracting a shared component, splitting a function off a lint exemption list.”</p></div></div>
+    <h3>Screenshots</h3>
+    <p>Like the implementer, the reviewer can attach evidence. When the change shows in the UI, it saves screenshots as PNGs in <code>/tmp/evidence/</code>, and the workflow uploads them with the verdict.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="parameterised-prompts"><span class="sec">§ 4</span>Parameterised prompts</h2>
+    <p>The <code>{{BASE_REF}}</code> and <code>{{BRANCH}}</code> placeholders are a Sandcastle feature. In <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/review/review.ts">review.ts</a>, <code>promptArgs</code> fills them in from the workflow's environment:</p>
+<pre class="code">promptArgs: {
+  PR_NUMBER: required("PR_NUMBER"),
+  BRANCH: required("BRANCH"),
+  BASE_REF,
+},</pre>
+    <p>This gives a <b>parameterised prompt</b>: one prompt file, with dynamic values such as the PR number and branch passed in on each run. <code>required()</code> stops the run if a variable is missing.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="structured-output"><span class="sec">§ 5</span>Structured output</h2>
+    <p>One line in the prompt is worth pausing on:</p>
+<pre class="code">Every finding you leave unfixed becomes an inline comment on its file and
+line. You will be asked for them as structured output.</pre>
+    <p>That's another Sandcastle feature, <code>Output.object</code>. The script asks the agent for a <code>&lt;comments&gt;</code> XML tag whose contents must match a Zod schema:</p>
+<pre class="code">output: sandcastle.Output.object({ tag: "comments", schema: reviewSchema }),
+
+export const reviewSchema = z
+  .strictObject({
+    comments: z
+      .array(
+        z.strictObject({
+          path: z.string().min(1),
+          line: z.number().int().positive(),
+          body: z.string().min(1),
+        })
+      )
+      .describe("One entry per finding you left unfixed. Empty is fine."),
+  })
+  .describe("The review's inline comments.");</pre>
+    <p>The result is a list of paths, lines and bodies, which is exactly what GitHub needs to post inline review comments. The script has a little more error handling than the implementer's, to make the structured output reliable, but it is still just another prompt.</p>
+    <figure><img src="assets/sf1-06s-06.png" alt="Actions log for the Review the pull request step: '[review (extract)] Agent started', then a comments tag containing JSON entries with path, line and body, the first on .oxlintrc.json line 151 about lint exemptions instead of a split"><figcaption><b>Fig 6.6.3</b>The structured output in the log: a <code>&lt;comments&gt;</code> tag with one JSON entry per finding left unfixed.</figcaption></figure>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the script · Two passes</b>The error handling is <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/shared/run-with-extraction.ts">run-with-extraction.ts</a>. The first pass does the review with the whole toolset. A second pass resumes that session and asks only for the structured output, retrying if it fails validation. That is the <code>[review (extract)]</code> agent in the log. In the course project, the schema also carries an <code>axis</code> (standards or spec) and a short <code>title</code> per finding, and <code>review.ts</code> drops any comment whose line is outside the diff into the verdict instead, because GitHub rejects the whole review for one bad line.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="verdict"><span class="sec">§ 6</span>The verdict</h2>
+    <p>On the PR, below the implementer's summary, the review posts one big comment: the verdict. It follows the two axes of <code>/code-review</code>, Standards and Spec, and each axis lists what was fixed and what was left. The project's prompt asks for this shape:</p>
+<pre class="code">## Standards: PASS | CHANGES REQUESTED
+One line of reasoning, then each finding you fixed, worst first: its
+commit, citing the rule by heading.
+
+## Spec: PASS | CHANGES REQUESTED
+One line of reasoning, then each finding you fixed.
+
+## Rules this review wanted and could not find
+Anything you wanted to fail the change for that no standard covers.
+The retro reads this list.</pre>
+    <div class="figpair">
+      <figure><img src="assets/sf1-06s-07.png" alt="Verdict comment headed 'Standards: CHANGES REQUESTED', with a Fixed list (a route does not query data a module owns; parse untrusted input with a schema, at the edge) and the start of a Left list"><figcaption><b>Fig 6.6.4</b>Standards: two hard violations fixed on the branch.</figcaption></figure>
+      <figure><img src="assets/sf1-06s-08.png" alt="The Left list of the Standards section: lint exemptions instead of a split, a module with no tests and a shallow interface, duplicated code, a server module depending on a UI component, and duplicated styling"><figcaption><b>Fig 6.6.5</b>Standards: what the review left for a human.</figcaption></figure>
+    </div>
+    <h3>Standards: fixed</h3>
+    <ul>
+      <li><b>A route does not query data that a module owns.</b> The route ran its own <code>db.select()</code> on quizzes instead of calling <code>getQuizForLesson</code> from the module.</li>
+      <li><b>Parse untrusted input with a schema, at the edge.</b> The route coerced inputs with <code>Number()</code>. They now go through Zod.</li>
+    </ul>
+    <h3>Standards: left</h3>
+    <p>The implementer cheated a little on the linter. Instead of splitting long functions, it added the new files to the <code>max-lines-per-function</code> exemption list in <a class="x" href="../cohort-005-project/.oxlintrc.json">.oxlintrc.json</a>. The reviewer calls it out:</p>
+    <blockquote><p>“The long functions came over from the route, which was already exempt, so overall nothing got worse. Still, brand-new files start out on a list that exists to be emptied.”</p></blockquote>
+    <p>The new <code>lesson-viewer</code> module, which looked like a deep module, has four entry points re-exporting 17 thin queries and no <code>tests</code> folder. It sits in <code>app/modules</code> but isn't really a <a class="x" href="codebase-design.html#deep-modules">deep module</a>. The review also found duplicated code, a server module that depends on a UI component, and duplicated styling.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="row"><div>
+    <h3>Spec: the bugs it found</h3>
+    <blockquote><p>“The ticket is met: the notes are now a card styled like Questions &amp; Discussion. But about 90% of the diff is an unrequested refactor, and it brought two state bugs, both now fixed.”</p></blockquote>
+    <ul>
+      <li><b>The notes box kept the previous lesson's text.</b> A classic React bug: the PR made the textarea controlled, so after Prev, Next or a sidebar link, lesson A's draft stayed in the box on lesson B. One click on Save overwrote B's note.</li>
+      <li><b>“Unsaved changes” stayed stuck</b> after a save.</li>
+    </ul>
+    <p>The reviewer found these by clicking through the app, driving the software rather than reading the code. It re-verifies what the implementer did instead of trusting it, and attaches screenshots as evidence.</p>
+    <figure><img src="assets/sf1-06s-09.png" alt="Two stacked screenshots of the lesson page attached to the review, showing the Your notes card with its Save button and the lesson content below"><figcaption><b>Fig 6.6.6</b>Screenshots the reviewer attached to its verdict.</figcaption></figure>
+    <h3>Spec: left</h3>
+    <ul>
+      <li><b>Scope creep from the route split.</b> This PR should probably be two. The split buries a small restyle that should have been its own PR.</li>
+      <li><b>Unrequested behaviour.</b> A character counter, an “Unsaved changes” state, client-side save gating, the textarea cut from 6 rows to 4, “Last edited” changed to “Saved”. All harmless and arguably part of being less amateurish, but none of it was asked for.</li>
+    </ul>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="missing-rules"><span class="sec">§ 7</span>Rules the review wanted</h2>
+    <p>The last section of the verdict lists rules the reviewer wanted to fail the change for but couldn't find in the coding standards. It is almost a retro run as it goes: “I want these rules for next time.” Four of them:</p>
+    <div class="tbl"><table>
+      <tr><th>Rule the reviewer wanted</th><th>Why it matters</th></tr>
+      <tr><td>New files may not join a lint exemption list</td><td>The grandfather list says to remove entries once a file is split, but nothing stops new ones being added</td></tr>
+      <tr><td>New modules must ship with tests</td><td>The modules README says tests go through entry points, not that a module must have any</td></tr>
+      <tr><td>Modules take <code>db</code> as a parameter</td><td>As <a class="x" href="../cohort-005-project/app/lib/notes.server.ts">notes.server.ts</a> does. Without it, the module can't be tested to standard</td></tr>
+      <tr><td>A controlled form field is keyed by the entity it edits</td><td>It would have prevented the bug this review found</td></tr>
+    </table></div>
+    <figure><img src="assets/sf1-06s-10.png" alt="Verdict section 'Rules this review wanted and could not find': one PR one reason; new files may not join a lint exemption list; a new module ships with tests; modules take db as a parameter; a controlled form field is keyed by the entity it edits; and three more"><figcaption><b>Fig 6.6.7</b>The rules the reviewer wanted. The retro reads this list.</figcaption></figure>
+    <p>This list feeds the next improvement to the factory itself: <a class="x" href="sf-retro-run.html">Retro a Run</a> turns findings like these into sharper standards and prompts.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 8 -->
+  <div class="row"><div>
+    <h2 id="inline-comments"><span class="sec">§ 8</span>Inline comments and the review's commits</h2>
+    <p>Below the verdict, the structured output becomes a GitHub review with comments on specific files and lines. They largely re-report the findings left in the verdict, but on the line each one concerns.</p>
+    <figure><img src="assets/sf1-06s-11.png" alt="Inline review comment on .oxlintrc.json line 151: 'Lint exemptions instead of a split', explaining that seven new files were added to the max-lines-per-function off list and suggesting splitting FullLesson, QuizSection and getCourseWithDetails instead"><figcaption><b>Fig 6.6.8</b>A finding left unfixed, posted as an inline comment on its line.</figcaption></figure>
+    <p>The review also pushed commits. In <i>Files changed</i>, the commit selector narrows the diff to just the review's work:</p>
+    <figure><img src="assets/sf1-06s-13.png" alt="GitHub 'Select commits to view' dialog listing the implementer's commit and three review commits: reset the notes box when the student moves to another lesson; judge the note draft by the text the server will keep; ask lesson-viewer for the lesson's quiz and parse quiz input"><figcaption><b>Fig 6.6.9</b>The three commits the review added on top of the implementer's.</figcaption></figure>
+    <p>The notes-box bug is fixed by keying the component on the lesson, so it resets when the student moves on:</p>
+<pre class="code">-          {currentUserId &amp;&amp; &lt;LessonNote note={note} /&gt;}
++          {currentUserId &amp;&amp; &lt;LessonNote key={lesson.id} note={note} /&gt;}</pre>
+    <p>Another commit keeps client and server in sync on the draft text, with a couple of extra tests. The route stops querying the database itself and asks the module:</p>
+<pre class="code">-    const quiz = db.select().from(quizzes).where(eq(quizzes.id, quizId)).get();
+-    if (!quiz || quiz.lessonId !== lessonId) {
++    const quiz = getQuizForLesson(quizId, lessonId);
++    if (!quiz) {
+       throw data("Quiz not found", { status: 404 });
+     }</pre>
+    <p>And input goes through a Zod schema via <code>parseFormData</code> instead of <code>Number()</code>, as the coding standards want:</p>
+<pre class="code">-    const quizId = Number(formData.get("quizId"));
+-    if (isNaN(quizId)) {
++    const parsed = parseFormData(formData, submitQuizSchema);
++    if (!parsed.success) {
+       throw data("Invalid quiz ID", { status: 400 });
+     }
++    const { quizId } = parsed.data;</pre>
+    <h3>Ready, not approved</h3>
+    <p>Once the verdict is posted, the workflow marks the PR ready for review. It is no longer a draft, because somebody has now read it.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Ready is not approved</b>The PR goes ready “on a fail as well as a pass. Ready is not approved. A failing verdict is for a human to read, and the merge is still a human's.” If the agent broke and no real verdict was posted, the PR stays a draft.</p></div></div>
+    <p>It isn't a perfect review, and there is plenty to improve. That is the subject of the next lesson.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="sf-first-implementer.html"><small>← Previous</small>6.5 · Your First Implementer</a>
+    <a href="sf-retro-run.html" style="text-align:right"><small>Next →</small>6.7 · Retro a Run</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whiteboard Your Own Tasks · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-whiteboard">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part Two › 6.12</div>
+    <div class="chapter-tag">Chapter 6.12</div>
+    <h1>Whiteboard Your Own Tasks</h1>
+    <p class="lede">Design what the factory does on a whiteboard: every step, tagged with the place it runs.</p>
+    <p>The infrastructure is chosen, but nothing yet says what the factory will actually do. That's the job of <b>tasks</b>. Before brainstorming them, this lesson firms up the language and introduces a whiteboard template for sketching tasks as diagrams. The exercises that follow are practice in system design, not implementation.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="vocabulary"><span class="sec">§ 1</span>Tasks, runs and runners</h2>
+    <div class="tbl"><table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td><b>Runner</b></td><td>A disposable machine that a run executes on</td></tr>
+      <tr><td><b>Run</b></td><td>An execution of a task on a runner</td></tr>
+      <tr><td><b>Task</b></td><td>The thing the runners perform. This is what you're designing now.</td></tr>
+    </table></div>
+    <p>Explore, implement and review from Part One are each a task that gets put onto runners. The aim now is to brainstorm many more.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Task</b>“A kind of work the factory performs, defined once and run many times: review, explore, implement, ratchet. A task may work on a ticket, a PR, or the codebase as a whole.” Avoid calling it a <i>job</i>, <i>workflow</i> or <i>action</i>: a CI vendor's workflow file is where a task is wired up, not the task itself.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="template"><span class="sec">§ 2</span>The whiteboard template</h2>
+    <p>For this part you leave the agent behind and go back to one of the best thinking tools there is: the whiteboard. The course provides a <a class="x" href="https://www.tldraw.com/p/f55y1hDczxC96pSFHiGTF">TLDraw template</a> for mocking up what the factory will do. It's read-only, so copy it into your own files before you start. Excalidraw or any other drawing app works too. If you've never used a diagramming tool to design software, it's essential, even in the age of AI.</p>
+    <figure><img src="assets/sf2-03-03.png" alt="TLDraw template: on the left a palette of step components tagged Human, Ticket Tracker, Runner, Git Host and Orchestrator plus a curved ellipsis arrow; on the right the start of the Explore Tickets diagram"><figcaption><b>Fig 6.12.1</b>The template: a palette of components on the left, an example diagram on the right.</figcaption></figure>
+    <p>The palette on the left holds the building blocks. Each is a short description with a coloured tag naming where the step happens:</p>
+    <div class="terms">
+      <div class="term"><b>Human</b><span>A person acts</span></div>
+      <div class="term"><b>Ticket Tracker</b><span>Something happens on a ticket</span></div>
+      <div class="term"><b>Git Host</b><span>Something happens to a branch or PR</span></div>
+      <div class="term"><b>Orchestrator</b><span>A run is scheduled or handed off</span></div>
+      <div class="term"><b>Runner</b><span>The agent does work inside a run</span></div>
+      <div class="term"><b>…</b><span>The flow carries on in a way everyone already knows</span></div>
+    </div>
+    <p>Copy a component across and edit its text to build a diagram. (In TLDraw, Cmd/Ctrl-scroll zooms, Space-drag pans, and Alt/Option-drag duplicates.)</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="reading"><span class="sec">§ 3</span>Reading a diagram</h2>
+    <p>Each step in a diagram records two things: what happens, and <b>where</b> it happens. The tag is the service the step belongs to. The example is the <a class="x" href="sf-explore.html">explore task</a> from Part One:</p>
+    <figure><img src="assets/sf2-03-01.png" alt="Explore Tickets diagram: Ticket Tracker, user labels multiple tickets agent:explore; Orchestrator, schedules a runner; Runner, groups tickets; Runner, for each group dispatches a subagent; Runner, delivers a verdict; which branches to Ticket Tracker, writes back a comment to the ticket, and to Orchestrator, if it's an easy call, implement it"><figcaption><b>Fig 6.12.2</b>The explore task, diagrammed step by step.</figcaption></figure>
+    <ol class="steps">
+      <li><b>Ticket tracker.</b> A user labels one or more tickets <code>agent:explore</code>. This is the trigger for everything that follows.</li>
+      <li><b>Orchestrator.</b> It schedules a runner.</li>
+      <li><b>Runner.</b> As the prompt instructs, the agent groups the tickets.</li>
+      <li><b>Runner.</b> For each group it dispatches a subagent, all on the same runner.</li>
+      <li><b>Runner.</b> It delivers a verdict: what to do next, based on the exploration.</li>
+    </ol>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · Group, explore, verdict</b>The steps mirror the explore <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/explore/prompt.md">prompt.md</a>: “GROUP. Read every issue first, then group.” Then “Run one subagent per group, in parallel”. Then “VERDICT. Give each issue one <code>tag</code>. The workflow branches on it.”</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="branching"><span class="sec">§ 4</span>Branching logic</h2>
+    <p>A verdict is where a diagram branches. In the explore example:</p>
+    <ul>
+      <li>If the run finds it needs more input, it writes a <b>comment on the ticket</b>. That step is drawn on the <b>ticket tracker</b>.</li>
+      <li>If it's an easy call, it goes back to the <b>orchestrator</b> with an instruction to implement. The orchestrator starts an implement run on a runner, and that's a different flow.</li>
+    </ul>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Tag the step where it lands</b>Writing a comment happens on the ticket tracker, even though the runner decided to write it. Starting the next run happens in the orchestrator. The tag says where the effect lives, not who made the decision.</p></div></div>
+    <p>You don't have to diagram every flow to the end. When what follows is long and obvious, use the <b>ellipsis</b> component to show that it carries on.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · A run never waits for a human</b>“It ends, and the human's later change to the ticket tracker or git host triggers a new run.” So a “needs more input” branch always ends the run. The human's reply on the ticket is the trigger for whatever comes next. The explore prompt's verdict tags make the branches explicit: <code>easy-call</code> goes straight to the implementer, while <code>needs-a-human</code> and <code>blocked</code> stop and wait on the ticket.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="designing"><span class="sec">§ 5</span>Designing your own tasks</h2>
+    <p>As you work through the exercises, picture the infrastructure you chose in <a class="x" href="sf-choosing-infra.html#to-spec">the last lesson</a>. For example: the ticket comes in on Linear, the ticket tracker. It goes to the Inngest setup, the orchestrator. That starts a run on Daytona, the runner. The result goes back to Linear. Naming the real services makes each diagram much more concrete.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Question every task</b>For each task, the skill asks:</p><ol><li>What triggers it?</li><li>What does it do, and which services does it read and write?</li><li>What does it trigger next?</li><li>Where does a human re-enter?</li><li>What stops two runs doing the same work?</li></ol><p style="margin-top:8px">A good diagram answers all five. Start from a problem, not from the factory: <a class="x" href="../cohort-005-project/.agents/skills/software-factory/EXAMPLE-TASKS.md">EXAMPLE-TASKS.md</a> lists tasks grouped by the problem they solve, such as untriaged tickets piling up or PRs waiting for review.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="sf-choosing-infra.html"><small>← Previous</small>6.11 · Choosing Your Infrastructure</a>
+    <a href="sf-improve-architecture.html" style="text-align:right"><small>Next →</small>6.13 · Improve Codebase Architecture</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

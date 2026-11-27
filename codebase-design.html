@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Base Design · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="codebase-design">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Part 1 › Chapter 4</div>
+    <div class="chapter-tag">Chapter 4</div>
+    <h1>Code Base Design</h1>
+    <p class="lede">Agents fight the battle. Someone still has to win the war.</p>
+    <p>Your codebase is the agent's environment. Agents work tactically, so the strategic work of keeping the codebase healthy falls to you. This chapter gives you a shared vocabulary for that work, built around deep modules, seams and adapters, and the skills that put it to use.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#codebase-design">codebase-design</a><a class="chip skill" href="skills.html#improve-codebase-architecture">improve-codebase-architecture</a><a class="chip skill" href="skills.html#setup-ts-deep-modules">setup-ts-deep-modules</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="environment"><span class="sec">§ 1</span>The agent's environment</h2>
+    <p>To a coding agent, the codebase is the environment it works in:</p>
+    <ul><li>the code it sees</li><li>the data it can access</li><li>the tests it can run</li><li>the typechecking</li><li>the automated checks</li></ul>
+    <p>If that environment was built without care, the agent will struggle.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="row"><div>
+    <h3>Complexity</h3>
+    <p>John Ousterhout<sup class="cite">1</sup> focuses on defining complexity: a bad codebase is a complex one.</p>
+    <blockquote><p>“Complexity is anything related to the structure of a software system that makes it hard to understand and modify the system.”</p><cite>John Ousterhout</cite></blockquote>
+    <p>So a good codebase is one that is <mark>easy to change</mark>: it's predictable, easy to modify and easy to understand. In a hard-to-change codebase, the agent changes one place and gets strange ripple effects elsewhere that it couldn't predict.</p>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">1</span><span class="who">John Ousterhout</span><span class="what">A Philosophy of Software Design</span><span class="why">2018. Defines complexity, deep modules and the “tactical tornado”.</span></div>
+  </aside></div>
+
+  <div class="row"><div>
+    <h3>Tactical vs strategic programming</h3>
+    <div class="tbl"><table>
+      <tr><th></th><th>Tactical</th><th>Strategic</th></tr>
+      <tr><td><b>Goal</b></td><td>Get the thing working</td><td>Make the codebase healthy</td></tr>
+      <tr><td><b>Analogy</b></td><td>The sergeant, fighting the battle</td><td>The general, winning the war</td></tr>
+      <tr><td><b>View</b></td><td>Short-term</td><td>Long-term</td></tr>
+    </table></div>
+    <p>When people worked with other humans instead of agents, every change mixed both modes: tactical thinking about how to fix this bug or build this feature, and, hopefully, strategic thinking about the next change.</p>
+    <blockquote><p>“The tactical tornado is a prolific programmer who pumps out code far faster than others, but works in a totally tactical fashion. […] However, tactical tornadoes leave behind a wake of destruction.”</p><cite>Ousterhout<sup class="cite">1</sup>, 2018. It could have been written yesterday about agents.</cite></blockquote>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Agents are tactical tornadoes</b>They work tirelessly and produce endless code, but they don't think strategically. An agent only sees the task in front of it. It doesn't ask whether the codebase is getting worse, because it isn't really designing anything.</p></div></div>
+    <p><b>Benchmarks measure tactics.</b> Coding-agent leaderboards ask “did the agent complete the task?” They don't ask “did the codebase get better or worse once it had?”</p>
+    <p><b>So you carry the strategic burden.</b> If the agent's environment is to improve over time rather than degrade, someone has to do the strategic work, and that someone is you.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="vocabulary"><span class="sec">§ 2</span>A shared vocabulary</h2>
+    <p>Left alone, agents cherry-pick from many approaches: hexagonal architecture in one session, hardcore DDD in the next. The main contribution of <code>/codebase-design</code> is a <b>fixed glossary for talking about codebase design</b>, which locks you into one set of terms.</p>
+    <p>Knowing the glossary helps twice. You can work with the skill more profitably and understand what it tells you. And if you understand the terms, you probably understand what good codebase design is.</p>
+    <div class="terms">
+      <div class="term"><b>Module</b><span>Anything with an interface and an implementation.</span></div>
+      <div class="term"><b>Interface</b><span>Everything a caller must know to use the module correctly.</span></div>
+      <div class="term"><b>Implementation</b><span>What's inside a module: its body of code.</span></div>
+      <div class="term"><b>Depth</b><span>Behaviour a caller can exercise per unit of interface they have to learn.</span></div>
+      <div class="term"><b>Leverage</b><span>What callers get from depth.</span></div>
+      <div class="term"><b>Locality</b><span>What maintainers get from depth: changes concentrate in one place.</span></div>
+      <div class="term"><b>Seam</b><span>Where a module's interface lives. You can swap behaviour there without editing the code at that point.</span></div>
+      <div class="term"><b>Adapter</b><span>A concrete thing that satisfies an interface at a seam.</span></div>
+    </div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="deep-modules"><span class="sec">§ 3</span>Deep modules</h2>
+    <h3>Module, interface, implementation</h3>
+    <p>Codebases are almost always split into chunks; a codebase that is one single chunk is very rare. These chunks are <b>modules</b>, and they usually talk to each other. Each one has an <b>interface</b> and an <b>implementation</b>.</p>
+    <figure><img src="assets/cbd-module.png" alt="A module box with a thin interface band on top and a large implementation body"><figcaption><b>Fig 4.1</b>Module = interface + implementation.</figcaption></figure>
+
+    <h3>Depth</h3>
+    <p>Depth is how you judge whether a module is good or bad. <code>JSON.parse</code> is a deep module: callers hardly have to learn anything and get a lot of behaviour just by calling it. The bang for your buck is immense.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Depth</b>“The amount of behaviour a caller can exercise per unit of interface they have to learn.”<sup class="cite">1</sup></p></div></div>
+    <figure><img src="assets/cbd-depth.png" alt="JSON.parse as a tall deep module next to a short shallow module"><figcaption><b>Fig 4.2</b><code>JSON.parse</code> hides tokenising, escapes, surrogate pairs, number formats and more behind one call.</figcaption></figure>
+  </div><aside class="refs"></aside></div>
+
+  <div class="row"><div>
+    <h3>Leverage &amp; locality</h3>
+    <div class="compare">
+      <div><h4>Leverage → callers</h4><ul><li>More capability per unit of interface</li><li>Shallow modules give almost none: their functions pass straight through to the implementation</li><li>Matters more the more often the module is used</li></ul></div>
+      <div><h4>Locality → maintainers</h4><ul><li>Call order and behaviour live in one place</li><li>To change how something works, edit the one canonical function, not every caller</li><li>Fix it once and it's fixed for every caller</li></ul></div>
+    </div>
+    <p>With twelve callers of a shallow module, the agent will eventually call things in the wrong order and break something. With a deep module, every call behaves exactly the same way.</p>
+    <figure><img src="assets/cbd-locality-leverage.png" alt="Deep module diagram labelling locality and leverage"><figcaption><b>Fig 4.3</b>What depth gives callers (leverage) and what it gives maintainers (locality).</figcaption></figure>
+
+    <h3>You can forget the implementation</h3>
+    <p>With a deep module, you can forget what's inside and just use the interface. In a codebase made of deep modules, you usually only need to keep the interfaces you call in your head. When you work inside a module, hold its implementation; when you're done, go back to the interface. This benefits two parties:</p>
+    <ul>
+      <li><b>Your agent</b> only has to remember interfaces, not implementations.</li>
+      <li><b>You</b> hold less in your head. Design the interfaces with the agent, then delegate the implementations without thinking about them too hard.</li>
+    </ul>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="tests"><span class="sec">§ 4</span>Deep modules &amp; tests</h2>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Blame the codebase, not the agent</b>When the agent writes a bad test, don't blame the agent for writing it. Blame the codebase for allowing it. Design a codebase that doesn't allow bad tests, and you get good tests.</p></div></div>
+    <p>Give the agent a shallow module that exposes lots of small functions, and it will write a test for every function on its own. That makes sense: if they're all in the interface, each had better work. But will it test that they work <i>together</i>, the way they're actually called? Maybe not. It may cover every unit and miss the whole flow, which is what you actually want from your tests.</p>
+    <p>With only a deep module, the agent has no choice. It has to test the flows you expose.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b>“The interface is the test surface.” <code>/codebase-design</code></p></div></div>
+
+    <h3>Leverage works both ways</h3>
+    <p>Your application code gets more leverage from deep modules, and so do your tests:</p>
+    <ul>
+      <li>The codebase is organised into clear interfaces the agent can understand quickly.</li>
+      <li>Tests get more leverage: they cover more of the app, catch more bugs, and make the codebase easier to change.</li>
+      <li>Locality improves, so things are easier to find, and one fix inside a module benefits every caller.</li>
+    </ul>
+    <p>The result: <mark>bad tests become much less likely</mark>.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="seams"><span class="sec">§ 5</span>Seams &amp; adapters</h2>
+    <p>What does it mean for a module to be <i>hard to test</i>? The vocabulary so far can't describe that. Michael Feathers<sup class="cite">2</sup> supplies the missing terms, and his book's title fits: you can think of a vibe-coded codebase as legacy code.</p>
+
+    <h3>Seam</h3>
+    <p>Modules depend on other modules: they call them. The place where one module calls another is a <b>seam</b>.</p>
+    <div class="callout def"><div class="ic">D</div><div>
+      <p><b class="t">Seam</b>A point in code where you can change what happens without editing the code at that point. The change is made at a separate <i>enabling point</i>, such as which object is passed into a constructor, so you can swap in different behaviour (for example, a fake in a test).</p>
+      <p>Put more simply: the location where a module's interface lives.</p>
+    </div></div>
+    <figure><img src="assets/cbd-seam.png" alt="Modules connected by arrows with dashed seam lines"><figcaption><b>Fig 4.4</b>Seams sit where modules call each other.</figcaption></figure>
+
+    <h3>Adapter</h3>
+    <p>The useful thing about a seam is that you can replace whatever sits behind it.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Adapter</b>The concrete thing that satisfies an interface at a seam. A live database and a test database are two adapters behind the same seam.</p></div></div>
+    <figure><img src="assets/cbd-adapter.png" alt="Loader calling access.server.ts with live and test database adapters behind a seam"><figcaption><b>Fig 4.5</b>A loader calls <code>access.server.ts</code>, which can sit on a live or a test database.</figcaption></figure>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b>“One adapter means a hypothetical seam. Two adapters means a real one.” <code>/codebase-design</code></p></div></div>
+
+    <h3>Finding seams in a legacy codebase</h3>
+    <p>Feathers observes that legacy codebases often don't have enough seams to test at. So when you inherit one and need to change it, your <b>first job</b> is to find the modules you need to change and put seams around them.</p>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">2</span><span class="who">Michael Feathers</span><span class="what">Working Effectively with Legacy Code</span><span class="why">2004. Coined “seam”. Legacy code is code you can't safely change without tests.</span></div>
+  </aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="rescuing"><span class="sec">§ 6</span>Rescuing a codebase</h2>
+    <p>Putting the vocabulary to work takes four steps: find shallow modules, insert seams, enforce the boundaries, and make it a routine.</p>
+
+    <h3>1 · Find shallow modules</h3>
+    <p>Once you've found a shallow module, you have two options:</p>
+    <div class="tbl"><table>
+      <tr><th>Fix</th><th>What it means</th><th>Example</th></tr>
+      <tr><td><b>Delete</b></td><td>Inline the module back into its callers</td><td>A <code>stringify</code> function whose whole body is a call to <code>JSON.stringify</code></td></tr>
+      <tr><td><b>Deepen</b></td><td>Pull more behaviour behind a single, smaller interface</td><td>Callers repeat the same steps against the module, so move those steps inside it</td></tr>
+    </table></div>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">The deletion test</b>Imagine deleting the module and replacing it with its implementation. If the complexity simply disappears, it was a pass-through, so delete it. If the complexity reappears in every caller, the module was earning its keep.</p></div></div>
+    <div class="prompt"><header>Prompt · hunt for candidates</header><pre><span class="sk">/codebase-design</span> Take a look inside the codebase and give me a few potential candidates of shallow modules that we could either delete using the deletion test or deepen. I'm especially interested in the back end of the application because that's where the most security risk is, and I want to improve the test coverage over time.</pre></div>
+    <p>In the answer, watch how the agent uses <i>interface</i>, <i>implementation</i>, <i>leverage</i> and <i>locality</i>. If a term is used in a way you don't follow, make sure you understand it before moving on. Assess each candidate carefully.</p>
+
+    <h3>2 · Insert seams to make code testable</h3>
+    <div class="prompt"><header>Prompt · make a loader testable</header><pre><span class="sk">/codebase-design</span>
+
+In the instructor analytics route, there is a loader that is very difficult to test, and I want to test the wazoo out of it. To do that, we're going to need to insert some seams into there because currently all the logic is inline in the loader. Run the design of the interface by me before you continue.</pre></div>
+
+    <h3>3 · Enforce module boundaries</h3>
+    <p>Use deterministic tools to enforce deep modules. For TypeScript, that's <b>dependency-cruiser</b>. The <code>/setup-ts-deep-modules</code> skill wires it in, so each module's implementation lives in subfolders and is reachable only through its entry-point files.</p>
+    <div class="prompt"><header>Prompt · enforce boundaries</header><pre><span class="sk">/setup-ts-deep-modules</span> Use the directory app/modules. Move in the instructor analytics module we just pulled out of the analytics route, and stop that route from querying the database itself</pre></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="improve-architecture"><span class="sec">§ 7</span>/improve-codebase-architecture</h2>
+    <p>Codebase design has one annoying problem: it's hard to see whether your changes actually improve things, because code and agent output are just raw text. <code>/improve-codebase-architecture</code> fixes that. It scans for shallow modules, surfaces architectural friction, and presents deepening opportunities as a <b>visual report</b>. It's user-invoked, so the agent never starts it on its own. In order, it:</p>
+    <ol class="steps">
+      <li>loads <code>/codebase-design</code>, so it uses the same terminology</li>
+      <li>explores the codebase, scoping before it scans, looking for hotspots and reading the project's domain glossary</li>
+      <li>presents the candidates as an <b>HTML report</b>, so you can see each change before choosing one</li>
+      <li>starts a grilling session with <code>/grilling</code></li>
+      <li>calls <code>/domain-modeling</code>, because merging modules into deep ones often means deciding what to name them; this is where new terms go into the glossary</li>
+    </ol>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b>Exploration also reads the ADRs in <code>docs/adr/</code> and uses <code>git log</code> to find hotspots, meaning files that change often. The HTML report is written to the OS temp directory, not the repo.</p></div></div>
+
+    <h3>Do you need a prompt?</h3>
+    <p>Usually not. The skill is designed to run on any codebase without one: just type <code>/improve-codebase-architecture</code>. Sometimes you'll spot an egregious example, perhaps in human review, and want to target that specific spot:</p>
+    <div class="prompt"><header>Prompt · target one module</header><pre><span class="sk">/improve-codebase-architecture</span> I think our access.server.ts file is getting a little bit out of control and is a good candidate for deepening.</pre></div>
+
+    <h3>Where it fits in the workflow</h3>
+    <div class="pipeline"><span class="hl">grill</span><i>→</i><span>/to-spec</span><i>→</i><span>/to-tickets</span><i>→</i><span>/implement-spec</span></div>
+    <p>Refactors tend to be token-hungry, so default to a spec and tickets for them rather than implementing straight from the grilling session.</p>
+
+    <h3>Why the shared language matters</h3>
+    <p>The vocabulary pays off when you read these reports. They're hard to read if you don't know what a good codebase looks like, what you're aiming for, or what deep modules are. Each time you work through one, you make the application better for agents to work in. The result is better tests, better features and better performance from your agents.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="code-review.html"><small>← Previous</small>3 · Code Review</a>
+    <a href="feedback-loops.html" style="text-align:right"><small>Next →</small>5 · Feedback Loops</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

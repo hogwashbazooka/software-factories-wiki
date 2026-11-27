@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wayfinder · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="wayfinder">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Part 1 › Chapter 2</div>
+    <div class="chapter-tag">Chapter 2</div>
+    <h1>Wayfinder</h1>
+    <p class="lede">If you don't know how you're going to get there, use Wayfinder to find your way.</p>
+    <p>Some work is too big for one agent session and full of unknowns. Wayfinder spreads planning across many sessions as a <b>map</b> of <b>decision tickets</b> on your issue tracker. You resolve the tickets one at a time, at whatever fidelity each question needs, until the way to the destination is clear.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#wayfinder">wayfinder</a><a class="chip skill" href="skills.html#prototype">prototype</a><a class="chip skill" href="skills.html#research">research</a><a class="chip skill" href="skills.html#wizard">wizard</a><a class="chip skill" href="skills.html#to-spec">to-spec</a><a class="chip skill" href="skills.html#to-tickets">to-tickets</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="limits"><span class="sec">§ 1</span>The limits of one session</h2>
+    <p>Grilling happens in a single session, and a long session quickly lands in the <a class="x" href="glossary.html#dumb-zone">dumb zone</a>.</p>
+    <ul>
+      <li>Compacting the conversation loses valuable information.</li>
+      <li>Splitting one grilling across several sessions is tricky and unwieldy, and it gets worse once you start prototyping.</li>
+      <li>You end up doing a lot of context management and session switching.</li>
+    </ul>
+    <p>Worst of all, you have to know the shape of the work up front, so you can work out how many sessions to split it into.</p>
+  </div><aside class="refs"></aside></div>
+
+  <div class="row"><div>
+    <h3>Lessons from Shape Up</h3>
+    <p><i>Shape Up</i><sup class="cite">1</sup> is about finding the right shape of work, having discussions at the right fidelity, and then shipping the right thing. Any planning can happen at low or high fidelity:</p>
+    <div class="tbl"><table>
+      <tr><th>Fidelity</th><th>What it looks like</th></tr>
+      <tr><td><b>Discussion</b></td><td>Grilling, and finding the language to describe the feature</td></tr>
+      <tr><td><b>Breadboarding</b></td><td>Working out the actions needed, with boxes and arrows</td></tr>
+      <tr><td><b>Wireframes</b></td><td>How it's organised on the page, how pages link, and how it's shaped</td></tr>
+      <tr><td><b>Prototyping</b></td><td>Half-working code</td></tr>
+      <tr><td><b>Working code</b></td><td>Actual code, working in production</td></tr>
+    </table></div>
+    <div class="compare">
+      <div><h4>Low fidelity</h4><p>Low commitment. You're only talking about something and haven't spent any tokens building it.</p></div>
+      <div><h4>High fidelity</h4><p>More commitment. It costs more tokens and takes longer, but you have a much better idea of where you're going.</p></div>
+    </div>
+    <p>Agents let you work at higher fidelity than before, because prototypes are now really cheap. Some questions still belong in discussion, but it helps to have a technique that pushes you toward high fidelity when that's useful.</p>
+  </div><aside class="refs">
+    <div class="lit"><span class="n">1</span><span class="who">Ryan Singer</span><span class="what">Shape Up</span><span class="why">Basecamp, 2019. Shaping work and choosing the right fidelity. <a href="https://basecamp.com/shapeup">basecamp.com/shapeup</a></span></div>
+  </aside></div>
+
+  <div class="row"><div>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">What /wayfinder solves</b></p><ul><li>painful session management during planning</li><li>working at the right fidelity, all the time</li></ul><p style="margin-top:8px">It shines on work full of <b>unknown unknowns</b>: lots of things to validate, and no idea yet how they'll fit into the application or how you'll build them.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="map"><span class="sec">§ 2</span>The map and its tickets</h2>
+    <p>The skill opens poetically: <i>“A loose idea has arrived, too big for one agent session, and wrapped in fog.”</i> It works with two data structures, a <b>map</b> and the map's <b>decision tickets</b>. Both are issues on your tracker. In the course they are GitHub issues: the map is one issue, and each decision ticket is a child issue beneath it.</p>
+    <figure class="narrow"><img src="assets/wf-map.png" alt="Map issue #1 with child decision tickets #2, #3 and #4"><figcaption><b>Fig 2.1</b>A map with its decision tickets as child issues.</figcaption></figure>
+    <p>You resolve the decision tickets one at a time by closing the issues. When all of them are closed, every decision has been made. You have found your way to the destination.</p>
+
+    <h3>The destination</h3>
+    <p>Naming the destination is the first thing you do, in the very first session. In the skill's words: <i>“the destination varies per effort, and naming it is the first act of charting. It shapes every ticket.”</i></p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Destination</b>Where the map is heading. It can be:</p><ul><li>a <b>spec</b> to hand off and iterate on</li><li>a <b>decision</b> to lock in before planning starts</li><li>a <b>change made in place</b>, such as a data-structure migration</li></ul></div></div>
+    <p>For coding work, make the destination a <b>spec</b>. Decide everything that might go into it, write a very detailed spec, then hand it to agents to build.</p>
+    <div class="figpair">
+      <figure><img src="assets/wf-spec-destination.png" alt="All tickets closed, map turned into a spec issue with /to-spec"><figcaption><b>Fig 2.2</b>With every ticket closed, <code>/to-spec</code> turns the map into a spec.</figcaption></figure>
+      <figure><img src="assets/wf-pipeline.png" alt="Pipeline: wayfinder, to-spec, to-tickets, implement, code-review"><figcaption><b>Fig 2.3</b>The spec then runs through the normal loop.</figcaption></figure>
+    </div>
+    <p><code>/grill-with-docs</code> works well as a pre-spec ritual for neatly scoped work. Wayfinder is for large projects: it produces big specs that then run through the same loop.</p>
+
+    <h3>The map in detail</h3>
+    <p>The map is a single issue labelled <code>wayfinder:map</code>. It is an <b>index</b> of every decision, not a store of them. Each ticket holds the detail: the grilling sessions and everything that led to its decision. When <code>/to-spec</code> turns the map into a spec, the map becomes the spec's index and entry point to every decision. The map itself is a low-resolution view containing:</p>
+    <ul>
+      <li>the destination</li>
+      <li>general notes</li>
+      <li>the decisions made so far</li>
+      <li>the fog of war around those decisions</li>
+    </ul>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · The map body</b>Five sections: <b>Destination</b>, <b>Notes</b>, <b>Decisions so far</b> (one line per closed ticket plus a link), <b>Not yet specified</b> (the fog) and <b>Out of scope</b> (work consciously ruled out, which never comes back). Each ticket's body is a single <b>Question</b>, sized to fit one agent session.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="fog"><span class="sec">§ 3</span>Fog of war</h2>
+    <p>When you plan a big piece of work, you usually can't see the whole route. If you knew everything you'd have to do and decide, the work would be much easier. Instead you can only see a few decisions ahead at any one time. You can't see the whole board, and moving through the map reveals more of it.</p>
+    <figure><img src="assets/wf-fog.png" alt="Tickets #2 and #3 lead to #4, then unknown steps, then the destination"><figcaption><b>Fig 2.4</b>Only the next few decisions are visible. Beyond them lies fog.</figcaption></figure>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Fog or ticket?</b>The test is whether you can <i>state</i> the question precisely now, not whether you can answer it. If the question is sharp, write a ticket, even if it's blocked. If you can't phrase it sharply yet, leave it in <b>Not yet specified</b>.</p></div></div>
+
+    <h3>Blocking and the frontier</h3>
+    <p>Tickets can block each other. Two decisions might both be needed before a third. Use the tracker's native dependency tracking for this, such as GitHub's “blocked by”.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Unblocked · Frontier</b>A ticket is <b>unblocked</b> when every ticket blocking it is closed. The <b>frontier</b> is the set of open, unblocked, unclaimed tickets. A session <i>claims</i> a ticket by assigning it to the person driving the map.</p></div></div>
+    <div class="figpair">
+      <figure><img src="assets/wf-blocked.png" alt="#4 greyed out because #2 and #3 are still open"><figcaption><b>Fig 2.5</b>#4 is blocked. #2 and #3 form the frontier and can be worked in parallel.</figcaption></figure>
+      <figure><img src="assets/wf-unblocked.png" alt="#2 and #3 closed, #4 now unblocked"><figcaption><b>Fig 2.6</b>Once #2 and #3 are closed, #4 is unblocked.</figcaption></figure>
+    </div>
+
+    <h3>Clearing the fog</h3>
+    <p>Decisions reveal further decisions. During the session for #2, a new question appears, so you create #5 and add it to the map. Resolving #5 in turn reveals #6, and at that point you can see the whole way to the destination. Once #6 is closed, the destination is reached and the map can be turned into a spec.</p>
+    <div class="figpair">
+      <figure><img src="assets/wf-new-ticket.png" alt="A new ticket #5 is added to the map"><figcaption><b>Fig 2.7</b>Working #2 surfaces a new ticket, #5.</figcaption></figure>
+      <figure><img src="assets/wf-cleared.png" alt="All tickets closed, the path to the destination is clear"><figcaption><b>Fig 2.8</b>The fog has cleared and the way is visible.</figcaption></figure>
+    </div>
+    <p>The tickets form a <b>directed acyclic graph</b>. Maps can grow to 50 or 60 tickets and scale to enormous specs and projects.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="ticket-types"><span class="sec">§ 4</span>The four ticket types</h2>
+    <figure><img src="assets/wf-ticket-types.png" alt="The ticket graph labelled with types: grilling, research, prototype, grilling, task"><figcaption><b>Fig 2.9</b>Each ticket has a type, set by its <code>wayfinder:&lt;type&gt;</code> label.</figcaption></figure>
+    <div class="tbl"><table>
+      <tr><th>Type</th><th>Used for</th><th>Mode</th></tr>
+      <tr><td><b>Grilling</b></td><td>Answering a list of questions in a standard grilling session</td><td>With you</td></tr>
+      <tr><td><b>Prototype</b></td><td>Raising fidelity by making something to react to</td><td>With you</td></tr>
+      <tr><td><b>Research</b></td><td>Fetching third-party information you don't have locally</td><td>AFK, run by a sub-agent</td></tr>
+      <tr><td><b>Task</b></td><td>Manual work that must happen before a decision</td><td>A checklist for you</td></tr>
+    </table></div>
+
+    <h4>Grilling</h4>
+    <p>The most common type, and the skill's default case. In one session you answer a list of questions in a standard <code>/grill-with-docs</code> session. The skill calls the Skill tool twice, for <code>grilling</code> and <code>domain-modeling</code>, which is exactly what <a class="x" href="domain-language.html#grill-with-docs">/grill-with-docs</a> does.</p>
+
+    <h4>Prototype</h4>
+    <p>Grilling is low fidelity: it's discussion. When you need to <i>see</i> something before you can decide, a prototype ticket raises the fidelity by making <i>“a cheap, rough, concrete artifact to react to”</i> with the <code>/prototype</code> skill. Use one when “how should it look?” or “how should it behave?” is the key question.</p>
+    <ul>
+      <li>The prototype lives on a <b>throwaway branch</b>, never in main, so the agent can reference it without mistaking it for real code.</li>
+      <li>Its findings are folded back into the map.</li>
+      <li>Think of prototyping as <mark>high-fidelity grilling: grilling with something to look at</mark>.</li>
+    </ul>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · /prototype</b>There are two branches. A <b>logic</b> prototype is a single shareable HTML file for testing whether a state model feels right. A <b>UI</b> prototype renders several variations on one route, switched with a URL parameter.</p></div></div>
+
+    <h4>Research</h4>
+    <p>For information you don't have locally, such as documentation, third-party APIs or knowledge bases, <i>“to surface a fact that a decision waits on.”</i> Sometimes nothing can be grilled until that fact exists.</p>
+    <p>Research is <b>AFK</b>. The ticket is created and immediately handed to a sub-agent, which runs <code>/research</code> and attaches the findings to the ticket. Because research runs in the background while you grill, the facts are often ready by the time you reach the prototype.</p>
+    <p>Course example: the research ticket <i>“Which hosted notification vendor fits Cadence?”</i> Its resolution is a comment on the issue, and its full findings are a Markdown file on a separate, throwaway <code>research/&lt;name&gt;</code> branch, linked from the ticket.</p>
+
+    <h4>Task</h4>
+    <p>Manual work that must happen before a decision can be made: signing up for a service so you can build a prototype, provisioning access, or moving data into a certain shape. It isn't really a decision ticket. The agent writes a list of manual steps for you to follow.</p>
+    <p>For these steps the agent may use the <code>/wizard</code> skill. It generates an interactive bash wizard that walks you through steps only a human can perform, such as provisioning infrastructure, setting up credentials or CI secrets, finding your way around an unfamiliar third-party dashboard, or running a one-off migration.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Run wizards yourself</b>Don't run the wizard script inside the agent. Run it in your own terminal, because it needs your input.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill</b>Every ticket is either <b>HITL</b> (human in the loop) or <b>AFK</b>. A task can be either: the agent does it alone where it can, and otherwise hands you the checklist.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="running"><span class="sec">§ 5</span>Running Wayfinder</h2>
+    <p>There are two modes, and the skill detects which one you want:</p>
+    <div class="compare">
+      <div><h4>Chart the map</h4><p><code>/wayfinder &lt;prompt&gt;</code> starts a new map. It grills you to settle the destination, maps the frontier, creates the map and its tickets, and fires off research sub-agents.</p></div>
+      <div><h4>Work through the map</h4><p><code>/wayfinder #2</code> runs one ticket in a fresh session. Give it the map, and optionally a ticket. Without a ticket, it takes the next one on the frontier.</p></div>
+    </div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · One ticket per session</b>Never resolve more than one ticket per session, except research tickets. Resolving a ticket means three things: post a resolution comment, close the issue, and add a pointer to the map's <i>Decisions so far</i>.</p></div></div>
+
+    <h3>Finishing the map</h3>
+    <p>When all tickets are closed, check the map description for open points. If any remain, run one more grilling session before turning the map into a spec.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="implementation"><span class="sec">§ 6</span>From map to code</h2>
+    <div class="pipeline"><span class="hl">/wayfinder</span><i>→</i><span>/to-spec</span><i>→</i><span>/to-tickets</span><i>→</i><span>/implement-spec</span><i>or</i><span>/implement</span><i>→</i><span>/code-review</span></div>
+    <ol class="steps">
+      <li><b><code>/to-spec</code></b> turns the map, or the current conversation, into a spec on the issue tracker. There's no interview, only a synthesis of what's already been decided.</li>
+      <li><b><code>/to-tickets</code></b> breaks the spec into tracer-bullet tickets, each declaring what blocks it.</li>
+      <li><b>Implement</b> with one of the two skills below.</li>
+    </ol>
+    <div class="tbl"><table>
+      <tr><th>Skill</th><th>What it does</th><th>Use it when</th></tr>
+      <tr><td><code>/implement-spec</code></td><td>Builds a whole spec from its tickets. It treats the tickets as a task graph and starts a fresh implementer sub-agent per frontier ticket, each in its own worktree. A merger sub-agent merges finished work onto one integration branch. It finishes with <code>/code-review</code> and a single fix-up pass.</td><td>A full spec with tickets, as produced by Wayfinder</td></tr>
+      <tr><td><code>/implement</code></td><td>Implements one piece of work, such as a spec or a single ticket, in the current session. It uses <code>/tdd</code> at agreed seams, typechecks and tests as it goes, then calls <code>/code-review</code> and commits.</td><td>A single ticket or a small, self-contained spec</td></tr>
+    </table></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="choosing"><span class="sec">§ 7</span>One-shot vs grill vs Wayfinder</h2>
+    <div class="tbl"><table>
+      <tr><th>Option</th><th>What it does</th></tr>
+      <tr><td><b>One-shot</b></td><td>The agent writes the code without grilling first.</td></tr>
+      <tr><td><code>/grill-with-docs</code></td><td>The agent asks you questions before work begins.</td></tr>
+      <tr><td><code>/wayfinder</code></td><td>Align over multiple sessions, building prototypes and completing tasks as you go.</td></tr>
+    </table></div>
+    <h3>Decision tree</h3>
+    <figure><img src="assets/wf-decision-tree.png" alt="Decision tree: is the diff tiny? one-shot; otherwise grill-with-docs; if it gets bigger than expected, switch to wayfinder"><figcaption><b>Fig 2.10</b>Choosing how to start a new piece of work.</figcaption></figure>
+    <ol class="steps">
+      <li><b>Is the diff tiny?</b> Can you review the agent's diff quickly, and does it cost almost nothing to try again? If so, <b>one-shot</b> it: align <i>after</i> you see the diff.</li>
+      <li>Otherwise use <b><code>/grill-with-docs</code></b>: align before you build and firm up your domain language.</li>
+      <li><b>Is it bigger than you thought?</b> Is the grilling session heading into the dumb zone, or is there more fog than expected? If so, turn the grilling session into a <b>Wayfinder map</b> and continue from there. If not, keep grilling.</li>
+    </ol>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="domain-language.html"><small>← Previous</small>1 · Domain Language</a>
+    <a href="code-review.html" style="text-align:right"><small>Next →</small>3 · Code Review</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

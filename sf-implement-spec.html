@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Implement Spec · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-implement-spec">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part Two › 6.18</div>
+    <div class="chapter-tag">Chapter 6.18</div>
+    <h1>Implement Spec</h1>
+    <p class="lede">Take any spec, fan out over the frontier, and end with an automatically reviewed PR.</p>
+    <p>This is the most ambitious factory design in the course: a long <b>AFK</b> run that produces a lot of code. The logic already exists as text inside the <a class="x" href="wayfinder.html#implementation">/implement-spec</a> skill. The design turns that text into a deterministic set of runners driven by an orchestrator. It becomes the beating heart of how features ship: the night shift that builds what you wayfound on the day shift.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#implement-spec">implement-spec</a><a class="chip skill" href="skills.html#to-tickets">to-tickets</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="from-skill"><span class="sec">§ 1</span>From skill to factory</h2>
+    <p><code>/implement-spec</code> treats a spec's tickets as a <b>task graph</b>, not a list of steps. Tickets have blocking relationships, so there is always a <a class="x" href="glossary.html#frontier">frontier</a> of tickets ready to be grabbed. In a session, the skill runs everything as subagents. In the factory, every step needs a home in either the orchestrator or a runner, and some steps need no agent at all.</p>
+    <div class="tbl"><table>
+      <tr><th>Step in the skill</th><th>Home in the factory</th></tr>
+      <tr><td>Start from the result of <code>/to-spec</code> and <code>/to-tickets</code></td><td>Start from a <b>labelled spec</b> only; a runner writes the tickets if there are none</td></tr>
+      <tr><td>Exploration subagent saves notes outside the repo</td><td>An <b>exploration runner</b> saves notes on a remote branch</td></tr>
+      <tr><td>Read the task graph, find the frontier</td><td>The <b>orchestrator</b>, deterministically</td></tr>
+      <tr><td>One implementer subagent per ticket, in its own worktree</td><td>Subagents in one runner, or <b>one runner per ticket</b></td></tr>
+      <tr><td>Merger subagent merges onto the integration branch</td><td>A <b>merge runner</b>, then close the tickets</td></tr>
+      <tr><td>New implementers when the frontier changes</td><td>The orchestrator <b>loops</b> back to the frontier</td></tr>
+      <tr><td><code>/code-review</code> on the integration branch</td><td>An <b>agent review</b> runner at the end</td></tr>
+    </table></div>
+    <p>The board below has two designs: the first uses <b>one runner per frontier</b>, the second <b>one runner per ticket</b>. Everything up to the frontier is the same in both.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="to-tickets"><span class="sec">§ 2</span>Starting from a labelled spec</h2>
+    <p>Specs live in the ticket tracker. Someone labels a spec <code>agent:implement</code>, or assigns it to their agent, and the orchestrator is alerted.</p>
+    <p>The first branch is a convenience: if the spec <b>has no tickets</b>, schedule a runner to run <code>/to-tickets</code> on it. Once the tickets are added, the flow is back at the start, and this time the spec has tickets. Once you've settled the destination, the spec, you can step away without thinking about the tickets. Sometimes it is still worth checking there aren't too many or too few, especially when runs are expensive.</p>
+    <p>This is especially useful for specs that come out of <a class="x" href="sf-improve-architecture.html#loop">/improve-codebase-architecture</a> loops. Instead of cloning the spec down and running <code>/to-tickets</code> yourself, you label it and the factory writes the tickets.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Small buttons add up</b>The to-tickets branch isn't strictly necessary; the orchestrator could just say “if it has tickets, implement it”. But it saves the human pointless busy work, and this kind of thought and engineering in a factory adds up over time.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Decompose task</b>The <code>software-factory</code> skill lists this as its own task in <a class="x" href="../cohort-005-project/.agents/skills/software-factory/EXAMPLE-TASKS.md">EXAMPLE-TASKS.md</a>: triggered when a spec ticket is labelled, it “splits the spec into tickets, each recording which tickets it depends on”, then triggers an implementer run.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="exploration"><span class="sec">§ 3</span>The exploration step</h2>
+    <p>Once the spec has tickets, the orchestrator kicks off an <b>exploration runner</b>. It explores the spec and the repo and saves what it learns as <b>Markdown files</b>.</p>
+    <p>Those files need somewhere to live. A draft PR that is closed later would work. The course prefers a <b>remote branch</b>, cleaned up at some later stage, long after the spec is done. The runner also adds an <b>exploration comment</b> to the spec ticket, pointing to the files.</p>
+    <figure class="narrow"><img src="assets/sf2-09s-03.png" alt="Whiteboard: the orchestrator checks the spec; if it has no tickets, a runner runs /to-tickets on the spec and the ticket tracker adds tickets, looping back; if it has tickets, a runner runs the exploration step and saves Markdown files in a remote branch on the git host"><figcaption><b>Fig 6.18.1</b>The to-tickets branch loops back; the exploration step saves its notes to a remote branch.</figcaption></figure>
+    <p>Every later runner gets access to three things:</p>
+    <ul>
+      <li>the entire spec</li>
+      <li>its own ticket</li>
+      <li>the exploration Markdown files</li>
+    </ul>
+    <p>The comment on the spec is how they find the exploration files.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Where state lives</b>In the session version, the skill saves exploration notes “in a directory outside the repo, accessible by all future subagents”. A factory has no such directory: the <code>software-factory</code> skill defines a runner as a disposable machine where nothing survives the run, and “a run's only memory of earlier runs is the ticket tracker, the git host and the orchestrator.” Hence the remote branch, and the comment pointing to it.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="frontier"><span class="sec">§ 4</span>Working out the frontier</h2>
+    <p>Once exploration is done, the orchestrator works out the frontier of tickets. This may not need an agent at all: the blocking relationships between tickets can be resolved <b>deterministically</b>, just like the tickets that block each other on a <a class="x" href="wayfinder.html#map">Wayfinder map</a>. For each unblocked ticket, trigger a build.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="per-frontier"><span class="sec">§ 5</span>Design one: one runner per frontier</h2>
+    <p>The orchestrator fetches the frontier and hands it to a <b>single runner</b>. Inside it, the whole frontier is built in <b>subagents</b> inside the sandbox. The benefit: the runner has every branch locally, so merging all the tickets together is easy. Then:</p>
+    <ol class="steps">
+      <li><b>Close the tickets</b> in the ticket tracker.</li>
+      <li><b>Push the merged code</b> to the branch on the git host.</li>
+      <li><b>Loop or finish.</b> If tickets remain, go back to the frontier. If everything is complete, run the agent review and go through <a class="x" href="sf-build-review.html">that chain</a>.</li>
+    </ol>
+    <div class="figpair">
+      <figure><img src="assets/sf2-09s-06.png" alt="Whiteboard: the orchestrator fetches the frontier of tickets and one runner builds the frontier in subagents"><figcaption><b>Fig 6.18.2</b>One runner builds the whole frontier in subagents.</figcaption></figure>
+      <figure><img src="assets/sf2-09s-07.png" alt="Whiteboard: a runner merges all the tickets together, closes the tickets in the ticket tracker and saves the merged code to the branch; if not complete, the orchestrator loops back; if complete, a runner runs agent review"><figcaption><b>Fig 6.18.3</b>Merge, close, push, then loop or review.</figcaption></figure>
+    </div>
+    <h3>The catch</h3>
+    <p>This works only with a <b>really powerful runner</b>. Building five tickets at once means running five copies of your app and five copies of your test suite. Runners usually aren't that powerful; you probably spec a runner to run just one copy of your app.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="per-ticket"><span class="sec">§ 6</span>Design two: one runner per ticket</h2>
+    <p>The top half is identical, exploration included. The difference is further down: for each frontier ticket, the orchestrator triggers a <b>separate runner</b>, and each ticket is built in its own sandbox. (The board still says “in a subagent” in places; that isn't quite right.)</p>
+    <p>This adds two pieces of state to manage:</p>
+    <ul>
+      <li>The orchestrator has to keep track of <b>when all the runners are complete</b>.</li>
+      <li>Each runner saves its code to a <b>remote branch</b> on the git host. A <b>merge runner</b> then receives all the branches and merges them together.</li>
+    </ul>
+    <p>After the merge, the logic is the same as before: if tickets remain, go back to the frontier; if not, run the agent review.</p>
+    <figure class="narrow"><img src="assets/sf2-09s-09.png" alt="Whiteboard: for each frontier ticket the orchestrator triggers a runner; runners build each ticket and save code to a branch on the git host; once all are complete, a runner merges all the branches together, closes the tickets and saves the merged code; if not complete it loops back to the frontier"><figcaption><b>Fig 6.18.4</b>Per-ticket runners save to branches; a merge runner brings them together.</figcaption></figure>
+    <div class="compare">
+      <div><h4>One runner per frontier</h4><p>Simpler to orchestrate, branches are local, but needs a runner that can run many copies of the app and tests at once.</p></div>
+      <div><h4>One runner per ticket</h4><p>More complex: the orchestrator tracks completion and code travels through remote branches. Far less taxing on each runner. The course's pick.</p></div>
+    </div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 7 -->
+  <div class="row"><div>
+    <h2 id="finished"><span class="sec">§ 7</span>The finished machine</h2>
+    <p>The result is a machine that takes in any spec and fans out as many runners as needed. It builds with maximum parallelism, and ends with an <b>automatically reviewed PR</b>, ready to go. It is the first design in the course that spawns <b>parallel runners</b>, and it has many loops. That makes it important to be careful <b>where state is stored</b>: in branches, and, for information that doesn't belong on tickets such as the exploration notes, somewhere every runner can reach.</p>
+    <figure><img src="assets/sf2-09s-10.png" alt="Finished board with two diagrams side by side. Implement Spec: a spec labelled agent:implement triggers the orchestrator; without tickets a runner runs /to-tickets; with tickets a runner runs the exploration step, saving Markdown to a remote branch and commenting on the spec; the orchestrator fetches the frontier, one runner builds it in subagents, merges, closes tickets and saves the code, looping until complete, then runs agent review. Implement Spec v2: the same top half, but the orchestrator triggers a runner per frontier ticket, each saving code to a branch, and a merge runner combines the branches once all are complete"><figcaption><b>Fig 6.18.5</b>The finished board: one runner per frontier (centre) and one runner per ticket (right).</figcaption></figure>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · The course project's version</b><a class="x" href="../cohort-005-project/.github/workflows/agent-implement-spec.yml">agent-implement-spec.yml</a> builds a simpler, sequential take on this design. It starts from the <code>agent:implement-spec</code> label, a 15-minute clock, or a manual dispatch. A cheap <code>survey</code> job (only <code>gh</code> and <code>jq</code>) reads the queue and picks a mode. With no tickets yet, a decompose run writes them as child issues. Otherwise it builds the single frontier ticket, opens a draft PR for automated review, and dispatches the workflow again. Only one run goes at a time, never cancelled, because two runs would pick the same frontier ticket. In the file's words: “The workflow has no memory between runs; the queue on GitHub is the state. That is the trick — the issues are the program counter.”</p></div></div>
+<pre class="code">label / cron / self-dispatch
+          │
+          ▼
+     ┌─────────┐   no queue yet    ┌───────────┐
+     │ survey  ├──────────────────►│ decompose │──┐
+     └────┬────┘                   └───────────┘  │
+          │ queue has a frontier ticket           │
+          ▼                                       │
+     ┌───────────┐                                │
+     │ implement │ ──► draft PR ──► agent:review  │
+     └─────┬─────┘                                │
+           ▼                                      ▼
+     ┌───────────────────────────────────────────────┐
+     │ chain: gh workflow run (this file, again)     │
+     └───────────────────────────────────────────────┘</pre>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="sf-prototyping.html"><small>← Previous</small>6.17 · Prototyping</a>
+    <a href="sf-wrapping-up.html" style="text-align:right"><small>Next →</small>6.19 · Wrapping Up</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

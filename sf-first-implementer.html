@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your First Implementer · Software Factories</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="sf-first-implementer">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Chapter 6 › Part One › 6.5</div>
+    <div class="chapter-tag">Chapter 6.5</div>
+    <h1>Your First Implementer</h1>
+    <p class="lede">One label turns a vague piece of user feedback into a draft pull request, built unattended on a remote runner.</p>
+    <p>With the setup done, the factory runs its first task. A user's complaint arrives as a GitHub issue, a label hands it to the <b>implementer</b>, and an agent builds it on a GitHub Actions runner. This page follows that run from the trigger to the pull request, and reads the workflow, script and prompt that drive it.</p>
+    <div class="meta"><a class="chip skill" href="skills.html#pr">pr</a></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 1 -->
+  <div class="row"><div>
+    <h2 id="label-trigger"><span class="sec">§ 1</span>A label is the whole interface</h2>
+    <p>The workflows run from GitHub, not from your machine. Whatever the factory does is defined by the workflow files on the repository's default branch, so what's on GitHub has to match what's local before anything can run.</p>
+    <p>The ticket comes from a <b>ticket source</b>: the course app's dev UI has a <i>Send feedback</i> button that files a GitHub issue on the repo. Treat it as an external form filled in by users. So the feedback is written the way a user would write it, vague and without developer language:</p>
+<pre class="code">Title: Lesson notes look like garbage.
+
+The lesson notes section looks like hot garbage. I don't know how this got
+approved. It looks amateurish and it gives a bad impression to students.
+Maybe it could be more integrated with the bit at the bottom.</pre>
+    <p>The real problems behind it are concrete: odd padding at the top of the <i>Your notes</i> card, no character count, and the card sits in the wrong place. It belongs at the bottom, near <i>Questions &amp; Discussion</i>. The agent has to work that out from the vague report.</p>
+    <figure><img src="assets/sf1-05-03.png" alt="GitHub issue #1 titled 'Lesson notes look like garbage.', with a first line saying it was sent from the feedback button on lesson 18, followed by the vague complaint"><figcaption><b>Fig 6.5.1</b>The issue filed by the feedback button. It records which page it came from, then the user's notes.</figcaption></figure>
+
+    <h3>Labels as triggers and status</h3>
+    <p>Every factory task is started by a label. The colours group them:</p>
+    <div class="tbl"><table>
+      <tr><th>Colour</th><th>Meaning</th><th>Labels</th></tr>
+      <tr><td>Blue and purple</td><td>Triggers you add to start a workflow</td><td><code>agent:implement</code>, <code>agent:review</code>, <code>agent:explore</code>, <code>agent:implement-spec</code></td></tr>
+      <tr><td>Amber</td><td>Status</td><td><code>agent:in-progress</code>, <code>agent:queued</code></td></tr>
+      <tr><td>Red</td><td>A run failed</td><td><code>agent:blocked</code></td></tr>
+      <tr><td>Pink</td><td>The factory stopped for a decision</td><td><code>needs-a-human</code></td></tr>
+    </table></div>
+    <p>Adding <code>agent:implement</code> to the issue starts a run in the Actions tab. The first thing the run does is swap labels: the trigger comes off and <code>agent:in-progress</code> goes on until the run ends. With many issues running at once, the labels show at a glance what is happening to each one.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · One label</b>“Someone puts the <code>agent:implement</code> label on an issue. That is the whole interface. No comment, no trigger phrase, no @mention — one label.” Because the trigger is removed at the start, putting it back on is how you retry. A <code>concurrency</code> group allows one run per ticket, so a second label event waits instead of building the same ticket twice.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 2 -->
+  <div class="row"><div>
+    <h2 id="workflow"><span class="sec">§ 2</span>The workflow file</h2>
+    <p>The task is wired up in <a class="x" href="../cohort-005-project/.github/workflows/agent-implement.yml">agent-implement.yml</a>, a normal GitHub Actions workflow triggered by <code>issues: labeled</code>. Its steps, in order:</p>
+    <ol class="steps">
+      <li><b>Transition the labels</b>: remove the trigger, add <code>agent:in-progress</code>.</li>
+      <li><b>Set up the runner</b>: check out the repo, Node.js 22, <code>npm ci</code>, Claude Code, and <code>agent-browser</code> for screenshots.</li>
+      <li><b>Migrate and seed the database.</b> The agent gets a real, disposable database on every run, because half the repo's checks need one.</li>
+      <li><b>Open the branch</b> <code>agent/issue-&lt;n&gt;-&lt;run id&gt;</code>, and confirm the pre-commit hook is installed.</li>
+      <li><b>Read the ticket</b> into <code>/tmp/ticket.md</code>: the issue plus comments from people with write access.</li>
+      <li><b>Build the ticket</b>: run the agent.</li>
+      <li><b>Check, push, open a draft PR,</b> and report back on the issue.</li>
+    </ol>
+    <p>The step that matters most is a single command that runs a TypeScript file:</p>
+<pre class="code">- name: Build the ticket
+  env:
+    CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+  run: npx tsx .sandcastle/agent-workflows/implement/implement.ts</pre>
+    <figure><img src="assets/sf1-05s-02.png" alt="GitHub Actions log for the implement job: earlier steps ticked off, and the Build the ticket step showing a Sandcastle Run box (agent implement, no-sandbox, one iteration, branch agent/issue-1) followed by the agent reading the ticket and CODING_STANDARDS.md"><figcaption><b>Fig 6.5.2</b>The implement job. Inside <i>Build the ticket</i>, Sandcastle starts the agent, and its first tool call reads the ticket and the coding standards.</figcaption></figure>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Draft, always</b>“Draft, always: the human checkpoint we removed from the <i>build</i> has not been removed from the <i>merge</i>.” The agent's step holds no GitHub token. Only the steps that push, open the PR and comment get the factory's token, and the push runs with git hooks switched off, so nothing the agent wrote runs while a token is present.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 3 -->
+  <div class="row"><div>
+    <h2 id="sandcastle-script"><span class="sec">§ 3</span>The Sandcastle script</h2>
+    <p><a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/implement/implement.ts">implement.ts</a> is where Sandcastle comes in. It calls <code>sandcastle.run</code> with the agent, a sandbox choice, and the prompt file that sits next to the script:</p>
+<pre class="code">await sandcastle.run({
+  name: "implement",
+  agent: claudeAgent(),
+  sandbox: noSandbox(),
+  logging: { type: "stdout" },
+  promptFile: path.join(import.meta.dirname, "prompt.md"),
+});</pre>
+    <p><code>noSandbox()</code> runs the agent directly on the runner, which is already a disposable machine (see <a class="x" href="sf-sandboxing.html">Sandboxing the Factory</a>). <code>claudeAgent()</code> lives in the shared <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/shared/common.ts">common.ts</a>, so every factory workflow runs the same agent, and swapping the agent or how it is billed happens in one place. Logging to stdout is what makes the agent's trace appear in the Actions log.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 4 -->
+  <div class="row"><div>
+    <h2 id="prompt"><span class="sec">§ 4</span>The prompt</h2>
+    <p>The implementer's <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/implement/prompt.md">prompt.md</a> is relatively short. It tells the agent to read the ticket and <code>CODING_STANDARDS.md</code>, build the ticket and only the ticket, ship tests, and keep <code>npm run build</code> passing. Its key rules define the agent's place in the workflow:</p>
+<pre class="code">- Commit with `git commit` on the current branch. When the pre-commit hook
+  rejects a commit, fix the work and commit again. The hook stays as it is:
+  no `--no-verify`, no edits to `.husky/`, `scripts/pre-commit.sh` or
+  `core.hooksPath`.
+- Finish with at least one commit and a clean working tree. The workflow
+  pushes and opens the pull request.
+- Leave `.github/` untouched.</pre>
+    <p>The division of labour is clear: the agent commits, and the workflow pushes and opens the pull request. Because the agent commits, the repo's own <a class="x" href="feedback-loops.html#pre-commit">pre-commit hook</a> runs on every commit it makes, and the agent has to fix whatever the hook rejects.</p>
+    <h3>Evidence for the reviewer</h3>
+    <p>One line matters a lot:</p>
+<pre class="code">- When the change shows in the UI, save a before and an after screenshot as
+  PNGs in /tmp/evidence/.</pre>
+    <p>The workflow uploads everything in <code>/tmp/evidence/</code> and attaches it to the pull request. The PR then carries screenshots you can review without pulling the branch and running it yourself. The prompt also asks for the PR body to be written “in the voice of the <code>pr</code> skill”, with Summary, Evidence and Merge Danger sections (see <a class="x" href="code-review.html#human-review">Human review with /pr</a>).</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Prompts need care</b>This prompt shapes every run of the task. It is worth reading very carefully, and the course comes back to it with <code>/retro</code> in <a class="x" href="sf-retro-run.html">Retro a Run</a>.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 5 -->
+  <div class="row"><div>
+    <h2 id="trace"><span class="sec">§ 5</span>Reading the agent's trace</h2>
+    <p>Don't just wait for the run to finish. Open the job while it runs and work out what is happening: what is running the workflow, which prompts it sends, how the pieces fit together. The <i>Build the ticket</i> step looks much like a local agent session: every tool call is there, including the agent reading the notes section of the lesson page.</p>
+    <p>The agent uses the evidence line straight away. It drives the app with <code>agent-browser</code>, takes a before screenshot, then captures the notes card and the discussion card up close to see exactly what is off. Even on a remote runner, the agent has the data sources it needs to close its <a class="x" href="feedback-loops.html#frontend">feedback loops</a>.</p>
+    <h3>Hitting the automated checks</h3>
+    <p>Further down, committing runs the agent into the automated checks:</p>
+    <ul>
+      <li>The file is still over the <a class="x" href="feedback-loops.html#pre-commit">5,000-token limit</a>, so it moves the header out as well.</li>
+      <li>It runs <code>npm run test:mutation</code>; everything passes and every mutant is killed.</li>
+      <li>Committing again still trips the token hook, so it keeps breaking the route into smaller parts.</li>
+    </ul>
+    <p>Eventually the commit goes through. The route is down to about 4,100 tokens, and the agent does a final browser pass over the full view, a quiz lesson and the locked view, to confirm the split broke nothing.</p>
+    <div class="figpair">
+      <figure><img src="assets/sf1-05s-05.png" alt="Build the ticket log: agent-browser commands saving /tmp/evidence/before.png, then the agent's message 'I have a before screenshot. Now I'm capturing the notes card and the discussion card up close to see exactly what's off.'"><figcaption><b>Fig 6.5.3</b>The agent takes its before screenshot and looks closer.</figcaption></figure>
+      <figure><img src="assets/sf1-05s-06.png" alt="Build the ticket log: 'The route is down to about 4,100 tokens. Now a browser pass over the full view, a quiz lesson and the locked view, to confirm the split didn't break anything', followed by agent-browser commands"><figcaption><b>Fig 6.5.4</b>After the token hook forced a split, a final browser pass.</figcaption></figure>
+    </div>
+    <h3>Comparing the agent to yourself</h3>
+    <p>A useful habit when reading traces: ask how you would have behaved under the same rules. With a hard 5,000-token pre-commit limit, would you have gone back to the browser afterwards to check the refactor broke nothing?</p>
+    <blockquote><p>“Sometimes I catch the agent being far more thorough than I would have been building that feature myself.”</p></blockquote>
+    <p>That feeling is a sign of growing confidence in the agent: it verifies hard, and the setup is tuned well.</p>
+  </div><aside class="refs"></aside></div>
+
+  <!-- 6 -->
+  <div class="row"><div>
+    <h2 id="results"><span class="sec">§ 6</span>The results</h2>
+    <p>Several things happen in quick succession at the end of the run. The workflow comments on the issue with the run's result and a link to its logs, links the new pull request, and removes <code>agent:in-progress</code>.</p>
+    <figure><img src="assets/sf1-05s-07.png" alt="Issue timeline: labels agent:implement and agent:in-progress added and removed, a comment 'Implementer run success — logs. Pull request: #3, from agent/issue-1-39446275038', and a linked pull request that will close the issue"><figcaption><b>Fig 6.5.5</b>The report back on the issue: run status, logs link and the pull request.</figcaption></figure>
+    <p>The pull request is a draft titled with the issue's title, which could be improved. Its body follows the <code>/pr</code> format: a summary, then the evidence. The before screenshot shows a bare “Your notes” box. The after shows the notes card styled like the Questions &amp; Discussion card and sitting directly above it, with a character counter, “Only you can see these” and a “Saved 6m ago” footer.</p>
+    <figure><img src="assets/sf1-05s-08.png" alt="Draft pull request evidence: after screenshot of the lesson page with a restyled Your notes card above Questions and Discussion, showing a character counter (50 / 2000) and 'Saved 6m ago', followed by a note on browser checks and the new describeNoteDraft tests"><figcaption><b>Fig 6.5.6</b>Evidence in the PR: the restyled notes card, the browser checks the agent ran, and the new tests.</figcaption></figure>
+    <p>There is more evidence below it: the new tests, the passing check, and the Merge Danger section, which rates the change a two-way door with a small blast radius:</p>
+<pre class="code">**Door:** two-way
+**Blast Radius:** lesson-page</pre>
+    <h3>Files changed</h3>
+    <p>The change touches 22 files. The agent pulled many lesson components out into their own files, most likely because the route was too large for the pre-commit hook. It also created a new module, <code>app/modules/lesson-viewer/</code>. It looks like a <a class="x" href="codebase-design.html#deep-modules">deep module</a>, but it has no tests. The review in the next lesson picks this up.</p>
+    <p>A very small issue report became a large set of code changes, which you can now decide whether to merge. This is the factory's first accelerator.</p>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Start slow</b><code>software-factory</code>: “Every trigger is an accelerator. Accelerators without brakes make a slop cannon.” The three brakes are automated checks, automated review and human review. Add one automated trigger at a time, with human review on every PR, and open the throttle as the brakes earn trust.</p></div></div>
+  </div><aside class="refs"></aside></div>
+
+  <div class="xref">
+    <a href="sf-coding-agent.html"><small>← Previous</small>6.4 · Running Your Own Coding Agent</a>
+    <a href="sf-build-review.html" style="text-align:right"><small>Next →</small>6.6 · Splitting Build From Review</a>
+  </div>
+</main>
+</div>
+<script src="search-index.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>
