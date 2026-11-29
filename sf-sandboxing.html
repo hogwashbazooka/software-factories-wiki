@@ -59,7 +59,7 @@
       <li>a more managed sandbox service, such as Daytona, E2B or Vercel</li>
     </ul>
     <div class="callout def"><div class="ic">D</div><div><p><b class="t">Runner</b>The <code>/software-factory</code> skill calls this machine the <b>runner</b>: the disposable machine a run executes on. Nothing on it survives the run. A run's only memory of earlier runs lives in the ticket tracker, the git host and the orchestrator.</p></div></div>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Five types of runner</b>They differ mostly in who owns the agent loop and who owns the machine: <b>CI runners</b> (a fresh VM per CI job), <b>microVM APIs</b> (E2B, Daytona, Modal, Vercel Sandbox), <b>bundled agent platforms</b>, <b>bring-your-own workers</b>, and your <b>own VPS or containers</b>. Runner choice is per run: a cheap CI runner for review runs and a microVM for implementer runs is a normal design. See <a class="x" href="../cohort-005-project/.agents/skills/software-factory/RUNNERS.md">RUNNERS.md</a>.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Five types of runner</b>They differ mostly in who owns the agent loop and who owns the machine: <b>CI runners</b> (a fresh VM per CI job), <b>microVM APIs</b> (E2B, Daytona, Modal, Vercel Sandbox), <b>bundled agent platforms</b>, <b>bring-your-own workers</b>, and your <b>own VPS or containers</b>. Runner choice is per run: a cheap CI runner for review runs and a microVM for implementer runs is a normal design. See <code>RUNNERS.md</code>.</p></div></div>
     <p>Part Two of this chapter returns to <a class="x" href="sf-choosing-infra.html">choosing your infrastructure</a> in detail.</p>
   </div><aside class="refs"></aside></div>
 
@@ -90,7 +90,7 @@ await run({
   sandbox: docker(),
   promptFile: ".sandcastle/prompt.md",
 });</pre>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the code · The runner is the sandbox</b>The factory's own scripts, such as <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/implement/implement.ts">implement.ts</a>, pass <code>sandbox: noSandbox()</code>. The Actions runner is already a fresh, disposable machine, so the agent runs on it directly. The workflow headers are honest about what that means: keeping tokens away from the agent's step is <i>“not a wall”</i>, and the real defence is who can reach the agent at all (see <a class="x" href="sf-secrets.html">9.3</a>).</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the code · The runner is the sandbox</b>The factory's own scripts, such as <code>implement.ts</code>, pass <code>sandbox: noSandbox()</code>. The Actions runner is already a fresh, disposable machine, so the agent runs on it directly. The workflow headers are honest about what that means: keeping tokens away from the agent's step is <i>“not a wall”</i>, and the real defence is who can reach the agent at all (see <a class="x" href="sf-secrets.html">9.3</a>).</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 7 -->

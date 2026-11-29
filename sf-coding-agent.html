@@ -22,7 +22,7 @@
   <!-- 1 -->
   <div class="row"><div>
     <h2 id="where"><span class="sec">§ 1</span>Where the factory picks its agent</h2>
-    <p>The choice lives in one file, <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/shared/common.ts">.sandcastle/agent-workflows/shared/common.ts</a>. The <code>claudeAgent</code> export names the harness (<code>sandcastle.claudeCode</code>), the model, and the environment the agent gets:</p>
+    <p>The choice lives in one file, <code>.sandcastle/agent-workflows/shared/common.ts</code>. The <code>claudeAgent</code> export names the harness (<code>sandcastle.claudeCode</code>), the model, and the environment the agent gets:</p>
 <pre class="code">export const claudeAgent = () =>
   sandcastle.claudeCode("claude-opus-5-5", {
     env: {

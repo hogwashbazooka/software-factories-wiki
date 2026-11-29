@@ -35,7 +35,7 @@
       <tr><td><code>/</code></td><td>App is in dark mode, my computer is in light mode</td><td>It's annoying having to ping back and forth as I switch it during the day.</td></tr>
     </table></div>
     <p>Ask how you'd implement any of these, and you see how poor a prompt each one would make for an agent. That's the problem explore solves.</p>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Why explore before you commit</b>“A ticket that looks like twenty minutes and is actually a schema change costs the same to explore as one that really is twenty minutes. The cheap run in front tells you which one you have, and it tells you in prose a human can read in thirty seconds instead of a diff they have to review.” (<a class="x" href="../cohort-005-project/.github/workflows/agent-explore.yml">agent-explore.yml</a>)</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Why explore before you commit</b>“A ticket that looks like twenty minutes and is actually a schema change costs the same to explore as one that really is twenty minutes. The cheap run in front tells you which one you have, and it tells you in prose a human can read in thirty seconds instead of a diff they have to review.” (<code>agent-explore.yml</code>)</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 2 -->
@@ -104,7 +104,7 @@ Include filenames, and lines of code. Remember that the agent that implements wi
 <pre class="code">jq -r '.comment' &lt;&lt;&lt; "$entry" &gt; /tmp/comment.md
 gh issue comment "$n" --body-file /tmp/comment.md "${attach[@]}"</pre>
     <p>Before that, apply checks the whole plan: every issue in the batch exactly once, no empty comments, and every duplicate pointing at a surviving issue. A plan that breaks a rule is refused and nothing is written. The schema later gains a <code>tag</code> field for the verdict (see <a class="x" href="sf-chaining.html">9.9</a>).</p>
-    <div class="callout personal"><div class="ic">✎</div><div><p><b class="t">Personal note</b>Worth reading the explore task's source directly: the workflow <a class="x" href="../cohort-005-project/.github/workflows/agent-explore.yml">agent-explore.yml</a> (its header comments explain the design), the prompt <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/explore/prompt.md">explore/prompt.md</a>, and the schema <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/explore/plan-schema.ts">explore/plan-schema.ts</a>.</p></div></div>
+    <div class="callout personal"><div class="ic">✎</div><div><p><b class="t">Personal note</b>Worth reading the explore task's source directly: the workflow <code>agent-explore.yml</code> (its header comments explain the design), the prompt <code>explore/prompt.md</code>, and the schema <code>explore/plan-schema.ts</code>.</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 5 -->

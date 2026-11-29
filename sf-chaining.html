@@ -23,8 +23,8 @@
   <div class="row"><div>
     <h2 id="hand-offs"><span class="sec">§ 1</span>Two hand-offs</h2>
     <ol class="steps">
-      <li><b>Explore calls implement.</b> In the <b>Apply the plan</b> step of <a class="x" href="../cohort-005-project/.github/workflows/agent-explore.yml">agent-explore.yml</a>, an issue judged an easy call has <code>agent:in-progress</code> swapped for <code>agent:implement</code>, which is the implementer's trigger.</li>
-      <li><b>Implement calls review.</b> A new step in <a class="x" href="../cohort-005-project/.github/workflows/agent-implement.yml">agent-implement.yml</a>, <b>Hand the pull request to the reviewer</b>, runs after the draft PR is opened and adds the <code>agent:review</code> label to it.</li>
+      <li><b>Explore calls implement.</b> In the <b>Apply the plan</b> step of <code>agent-explore.yml</code>, an issue judged an easy call has <code>agent:in-progress</code> swapped for <code>agent:implement</code>, which is the implementer's trigger.</li>
+      <li><b>Implement calls review.</b> A new step in <code>agent-implement.yml</code>, <b>Hand the pull request to the reviewer</b>, runs after the draft PR is opened and adds the <code>agent:review</code> label to it.</li>
     </ol>
     <p>The feedback form in the app now adds <code>agent:explore</code> to every issue it creates, so submitting feedback is enough to start the whole factory.</p>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Why the hand-offs need the PAT</b>A label applied with the built-in <code>GITHUB_TOKEN</code> does not start another workflow. GitHub suppresses that on purpose, so a workflow can't trigger itself into a loop. The chain is exactly the loop you want, so both labels go on with <code>FACTORY_PAT</code>. Otherwise “the label lands, the run goes green, and the reviewer never wakes.” That's also why the hand-off step has no <code>|| true</code>: if it fails, the run goes red. “A green run over a chain that stopped says nothing.”</p></div></div>
@@ -40,9 +40,9 @@
       <tr><td><code>needs-a-human</code></td><td>Somebody has to decide something first (a migration, a name, a policy, a trade), or the issue's claims did not hold up.</td></tr>
       <tr><td><code>blocked</code></td><td>Waiting on something outside the repository, or on information only the reporter has.</td></tr>
     </table></div>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · One-way doors</b>“A one-way door takes <code>needs-a-human</code> or <code>blocked</code>. If you are weighing it up, that weighing is the answer: it is not an easy call.” (<a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/explore/prompt.md">explore/prompt.md</a>)</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · One-way doors</b>“A one-way door takes <code>needs-a-human</code> or <code>blocked</code>. If you are weighing it up, that weighing is the answer: it is not an easy call.” (<code>explore/prompt.md</code>)</p></div></div>
     <p>This text is the criteria the agent uses to make the call. Expect to tweak it, or add examples of easy calls and of issues that needed a human.</p>
-    <p>In <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/explore/plan-schema.ts">plan-schema.ts</a>, each issue in the plan gains a <code>tag</code> field, a closed enum of the three values. The apply job branches on it with a real if/else, not a sentence in a prompt asking the agent to be careful:</p>
+    <p>In <code>plan-schema.ts</code>, each issue in the plan gains a <code>tag</code> field, a closed enum of the three values. The apply job branches on it with a real if/else, not a sentence in a prompt asking the agent to be careful:</p>
     <ul>
       <li><code>easy-call</code> → <code>agent:implement</code>. The factory keeps going without being asked.</li>
       <li>anything else → the <code>needs-a-human</code> label, and the factory stops.</li>

@@ -46,7 +46,7 @@
       <li><b>Husky</b>: a simple way to set up and manage pre-commit hooks in JavaScript projects. Raw git hooks work too; Husky just makes them easier.</li>
       <li><b>lint-staged</b>: a popular CLI that runs commands only on the files staged for the commit.</li>
     </ul>
-    <p>The token check should return a <b>very detailed message</b> on how the agent should split the file. The one in the course project (<a class="x" href="../cohort-005-project/scripts/check-file-tokens.js">check-file-tokens.js</a>) reads, in part:</p>
+    <p>The token check should return a <b>very detailed message</b> on how the agent should split the file. The one in the course project (<code>check-file-tokens.js</code>) reads, in part:</p>
 <pre class="code">Split each file before you commit. Do not delete code or squash it onto fewer
 lines to get under the limit.
 
@@ -85,7 +85,7 @@ When you are done, run `npm run check` and commit again.</pre>
     <p>Every check slows down as the repo grows, so watch them against the budget. The test runner (Vitest) is the one that will go over: even a lightly tested repo already stretches the limit. Move tests out of the hook and into CI. They still run in <code>npm run check</code>.</p>
 
     <h3>The final hook</h3>
-    <p>Four checks run in parallel, with caches, in under a second on a small commit (<a class="x" href="../cohort-005-project/scripts/pre-commit.sh">scripts/pre-commit.sh</a>):</p>
+    <p>Four checks run in parallel, with caches, in under a second on a small commit (<code>scripts/pre-commit.sh</code>):</p>
     <div class="tbl"><table>
       <tr><th>Check</th><th>What it does</th></tr>
       <tr><td><b>lint-staged</b></td><td>Staged files only: Biome formatting, the token cap, Oxlint for JS/TS, Prettier for Markdown</td></tr>
@@ -102,7 +102,7 @@ When you are done, run `npm run check` and commit again.</pre>
     <div class="prompt"><header>Prompt · targeted lint rule</header><pre>There is currently a security leak inside courses.tsx. Can you spot it? I want to prevent this ever happening again, but I don't want to prevent the usage of sql.raw in the repo. Instead, I want a highly targeted lint rule that prevents any dynamic strings being passed in to sql.raw.</pre></div>
     <p>The agent found the leak: the user's search value was interpolated into <code>sql.raw</code>.</p>
 <pre class="code">sql.raw(`(title LIKE '%${search}%' OR description LIKE '%${search}%')`)</pre>
-    <p>The resulting rule (<a class="x" href="../cohort-005-project/lint-rules/sql-raw.js">lint-rules/sql-raw.js</a>) only accepts string literals and template literals without <code>${}</code>. Dynamic values have to go through the parameterising <code>sql``</code> tag. A rule's code can be complicated and hard to write by hand, but the agent writes it cheaply, and its error messages are terse and token-efficient.</p>
+    <p>The resulting rule (<code>lint-rules/sql-raw.js</code>) only accepts string literals and template literals without <code>${}</code>. Dynamic values have to go through the parameterising <code>sql``</code> tag. A rule's code can be complicated and hard to write by hand, but the agent writes it cheaply, and its error messages are terse and token-efficient.</p>
     <div class="callout key"><div class="ic">!</div><div><p><b class="t">When custom rules fit</b>They're superb whenever a problem can be detected just by looking at the code. <code>/retro</code> is good at spotting whether a standard belongs in automated review, or can be turned into an automated check with a creative rule like this.</p></div></div>
   </div><aside class="refs"></aside></div>
 
@@ -112,7 +112,7 @@ When you are done, run `npm run check` and commit again.</pre>
     <p>Passing tests tell you the suite is green. They don't tell you whether it would notice if your code were wrong. Mutation testing <b>grades the test suite itself</b>. It changes your code on purpose, for example flipping <code>===</code> or turning <code>-</code> into <code>+</code>, then reruns your tests. If they stay green, that <b>mutant survived</b>, and you have a hole in your tests.</p>
     <p>It's slow, because the suite reruns for every mutant. The course script uses <b>Stryker</b> and only mutates the lines you changed, which keeps it fast enough to use routinely:</p>
 <pre class="code">"test:mutation": "tsx scripts/mutate-diff.ts"</pre>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the script · What counts as “changed”</b>A line is touched if a commit changed it since your diff base, if it's staged or unstaged in the work tree, or if it's in an untracked file. You can also name files or directories to grade every line in them: <code>npm run test:mutation -- app/lib</code>. See <a class="x" href="../cohort-005-project/scripts/mutate-diff.ts">scripts/mutate-diff.ts</a>.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the script · What counts as “changed”</b>A line is touched if a commit changed it since your diff base, if it's staged or unstaged in the work tree, or if it's in an untracked file. You can also name files or directories to grade every line in them: <code>npm run test:mutation -- app/lib</code>. See <code>scripts/mutate-diff.ts</code>.</p></div></div>
 
     <h3>The /mutation-testing skill</h3>
     <p>Its description makes the agent load it only when reading the report, after running <code>npm run test:mutation</code>. It tells the agent how to handle each surviving mutant:</p>
@@ -175,7 +175,7 @@ When you are done, run `npm run check` and commit again.</pre>
   <!-- 8 -->
   <div class="row"><div>
     <h2 id="frontend"><span class="sec">§ 8</span>Verifying frontend apps</h2>
-    <p>Give the agent a real browser with <a class="x" href="https://github.com/vercel-labs/agent-browser">agent-browser</a>, a CLI with one command per action and the answer on stdout. In the course project, <code>AGENTS.md</code> has a short context pointer to <a class="x" href="../cohort-005-project/docs/agents/agent-browser.md">docs/agents/agent-browser.md</a>, which explains setup and usage. It could also have been written as a skill.</p>
+    <p>Give the agent a real browser with <a class="x" href="https://github.com/vercel-labs/agent-browser">agent-browser</a>, a CLI with one command per action and the answer on stdout. In the course project, <code>AGENTS.md</code> has a short context pointer to <code>docs/agents/agent-browser.md</code>, which explains setup and usage. It could also have been written as a skill.</p>
 <pre class="code">agent-browser open http://localhost:5173/courses
 agent-browser find placeholder "Search courses..." fill "typescript"
 agent-browser find role button click --name "Search"

@@ -52,7 +52,7 @@
     <p>The retro comes back with findings ordered by severity. The first is the one you pointed out.</p>
     <figure><img src="assets/sf1-07s-02.png" alt="Terminal output of the retro: item 1, the verdict repeats every inline comment, with what happened, the root cause in review.ts, and a fix in prompt.md and review.ts"><figcaption><b>Fig 9.7.3</b>Finding 1: the verdict repeats every inline comment, with its root cause and a fix.</figcaption></figure>
     <p><b>The verdict repeats every inline comment.</b> The root cause is in the code: the review script dropped any comment whose line wasn't in the diff, so the verdict was the only place a finding was sure to survive, and the agent wrote everything twice to be safe. The fix gives each finding one home. In <code>prompt.md</code> the agent writes only the entries it <i>fixed</i>, with one line of reasoning per axis. The script adds the findings left for the human from its structured output.</p>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · The verdict after the retro</b>The review prompt (<a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/review/prompt.md">review/prompt.md</a>) now asks for “one line of reasoning, then each finding you fixed, worst first: its commit, citing the rule by heading”, under <b>Standards</b> and <b>Spec</b>. The workflow adds the findings left for the human: “They appear there once, not in your text.”</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · The verdict after the retro</b>The review prompt (<code>review/prompt.md</code>) now asks for “one line of reasoning, then each finding you fixed, worst first: its commit, citing the rule by heading”, under <b>Standards</b> and <b>Spec</b>. The workflow adds the findings left for the human: “They appear there once, not in your text.”</p></div></div>
 
     <h3>Inefficiencies in the runs</h3>
     <p>The run logs show things that would be painful to pick through by hand, and a retro is very good at finding them:</p>
@@ -82,7 +82,7 @@
     <figure class="narrow"><img src="assets/sf1-07s-03.png" alt="Three layers: automated checks are deterministic checks on code quality; automated review is LLM-as-a-judge on the output; human review is a human checking the code"><figcaption><b>Fig 9.7.4</b>The three layers. Here, automated checks and automated review pulled in opposite directions.</figcaption></figure>
     <p>The automated checks and the automated review disagree. The retro's fix is a coding standard that settles it:</p>
     <blockquote><p>“A split the token check forced is in scope for any ticket. Confirm that no behavior changed and do not flag it as scope creep.”</p></blockquote>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the coding standards · A split the token check forced is in scope</b>The rule as it landed in <a class="x" href="../cohort-005-project/CODING_STANDARDS.md">CODING_STANDARDS.md</a>: a one-line fix to an oversized file arrives with a split, and “that split belongs to every ticket. Review it as a move: the code arrives unchanged in its new home, and the new files follow every rule here, function length included.”</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the coding standards · A split the token check forced is in scope</b>The rule as it landed in <code>CODING_STANDARDS.md</code>: a one-line fix to an oversized file arrives with a split, and “that split belongs to every ticket. Review it as a move: the code arrives unchanged in its new home, and the new files follow every rule here, function length included.”</p></div></div>
 
     <h3>Not on every file edit</h3>
     <p>The retro also suggested a line in the implement prompt: before editing a file, run the token script on it, and if it fails, do the split first as its own commit. That's the same reason the factory uses a pre-commit hook rather than harness hooks: a check that fires on every file edit is too frequent and too noisy for the agent. Batching checks until commit time works better.</p>
@@ -118,9 +118,9 @@
     <p>Three checks shipped, each tried on a throwaway file first:</p>
     <div class="tbl"><table>
       <tr><th>Rule</th><th>Check</th></tr>
-      <tr><td>Parse request input with Zod, not <code>Number()</code></td><td><code>input/no-number-coercion</code> in <a class="x" href="../cohort-005-project/lint-rules/input.js">lint-rules/input.js</a></td></tr>
+      <tr><td>Parse request input with Zod, not <code>Number()</code></td><td><code>input/no-number-coercion</code> in <code>lint-rules/input.js</code></td></tr>
       <tr><td>Server code doesn't import components</td><td><code>server-code-no-components</code> in dependency-cruiser</td></tr>
-      <tr><td>Every module has tests</td><td><code>npm run lint:modules</code> (<a class="x" href="../cohort-005-project/scripts/check-module-tests.js">check-module-tests.js</a>)</td></tr>
+      <tr><td>Every module has tests</td><td><code>npm run lint:modules</code> (<code>check-module-tests.js</code>)</td></tr>
     </table></div>
   </div><aside class="refs"></aside></div>
 

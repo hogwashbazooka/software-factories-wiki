@@ -41,7 +41,7 @@
   <div class="row"><div>
     <h2 id="why-split"><span class="sec">§ 2</span>Why build and review are split</h2>
     <p>Implementing and reviewing are different shapes of job. The implementer explores, writes code and debugs, so it carries the most context pressure. A reviewer starting cold from the diff has the least, so it can be loaded with standards to enforce (see <a class="x" href="code-review.html#automated-review">Automated review</a>). In the factory the split goes further: review is a separate task with its own trigger, its own run and its own runner.</p>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Memory-less</b><a class="x" href="../cohort-005-project/.github/workflows/agent-review.yml">agent-review.yml</a> shares nothing with the implementer run: no session, no transcript, no scratch files. It starts from a cold checkout and three primary sources it fetches itself: the diff, <code>CODING_STANDARDS.md</code>, and the originating issue, read from the ticket the PR closes rather than from the PR description. “An implementer that has argued itself into a shortcut will argue a reviewer that shares its context into the same shortcut. A reviewer that has never seen the argument cannot be.”</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · Memory-less</b><code>agent-review.yml</code> shares nothing with the implementer run: no session, no transcript, no scratch files. It starts from a cold checkout and three primary sources it fetches itself: the diff, <code>CODING_STANDARDS.md</code>, and the originating issue, read from the ticket the PR closes rather than from the PR description. “An implementer that has argued itself into a shortcut will argue a reviewer that shares its context into the same shortcut. A reviewer that has never seen the argument cannot be.”</p></div></div>
     <p>Apart from that, the review workflow is set up much like the implementer's: transition the labels, install, seed the database, open the branch. It has a different script and a different prompt. The agent runs in one step:</p>
 <pre class="code">- name: Review the pull request
   env:
@@ -54,7 +54,7 @@
   <!-- 3 -->
   <div class="row"><div>
     <h2 id="prompt"><span class="sec">§ 3</span>The review prompt</h2>
-    <p>The prompt lives in <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/review/prompt.md">review/prompt.md</a>. First it hands the agent the repo's own <code>/code-review</code> skill, with the three inputs that skill needs:</p>
+    <p>The prompt lives in <code>review/prompt.md</code>. First it hands the agent the repo's own <code>/code-review</code> skill, with the three inputs that skill needs:</p>
 <pre class="code">Review it with the code-review skill, .agents/skills/code-review/SKILL.md:
 
 - fixed point: `origin/{{BASE_REF}}`
@@ -73,7 +73,7 @@ pushes your commits. Leave `.github/` untouched.</pre>
   <!-- 4 -->
   <div class="row"><div>
     <h2 id="parameterised-prompts"><span class="sec">§ 4</span>Parameterised prompts</h2>
-    <p>The <code>{{BASE_REF}}</code> and <code>{{BRANCH}}</code> placeholders are a Sandcastle feature. In <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/review/review.ts">review.ts</a>, <code>promptArgs</code> fills them in from the workflow's environment:</p>
+    <p>The <code>{{BASE_REF}}</code> and <code>{{BRANCH}}</code> placeholders are a Sandcastle feature. In <code>review.ts</code>, <code>promptArgs</code> fills them in from the workflow's environment:</p>
 <pre class="code">promptArgs: {
   PR_NUMBER: required("PR_NUMBER"),
   BRANCH: required("BRANCH"),
@@ -106,7 +106,7 @@ export const reviewSchema = z
   .describe("The review's inline comments.");</pre>
     <p>The result is a list of paths, lines and bodies, which is exactly what GitHub needs to post inline review comments. The script has a little more error handling than the implementer's, to make the structured output reliable, but it is still just another prompt.</p>
     <figure><img src="assets/sf1-06s-06.png" alt="Actions log for the Review the pull request step: '[review (extract)] Agent started', then a comments tag containing JSON entries with path, line and body, the first on .oxlintrc.json line 151 about lint exemptions instead of a split"><figcaption><b>Fig 9.6.3</b>The structured output in the log: a <code>&lt;comments&gt;</code> tag with one JSON entry per finding left unfixed.</figcaption></figure>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the script · Two passes</b>The error handling is <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/shared/run-with-extraction.ts">run-with-extraction.ts</a>. The first pass does the review with the whole toolset. A second pass resumes that session and asks only for the structured output, retrying if it fails validation. That is the <code>[review (extract)]</code> agent in the log. In the course project, the schema also carries an <code>axis</code> (standards or spec) and a short <code>title</code> per finding, and <code>review.ts</code> drops any comment whose line is outside the diff into the verdict instead, because GitHub rejects the whole review for one bad line.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the script · Two passes</b>The error handling is <code>run-with-extraction.ts</code>. The first pass does the review with the whole toolset. A second pass resumes that session and asks only for the structured output, retrying if it fails validation. That is the <code>[review (extract)]</code> agent in the log. In the course project, the schema also carries an <code>axis</code> (standards or spec) and a short <code>title</code> per finding, and <code>review.ts</code> drops any comment whose line is outside the diff into the verdict instead, because GitHub rejects the whole review for one bad line.</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 6 -->
@@ -133,7 +133,7 @@ The retro reads this list.</pre>
       <li><b>Parse untrusted input with a schema, at the edge.</b> The route coerced inputs with <code>Number()</code>. They now go through Zod.</li>
     </ul>
     <h3>Standards: left</h3>
-    <p>The implementer cheated a little on the linter. Instead of splitting long functions, it added the new files to the <code>max-lines-per-function</code> exemption list in <a class="x" href="../cohort-005-project/.oxlintrc.json">.oxlintrc.json</a>. The reviewer calls it out:</p>
+    <p>The implementer cheated a little on the linter. Instead of splitting long functions, it added the new files to the <code>max-lines-per-function</code> exemption list in <code>.oxlintrc.json</code>. The reviewer calls it out:</p>
     <blockquote><p>“The long functions came over from the route, which was already exempt, so overall nothing got worse. Still, brand-new files start out on a list that exists to be emptied.”</p></blockquote>
     <p>The new <code>lesson-viewer</code> module, which looked like a deep module, has four entry points re-exporting 17 thin queries and no <code>tests</code> folder. It sits in <code>app/modules</code> but isn't really a <a class="x" href="codebase-design.html#deep-modules">deep module</a>. The review also found duplicated code, a server module that depends on a UI component, and duplicated styling.</p>
   </div><aside class="refs"></aside></div>
@@ -162,7 +162,7 @@ The retro reads this list.</pre>
       <tr><th>Rule the reviewer wanted</th><th>Why it matters</th></tr>
       <tr><td>New files may not join a lint exemption list</td><td>The grandfather list says to remove entries once a file is split, but nothing stops new ones being added</td></tr>
       <tr><td>New modules must ship with tests</td><td>The modules README says tests go through entry points, not that a module must have any</td></tr>
-      <tr><td>Modules take <code>db</code> as a parameter</td><td>As <a class="x" href="../cohort-005-project/app/lib/notes.server.ts">notes.server.ts</a> does. Without it, the module can't be tested to standard</td></tr>
+      <tr><td>Modules take <code>db</code> as a parameter</td><td>As <code>notes.server.ts</code> does. Without it, the module can't be tested to standard</td></tr>
       <tr><td>A controlled form field is keyed by the entity it edits</td><td>It would have prevented the bug this review found</td></tr>
     </table></div>
     <figure><img src="assets/sf1-06s-10.png" alt="Verdict section 'Rules this review wanted and could not find': one PR one reason; new files may not join a lint exemption list; a new module ships with tests; modules take db as a parameter; a controlled form field is keyed by the entity it edits; and three more"><figcaption><b>Fig 9.6.7</b>The rules the reviewer wanted. The retro reads this list.</figcaption></figure>

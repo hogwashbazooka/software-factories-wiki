@@ -61,7 +61,7 @@
       <li><b>Runner.</b> For each group it dispatches a subagent, all on the same runner.</li>
       <li><b>Runner.</b> It delivers a verdict: what to do next, based on the exploration.</li>
     </ol>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · Group, explore, verdict</b>The steps mirror the explore <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/explore/prompt.md">prompt.md</a>: “GROUP. Read every issue first, then group.” Then “Run one subagent per group, in parallel”. Then “VERDICT. Give each issue one <code>tag</code>. The workflow branches on it.”</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the prompt · Group, explore, verdict</b>The steps mirror the explore <code>prompt.md</code>: “GROUP. Read every issue first, then group.” Then “Run one subagent per group, in parallel”. Then “VERDICT. Give each issue one <code>tag</code>. The workflow branches on it.”</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 4 -->
@@ -81,7 +81,7 @@
   <div class="row"><div>
     <h2 id="designing"><span class="sec">§ 5</span>Designing your own tasks</h2>
     <p>As you work through the exercises, picture the infrastructure you chose in <a class="x" href="sf-choosing-infra.html#to-spec">the last lesson</a>. For example: the ticket comes in on Linear, the ticket tracker. It goes to the Inngest setup, the orchestrator. That starts a run on Daytona, the runner. The result goes back to Linear. Naming the real services makes each diagram much more concrete.</p>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Question every task</b>For each task, the skill asks:</p><ol><li>What triggers it?</li><li>What does it do, and which services does it read and write?</li><li>What does it trigger next?</li><li>Where does a human re-enter?</li><li>What stops two runs doing the same work?</li></ol><p style="margin-top:8px">A good diagram answers all five. Start from a problem, not from the factory: <a class="x" href="../cohort-005-project/.agents/skills/software-factory/EXAMPLE-TASKS.md">EXAMPLE-TASKS.md</a> lists tasks grouped by the problem they solve, such as untriaged tickets piling up or PRs waiting for review.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Question every task</b>For each task, the skill asks:</p><ol><li>What triggers it?</li><li>What does it do, and which services does it read and write?</li><li>What does it trigger next?</li><li>Where does a human re-enter?</li><li>What stops two runs doing the same work?</li></ol><p style="margin-top:8px">A good diagram answers all five. Start from a problem, not from the factory: <code>EXAMPLE-TASKS.md</code> lists tasks grouped by the problem they solve, such as untriaged tickets piling up or PRs waiting for review.</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <div class="xref">

@@ -49,7 +49,7 @@ Maybe it could be more integrated with the bit at the bottom.</pre>
   <!-- 2 -->
   <div class="row"><div>
     <h2 id="workflow"><span class="sec">§ 2</span>The workflow file</h2>
-    <p>The task is wired up in <a class="x" href="../cohort-005-project/.github/workflows/agent-implement.yml">agent-implement.yml</a>, a normal GitHub Actions workflow triggered by <code>issues: labeled</code>. Its steps, in order:</p>
+    <p>The task is wired up in <code>agent-implement.yml</code>, a normal GitHub Actions workflow triggered by <code>issues: labeled</code>. Its steps, in order:</p>
     <ol class="steps">
       <li><b>Transition the labels</b>: remove the trigger, add <code>agent:in-progress</code>.</li>
       <li><b>Set up the runner</b>: check out the repo, Node.js 22, <code>npm ci</code>, Claude Code, and <code>agent-browser</code> for screenshots.</li>
@@ -71,7 +71,7 @@ Maybe it could be more integrated with the bit at the bottom.</pre>
   <!-- 3 -->
   <div class="row"><div>
     <h2 id="sandcastle-script"><span class="sec">§ 3</span>The Sandcastle script</h2>
-    <p><a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/implement/implement.ts">implement.ts</a> is where Sandcastle comes in. It calls <code>sandcastle.run</code> with the agent, a sandbox choice, and the prompt file that sits next to the script:</p>
+    <p><code>implement.ts</code> is where Sandcastle comes in. It calls <code>sandcastle.run</code> with the agent, a sandbox choice, and the prompt file that sits next to the script:</p>
 <pre class="code">await sandcastle.run({
   name: "implement",
   agent: claudeAgent(),
@@ -79,13 +79,13 @@ Maybe it could be more integrated with the bit at the bottom.</pre>
   logging: { type: "stdout" },
   promptFile: path.join(import.meta.dirname, "prompt.md"),
 });</pre>
-    <p><code>noSandbox()</code> runs the agent directly on the runner, which is already a disposable machine (see <a class="x" href="sf-sandboxing.html">Sandboxing the Factory</a>). <code>claudeAgent()</code> lives in the shared <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/shared/common.ts">common.ts</a>, so every factory workflow runs the same agent, and swapping the agent or how it is billed happens in one place. Logging to stdout is what makes the agent's trace appear in the Actions log.</p>
+    <p><code>noSandbox()</code> runs the agent directly on the runner, which is already a disposable machine (see <a class="x" href="sf-sandboxing.html">Sandboxing the Factory</a>). <code>claudeAgent()</code> lives in the shared <code>common.ts</code>, so every factory workflow runs the same agent, and swapping the agent or how it is billed happens in one place. Logging to stdout is what makes the agent's trace appear in the Actions log.</p>
   </div><aside class="refs"></aside></div>
 
   <!-- 4 -->
   <div class="row"><div>
     <h2 id="prompt"><span class="sec">§ 4</span>The prompt</h2>
-    <p>The implementer's <a class="x" href="../cohort-005-project/.sandcastle/agent-workflows/implement/prompt.md">prompt.md</a> is relatively short. It tells the agent to read the ticket and <code>CODING_STANDARDS.md</code>, build the ticket and only the ticket, ship tests, and keep <code>npm run build</code> passing. Its key rules define the agent's place in the workflow:</p>
+    <p>The implementer's <code>prompt.md</code> is relatively short. It tells the agent to read the ticket and <code>CODING_STANDARDS.md</code>, build the ticket and only the ticket, ship tests, and keep <code>npm run build</code> passing. Its key rules define the agent's place in the workflow:</p>
 <pre class="code">- Commit with `git commit` on the current branch. When the pre-commit hook
   rejects a commit, fix the work and commit again. The hook stays as it is:
   no `--no-verify`, no edits to `.husky/`, `scripts/pre-commit.sh` or

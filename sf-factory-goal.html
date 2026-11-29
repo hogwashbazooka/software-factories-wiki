@@ -83,7 +83,7 @@
     </ul>
     <figure><img src="assets/sf1-01-08.png" alt="The five-step timeline with the first four steps AFK and Merge marked AFK / HITL"><figcaption><b>Fig 9.1.5</b>The merge becomes AFK for some PRs and stays HITL for the rest.</figcaption></figure>
     <p>A one-way door keeps a human at the merge, even after an agent has reviewed it. An agent saying it's confident is not a check either.</p>
-    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · The merge stays a human's</b>The course factory doesn't auto-merge yet. Its implementer always opens a <b>draft</b> PR: <i>“the human checkpoint we removed from the build has not been removed from the merge.”</i> The reviewer marks the PR ready once its verdict is posted, but ready is not approved. See <a class="x" href="../cohort-005-project/.github/workflows/agent-implement.yml">agent-implement.yml</a>.</p></div></div>
+    <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the workflow · The merge stays a human's</b>The course factory doesn't auto-merge yet. Its implementer always opens a <b>draft</b> PR: <i>“the human checkpoint we removed from the build has not been removed from the merge.”</i> The reviewer marks the PR ready once its verdict is posted, but ready is not approved. See <code>agent-implement.yml</code>.</p></div></div>
   </div><aside class="refs"></aside></div>
 
   <!-- 6 -->
@@ -95,7 +95,7 @@
     <blockquote><p>“Once you do have it working, it is the fastest way to create high quality code on the planet.”</p></blockquote>
     <div class="callout skill"><div class="ic">/</div><div><p><b class="t">From the skill · Start slow</b><i>“Every trigger is an accelerator. Accelerators without brakes make a slop cannon.”</i> The <code>/software-factory</code> skill names three brakes:</p>
     <ul><li><b>Automated checks:</b> deterministic gates (types, lint, tests) that every run must pass.</li><li><b>Automated review:</b> a separate run that reads the diff cold against the codebase's standards and the ticket.</li><li><b>Human review:</b> a human reads the PR before it merges, and what they catch becomes new checks and sharper review.</li></ul>
-    <p style="margin-top:8px">Add one automated trigger at a time, throttled at first (one bug report in ten, a clock once a day), with human review on every PR. Open the throttle as the brakes earn trust, and cap every loop of runs at a few tries before a human. See <a class="x" href="../cohort-005-project/.agents/skills/software-factory/SKILL.md">SKILL.md</a>.</p></div></div>
+    <p style="margin-top:8px">Add one automated trigger at a time, throttled at first (one bug report in ten, a clock once a day), with human review on every PR. Open the throttle as the brakes earn trust, and cap every loop of runs at a few tries before a human. See <code>SKILL.md</code>.</p></div></div>
     <p>The rest of this chapter builds such a factory, step by step, and gives you the tools to build your own.</p>
   </div><aside class="refs"></aside></div>
 
