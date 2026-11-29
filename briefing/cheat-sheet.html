@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · Software Factories Briefing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="cheat-sheet">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Briefing › Reference</div>
+    <div class="chapter-tag">Reference</div>
+    <h1>Cheat sheet</h1>
+    <p class="lede">The words the course leans on and the skills that carry the workflow, on one page.</p>
+    <p>Keep this open while working through the other pages. The terms are grouped by the four themes; the skills run in workflow order, from agreeing on what to build to feeding lessons back into the system.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="terms"><span class="sec">§ 1</span>Key terms</h2>
+
+    <h3>Context</h3>
+    <div class="terms">
+      <div class="term"><b>Smart zone / dumb zone</b><span>The early part of the context window is where the agent plans and builds at its best; in the later part (around 150k tokens at the time of recording) attention degradation makes output worse. A slope, not a cliff.</span></div>
+      <div class="term"><b>Push / point</b><span>Push puts an instruction in the context on every request; point leaves a short pointer and keeps the instruction in the environment. Point by default.</span></div>
+      <div class="term"><b>Context pointer</b><span>A short reference that names some material and when to read it, instead of copying its content. A skill’s description is one.</span></div>
+      <div class="term"><b>Phase boundary</b><span>The gap between two phases, such as grilling and implementation, where you choose to continue, clear, hand off, delegate to a sub-agent, or compact.</span></div>
+    </div>
+
+    <h3>Alignment</h3>
+    <div class="terms">
+      <div class="term"><b>Grilling</b><span>A relentless interview in which the agent questions you to stress-test a plan before any work starts.</span></div>
+      <div class="term"><b>Ubiquitous language</b><span>One shared language used in conversation, code and product alike, written down in <code>GLOSSARY.md</code>.</span></div>
+      <div class="term"><b>ADR</b><span>A short record of a decision that is hard to reverse, surprising without context, and the result of a real trade-off. Lives in <code>docs/adr/</code>.</span></div>
+      <div class="term"><b>Map / fog of war</b><span>A map is one issue indexing a planning effort’s destination, decisions so far and fog: the decisions you can tell are coming but can’t phrase precisely yet.</span></div>
+      <div class="term"><b>Vertical slice</b><span>A ticket that cuts through every layer with a minimal end-to-end path, so integration is proven from the first ticket.</span></div>
+    </div>
+
+    <h3>Quality</h3>
+    <div class="terms">
+      <div class="term"><b>Deep module</b><span>A small interface that hides a lot of behaviour, like <code>JSON.parse</code>: leverage for callers, locality for maintainers.</span></div>
+      <div class="term"><b>Seam</b><span>A point where you can change behaviour without editing the code at that point, such as a constructor argument: where a module’s interface lives.</span></div>
+      <div class="term"><b>Pre-commit hook</b><span>A git hook that runs fast, deterministic checks on staged files before each commit. Budget: about 3 seconds.</span></div>
+      <div class="term"><b>CI</b><span>A remote server that runs checks on every PR into main. The only real hard stop, because agents can bypass local hooks.</span></div>
+      <div class="term"><b>One-way door</b><span>A change you can’t walk back once merged (data loss, cost, security exposure, mass emails). Needs close review and always keeps a human at the merge.</span></div>
+    </div>
+
+    <h3>The factory</h3>
+    <div class="terms">
+      <div class="term"><b>Accelerator / brake</b><span>An accelerator speeds agents up or schedules work for them; a brake slows them down to raise quality. Every accelerator needs a brake.</span></div>
+      <div class="term"><b>AFK / HITL</b><span>AFK work an agent does alone; HITL work only resolves through a live exchange with a human. A factory flips steps to AFK one at a time.</span></div>
+      <div class="term"><b>Sandbox</b><span>An isolated machine, usually remote, that an agent runs on, so anything weird or dangerous it does affects only that machine.</span></div>
+      <div class="term"><b>Ratchet</b><span>A factory task that tightens a rule one small step per run, such as one lint fix a day, so the codebase only ever gets stricter.</span></div>
+    </div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="skills"><span class="sec">§ 2</span>Core skills</h2>
+    <p>In workflow order: align, specify, build, check, review, improve. The last two rows apply at any point.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Skill</th><th>Reach for it when</th><th>It hands off</th></tr></thead>
+      <tbody>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#grill-with-docs">grill-with-docs</a></td><td>Neatly scoped work needs agreeing on before a spec.</td><td>A shared design, plus <code>GLOSSARY.md</code> entries and ADRs as decisions crystallise.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#wayfinder">wayfinder</a></td><td>The work is too big or foggy for one session.</td><td>A map of decision tickets on the issue tracker, resolved one per session.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#prototype">prototype</a></td><td>A design question is easier to answer by seeing it.</td><td>A throwaway HTML file for logic, or several UI variations on one route.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#research">research</a></td><td>A question needs high-trust primary sources.</td><td>Markdown findings on a throwaway <code>research/&lt;name&gt;</code> branch, usually AFK.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#to-spec">to-spec</a></td><td>The conversation or map has settled the decisions.</td><td>A spec on the issue tracker, after a test-seam checkpoint.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#to-tickets">to-tickets</a></td><td>A spec or plan is ready to break down.</td><td>Tracer-bullet tickets that declare their blocking edges.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#implement">implement</a></td><td>One ticket, built in the current session.</td><td>A commit, tested at agreed seams and reviewed.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#implement-spec">implement-spec</a></td><td>A whole spec’s tickets, built in parallel.</td><td>One integration branch, merged from a sub-agent per frontier ticket, reviewed and fixed up.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#tdd">tdd</a></td><td>Building behind a seam confirmed with you.</td><td>Red–green–refactor tests, none of them tautological.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#diagnosing-bugs">diagnosing-bugs</a></td><td>A hard bug or a performance regression.</td><td>A reproduced, minimised bug fixed with a regression test.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#code-review">code-review</a></td><td>Changes since a fixed point need a fresh look.</td><td>A report on two axes, Standards and Spec; fixes only if asked.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#pr">pr</a></td><td>A branch is ready for human review.</td><td>A PR body with Summary, before/after Evidence and Merge Danger.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#retro">retro</a></td><td>After one or many sessions or runs.</td><td>Improvements to standards, <code>AGENTS.md</code>, checks and navigation.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#improve-codebase-architecture">improve-codebase-architecture</a></td><td>Shallow modules are piling up.</td><td>An HTML report of deepening opportunities, then a grill on the one you pick.</td></tr>
+        <tr><td><a class="chip skill" href="../wiki/skills.html#handoff">handoff</a></td><td>At a phase boundary, to pass work on.</td><td>A handoff document for another agent, colleague or later session.</td></tr>
+      </tbody>
+    </table></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="prompts"><span class="sec">§ 3</span>Three prompts worth remembering</h2>
+    <ul>
+      <li><b>Compact with a purpose.</b> Say what comes next: <code>/compact Yeah, we’re going to do some QA in this area.</code></li>
+      <li><b>Retro across sessions.</b> <code>/retro look at my last 25 sessions to see if you can find improvements</code></li>
+      <li><b>Prune coding standards.</b> <code>Use /retro, but do not scan any previous sessions. Look only at CODING_STANDARDS.md. For each rule, either delete it or turn it into an automated check. Don’t implement any checks yet. Give me a list of ideas for the checks instead.</code></li>
+    </ul>
+    <p class="deeper"><b>Go deeper</b><a href="../wiki/glossary.html">Glossary</a> · <a href="../wiki/skills.html">Skills index</a> · <a href="../wiki/prompts.html">Prompt library</a></p>
+  </div></div>
+</main>
+</div>
+<script src="briefing.js"></script>
+</body>
+</html>

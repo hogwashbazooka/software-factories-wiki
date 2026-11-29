@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What we'd adopt · Software Factories Briefing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="adopt">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Briefing › Take it home</div>
+    <div class="chapter-tag">Ladder<span class="min">· 5 min</span></div>
+    <h1>What we’d adopt</h1>
+    <p class="lede">Brakes before accelerators: tighten the checks and the review first, then let more work run unattended.</p>
+    <p>Every theme page ended with an “Apply to our codebase” checklist. This page sorts all of those items into three rungs. Each rung makes the next one safe. Habits and files come first. Shared standards and a first unattended task come next. The full factory comes last, once the brakes are in place.</p>
+    <div class="ladder">
+      <div><h4>Next week</h4><ul><li>Personal habits and a few files in the repo</li><li>No infrastructure</li><li>Mostly <span class="eff s">S</span></li></ul></div>
+      <div><h4>This quarter</h4><ul><li>Shared standards the whole team works to</li><li>The first task that runs without anyone watching</li><li>Mostly <span class="eff m">M</span></li></ul></div>
+      <div><h4>Later</h4><ul><li>Bigger refactors and planning</li><li>The full chained factory</li><li>Mostly <span class="eff l">L</span></li></ul></div>
+    </div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="next-week"><span class="sec">§ 1</span>Next week</h2>
+    <p>These items are cheap, and each one is useful on its own. They change how each session runs and what the agent reads when it starts.</p>
+    <div class="apply"><b class="t">Habits &amp; files</b><ul>
+      <li><span>Install the skill pack (<code>npx skills@latest add mattpocock/skills</code>), then run <code>/setup-matt-pocock-skills</code> once in each repo.</span><span class="from">Start</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Make grill → execute → clear the default for any non-trivial feature, and show context usage in the status line.</span><span class="from">Context</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Audit the starting context with <code>/context</code>. Add unused tools to <code>permissions.deny</code>, and disable MCP connectors nobody uses.</span><span class="from">Context</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Prune <code>CLAUDE.md</code> and <code>AGENTS.md</code> down to real pitfalls and a few navigation pointers. Turn off automatic memory.</span><span class="from">Context</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Start a <code>GLOSSARY.md</code> with the terms of the feature in progress. Begin the next non-trivial feature with a grilling session.</span><span class="from">Alignment</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Add a pre-commit hook that runs in under three seconds: format, lint, a cached typecheck and a file-size cap. Move the full test suite to CI.</span><span class="from">Quality</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Start a <code>CODING_STANDARDS.md</code> that only the review agent loads. Add a line every time an agent does something you’d otherwise correct in chat.</span><span class="from">Quality</span><span class="eff s" title="Small">S</span></li>
+    </ul></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="this-quarter"><span class="sec">§ 2</span>This quarter</h2>
+    <p>Here the team agrees on how things are done and builds the brakes in. Then one task runs on its own, with a human still deciding what gets merged.</p>
+    <div class="apply"><b class="t">Shared standards &amp; a first unattended task</b><ul>
+      <li><span>Create <code>docs/adr/</code> and record the next decision that is hard to reverse, would surprise someone without context, and is a real trade-off.</span><span class="from">Alignment</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Move work that spans several sessions onto the issue tracker as a spec plus vertically sliced tickets, each small enough for one session.</span><span class="from">Alignment</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Turn procedures that have predictable triggers into project skills in the repo.</span><span class="from">Context</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Turn one review comment that keeps coming up, or one past security bug, into a custom lint rule.</span><span class="from">Quality</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Separate review from implementation. A fresh review agent fixes what it finds. Every PR body comes with evidence and says whether it is a one-way or a two-way door.</span><span class="from">Quality</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Write down what fills the five factory slots today, and whiteboard one task the team wants automated.</span><span class="from">Factory</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Run a review task that a label triggers, with no memory, on a disposable runner. Keep the GitHub token away from the agent, and leave the merge to a human.</span><span class="from">Factory</span><span class="eff m" title="Medium">M</span></li>
+    </ul></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="later"><span class="sec">§ 3</span>Later</h2>
+    <p>These are projects. They pay off once the earlier rungs make agent output trustworthy.</p>
+    <div class="apply"><b class="t">Bigger refactors &amp; the full factory</b><ul>
+      <li><span>Pick one shallow module that is hard to test. Deepen it behind a seam that has a test adapter, and enforce its boundary with a dependency check.</span><span class="from">Quality</span><span class="eff l" title="Large">L</span></li>
+      <li><span>Plan the next large project whose shape isn’t clear yet as a Wayfinder map of decision tickets, resolving one ticket per session.</span><span class="from">Alignment</span><span class="eff l" title="Large">L</span></li>
+      <li><span>Add one scheduled loop with a throttle, such as a lint-rule ratchet that opens at most one PR a day and pauses while too many are open.</span><span class="from">Factory</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Chain explore, implement and review behind one trigger. Explore’s verdict decides how far each ticket runs unattended. Retro the runs regularly.</span><span class="from">Factory</span><span class="eff l" title="Large">L</span></li>
+    </ul></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="discuss"><span class="sec">§ 4</span>For the discussion</h2>
+    <ul>
+      <li>Which <b>next-week</b> item would have saved us the most pain last month?</li>
+      <li>Which of the three brakes (automated checks, automated review, human review) is weakest for us today?</li>
+      <li>Which single task would we trust to run unattended first, and who reviews what it produces?</li>
+    </ul>
+    <p class="deeper"><b>Go deeper</b><a href="../wiki/index.html">Overview &amp; workflow</a> · <a href="../wiki/sf-wrapping-up.html">9.19 · Wrapping Up</a></p>
+  </div></div>
+</main>
+</div>
+<script src="briefing.js"></script>
+</body>
+</html>

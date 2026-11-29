@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The factory · Software Factories Briefing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="factory">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Briefing › Theme 4</div>
+    <div class="chapter-tag">Theme 4<span class="min">· 12 min</span></div>
+    <h1>The factory</h1>
+    <p class="lede">Take the human out of every step where the brakes make it safe, and keep them where it matters.</p>
+    <p>Everything so far has been a brake, slowing agents down to raise quality. The factory adds the accelerator: triggers start the work, agents hand it to each other on remote machines, and a human comes back only for decisions.</p>
+    <div class="meta"><a class="chip skill" href="../wiki/skills.html#software-factory">software-factory</a><a class="chip skill" href="../wiki/skills.html#code-review">code-review</a><a class="chip skill" href="../wiki/skills.html#retro">retro</a><a class="chip skill" href="../wiki/skills.html#improve-codebase-architecture">improve-codebase-architecture</a><a class="chip skill" href="../wiki/skills.html#prototype">prototype</a><a class="chip skill" href="../wiki/skills.html#implement-spec">implement-spec</a></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="goal"><span class="sec">§ 1</span>What a factory is for</h2>
+    <p>The <b>trust ladder</b> sets the pace: the more you trust your agents' work, the more of them you can run at once. Most people start comfortable with one to five. With 50 running, you can't prompt each one yourself, so the factory needs mechanics that start and hand off work without you.</p>
+    <p>Every piece of work takes the same <b>five steps to merge</b>: explore, approve, implement, review, merge. Today a human is in the loop (HITL) at every one of them. The factory flips them to AFK (away from keyboard) one at a time. Implement is nearly AFK already, review is close, explore can go AFK, and so can approve for some work, such as an agent accepting its own bug reproduction. Only PRs that are two-way doors with a small blast radius and no data migration are candidates to merge automatically; a one-way door always keeps a human at the merge. The course's own factory doesn't auto-merge at all.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Key idea</b>“Every trigger is an accelerator. Accelerators without brakes make a <mark>slop cannon</mark>.” The <code>/software-factory</code> skill names three brakes: automated checks, automated review, and human review, whose catches become new checks and sharper review. Add one trigger at a time, throttled at first, with human review on every PR, and open the throttle only as the brakes earn trust.</p></div></div>
+    <p>From the FAQ: a “dark factory” that no human ever looks at doesn't work. Code one agent writes becomes part of the prompt for the next, so a bad pattern replicates. Humans stay to build and run the factory, feed it work, and keep the codebase and the product good.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="unattended"><span class="sec">§ 2</span>Safe to run unattended</h2>
+    <p>AFK agents move off your laptop onto <b>remote, sandboxed machines</b>, one per agent. That scales by adding servers, contains the damage when an agent does something weird, and gives the whole team infrastructure it can observe and improve. Local stays the place for prototypes and tight HITL work. The remote machine is the <b>runner</b>: disposable, with nothing surviving the run. The course uses GitHub Actions as runner and the Sandcastle library to run the agent there with its permission checks skipped, so the disposable runner is the sandbox.</p>
+    <p>Two secrets let it act: a model provider token, because a fresh runner has no login, and a fine-grained, repo-scoped access token, because a label applied with the built-in CI token can't start another workflow, and chaining is the point. The GitHub token sits only on steps that call GitHub, never on the agent's step or on any step running the agent's code. In explore, the agent holds no write token at all; a separate job without an agent checks its plan, then writes.</p>
+    <p>Token placement “is not a wall”. The real defence is <b>who can reach the agent</b>: only collaborators' issues and comments get read, and the trigger label is an approval only they can give. Fork PRs get no secrets. Explore's prompt also warns about prompt injection in public feedback, and locking down the runner's outbound traffic adds another line.</p>
+    <p>From the FAQ, on how often an AFK agent should ask permission: optimise for it never asking. Lock it down so it physically can't do what you fear, and let a deterministic step take its output and push it.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="pipeline"><span class="sec">§ 3</span>The pipeline: explore, build, review, retro</h2>
+    <p>In the course factory, <b>a label is the whole interface</b>: each task listens for its own trigger label and removes it at the start, so re-adding it retries. One shared export picks the harness and model for every task, so swapping agents touches that file plus each workflow's install step and secret.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 760 320" role="img" aria-label="Factory pipeline: work enters through explore; easy calls go to a sandboxed implementer, then a memory-less reviewer, then a human merge; needs-a-human issues wait for a human answer; retro feeds checks and prompts back; scheduled loops feed tickets and PRs in.">
+        <defs>
+          <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--muted)"/></marker>
+          <marker id="fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--accent)"/></marker>
+        </defs>
+        <!-- scheduled loops band -->
+        <rect x="10" y="12" width="740" height="52" rx="10" style="fill:var(--bg-soft);stroke:var(--border)"/>
+        <text x="24" y="34" style="fill:var(--ink);font-size:13px;font-weight:600">Orchestrator loops · clock, merge or label triggers</text>
+        <text x="24" y="53" style="fill:var(--muted);font-size:12px">architecture · ratchet · morning rebase · slow-query · prototype · implement-spec</text>
+        <line x1="69" y1="64" x2="69" y2="116" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#fa)"/>
+        <text x="76" y="94" style="fill:var(--muted);font-size:12px">tickets</text>
+        <line x1="543" y1="64" x2="543" y2="116" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#fa)"/>
+        <text x="550" y="94" style="fill:var(--muted);font-size:12px">PRs</text>
+        <!-- main row -->
+        <rect x="10" y="120" width="118" height="72" rx="9" style="fill:var(--paper);stroke:var(--border)"/>
+        <text x="69" y="146" text-anchor="middle" style="fill:var(--text);font-size:14px;font-weight:600">Work in</text>
+        <text x="69" y="166" text-anchor="middle" style="fill:var(--muted);font-size:12px">feedback, alerts,</text>
+        <text x="69" y="181" text-anchor="middle" style="fill:var(--muted);font-size:12px">requests</text>
+        <rect x="162" y="120" width="118" height="72" rx="9" style="fill:var(--ink-soft);stroke:var(--ink)"/>
+        <text x="221" y="146" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">Explore</text>
+        <text x="221" y="166" text-anchor="middle" style="fill:var(--muted);font-size:12px">read-only,</text>
+        <text x="221" y="181" text-anchor="middle" style="fill:var(--muted);font-size:12px">whole batch</text>
+        <rect x="314" y="120" width="130" height="72" rx="9" style="fill:var(--ink-soft);stroke:var(--ink)"/>
+        <text x="379" y="146" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">Implement</text>
+        <text x="379" y="166" text-anchor="middle" style="fill:var(--muted);font-size:12px">sandboxed runner,</text>
+        <text x="379" y="181" text-anchor="middle" style="fill:var(--muted);font-size:12px">commits via hooks</text>
+        <rect x="478" y="120" width="130" height="72" rx="9" style="fill:var(--ink-soft);stroke:var(--ink)"/>
+        <text x="543" y="146" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:600">Review</text>
+        <text x="543" y="166" text-anchor="middle" style="fill:var(--muted);font-size:12px">memory-less,</text>
+        <text x="543" y="181" text-anchor="middle" style="fill:var(--muted);font-size:12px">fixes + verdict</text>
+        <rect x="642" y="120" width="108" height="72" rx="9" style="fill:var(--sage-soft);stroke:var(--sage)"/>
+        <text x="696" y="146" text-anchor="middle" style="fill:var(--sage);font-size:14px;font-weight:600">Merge</text>
+        <text x="696" y="166" text-anchor="middle" style="fill:var(--muted);font-size:12px">a human</text>
+        <text x="696" y="181" text-anchor="middle" style="fill:var(--muted);font-size:12px">decides</text>
+        <line x1="128" y1="156" x2="160" y2="156" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#fa)"/>
+        <line x1="280" y1="156" x2="312" y2="156" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#fa)"/>
+        <text x="297" y="110" text-anchor="middle" style="fill:var(--ink);font-size:12px">easy-call</text>
+        <line x1="444" y1="156" x2="476" y2="156" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#fa)"/>
+        <text x="461" y="110" text-anchor="middle" style="fill:var(--muted);font-size:12px">draft PR</text>
+        <line x1="608" y1="156" x2="640" y2="156" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#fa)"/>
+        <text x="625" y="110" text-anchor="middle" style="fill:var(--muted);font-size:12px">ready</text>
+        <!-- needs-a-human branch -->
+        <line x1="221" y1="192" x2="221" y2="236" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#fa)"/>
+        <rect x="162" y="240" width="118" height="66" rx="9" style="fill:var(--paper);stroke:var(--border);stroke-dasharray:4 3"/>
+        <text x="221" y="262" text-anchor="middle" style="fill:var(--text);font-size:13px;font-weight:600">needs-a-human</text>
+        <text x="221" y="280" text-anchor="middle" style="fill:var(--muted);font-size:12px">or blocked:</text>
+        <text x="221" y="295" text-anchor="middle" style="fill:var(--muted);font-size:12px">a human answers</text>
+        <polyline points="280,273 346,273 346,196" style="fill:none;stroke:var(--muted);stroke-width:1.5" marker-end="url(#fa)"/>
+        <!-- retro -->
+        <rect x="380" y="240" width="370" height="66" rx="9" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+        <text x="396" y="262" style="fill:var(--accent);font-size:13px;font-weight:600">Retro</text>
+        <text x="396" y="280" style="fill:var(--text);font-size:12px">/retro reads the run logs and the review's wish list</text>
+        <text x="396" y="295" style="fill:var(--text);font-size:12px">→ new checks, sharper standards and prompts</text>
+        <line x1="410" y1="240" x2="410" y2="196" style="stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3" marker-end="url(#fb)"/>
+        <line x1="565" y1="240" x2="565" y2="196" style="stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3" marker-end="url(#fb)"/>
+        <line x1="696" y1="192" x2="696" y2="236" style="stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 3" marker-end="url(#fb)"/>
+      </svg>
+      <figcaption><b>Fig 4.1</b>The chained pipeline. Explore's verdict decides how far an issue runs alone; a needs-a-human issue waits until a human answers and re-labels it. Every run ends; what humans and reviewers catch flows back through retro.</figcaption>
+    </figure>
+    <p><b>Explore is the front door.</b> Outside feedback is vague, rude and often duplicated. A cheap, read-only run takes the whole labelled batch, groups related issues, explores each group in a parallel subagent, verifies claims with screenshots or reproductions, closes duplicates, and leaves one comment per issue with evidence, door, blast radius and open questions. It ends with a <b>verdict</b> per issue (<code>easy-call</code>, <code>needs-a-human</code>, <code>blocked</code>), and the workflow branches on that value in real code, not a sentence asking the agent to be careful.</p>
+    <p><b>The implementer</b> builds only the ticket, ships tests and before/after screenshots, and commits through the pre-commit hook, which it may not bypass. The workflow, not the agent, pushes and opens a draft PR.</p>
+    <p><b>The reviewer is a separate, memory-less run</b> that sees only the diff, the coding standards and the originating ticket: “an implementer that has argued itself into a shortcut will argue a reviewer that shares its context into the same shortcut.” It runs <code>/code-review</code> but fixes every finding it can, leaving the human “decisions only”, posts a Standards and Spec verdict, and marks the PR ready. Ready is not approved.</p>
+    <p><b>Retro closes the loop.</b> <code>/retro</code> reads remote run logs as it reads local sessions. Point it at a PR's runs, say what bothered you, and it finds root causes and waste. Mechanical rules from the reviewer's wish list become automated checks; judgement calls become coding standards. If automated review isn't aggressive enough, human review slows down.</p>
+    <p><b>Chaining</b> joins it up: explore labels easy calls for implement, implement labels its PR for review, and a failed hand-off turns the run red.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="infrastructure"><span class="sec">§ 4</span>Choosing your infrastructure</h2>
+    <p>GitHub filled every part of the course factory. Named apart, a factory has <b>five slots</b>, each filled by a product: a <b>ticket tracker</b> (the human-to-agent interface), a <b>git host</b>, a <b>runner</b>, an <b>orchestrator</b> that receives triggers, starts runs and records their state, and an optional <b>observability platform</b>. Tracker and git host are usually decided already. Runner and orchestrator are the real decisions (P1); observability is P2, though with ephemeral runners it is where the transcripts a retro needs survive.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Task · trigger · run · runner</b>A <b>task</b> is a kind of work defined once and run many times. A <b>trigger</b> starts a <b>run</b>: a change in the tracker or git host, a clock in the orchestrator, or another run. The run executes on a disposable <b>runner</b> and never waits for a human: it ends, and the human's later change triggers a new run. Its only memory is the tracker, the git host and the orchestrator.</p></div></div>
+    <p>Whatever orchestrator you pick has to capture every trigger, deduplicate resent webhooks, time out hung runs, cap concurrency and loops, and show what is queued or in flight. Choose by grilling: <code>/grill-me</code> on one empty slot at a time, invoke <code>/software-factory</code> so the agent uses its vocabulary and product surveys, have it research current pricing, then turn the result into a spec with <code>/to-spec</code>. The skill's rule of thumb: buy the services, build the tasks, because the tasks carry your design.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="loops"><span class="sec">§ 5</span>Loops the factory can run</h2>
+    <p>Tasks are designed on a whiteboard, each step tagged with the service where its effect lands. A good design answers five questions: what triggers it, what it reads and writes, what it triggers next, where a human re-enters, and what stops two runs doing the same work. The course designs six:</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Loop</th><th>Trigger</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Improve architecture</td><td>Daily clock</td><td>Runs <code>/improve-codebase-architecture</code> and files one labelled ticket per candidate; stops when too many are already open</td></tr>
+        <tr><td>Ratchet</td><td>Daily clock, or a merged ratchet PR</td><td>Fixes one lint failure as a labelled PR, or graduates the rule to the strict set once nothing fails</td></tr>
+        <tr><td>Morning rebase</td><td>Midnight clock, or a label on a PR</td><td>Rebases each stale PR by script, calls an agent only on conflicts, pushes with <code>--force-with-lease</code>; failures go to a human as a ticket</td></tr>
+        <tr><td>Slow-query monitor</td><td>Daily pull from the monitor's API</td><td>Groups alerts against existing tickets, rates them severe or mild, and fixes only severe tickets without a PR</td></tr>
+        <tr><td>Prototyping</td><td>A prototype verdict, a needs-prototype tag, or a tagged comment</td><td>Creates or updates a deployed prototype on a draft PR and links it on the ticket, so anyone can iterate through the tracker</td></tr>
+        <tr><td>Implement spec</td><td>A labelled spec</td><td>Writes tickets if missing, explores, builds the frontier one runner per ticket, merges, loops, and ends with an automated review</td></tr>
+      </tbody>
+    </table></div>
+    <p>The same ideas recur. A <b>stop condition</b> ends a run early when too much unreviewed output is waiting, so the factory can't outpace its reviewers; the label it counts also prevents duplicate work. <b>Determinism first</b>: a script tries, an agent is the fallback. <b>Pull, don't push</b>: an input you don't control must never set the pace. Give every agent route a human route too, and expose numbers (frequency, threshold, fixes per run) to turn up as trust grows.</p>
+    <p><b>Where to start.</b> Slowly. Every earlier theme feeds this one: feedback loops supply the checks, code review supplies automated and human review, shared language keeps human-to-agent talk clear, and close HITL work builds the trust that lets you step away. Add one throttled trigger, retro the runs, and open the throttle as the brakes hold.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <div class="apply"><b class="t">Apply to our codebase</b><ul>
+      <li><span>Name what fills each of the five slots (ticket tracker, git host, runner, orchestrator, observability) for the team today, and treat the empty ones as the real decisions.</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Whiteboard one task the team wants automated, tagging every step with where it lands and answering the five questions, including where a human re-enters and what stops duplicate runs.</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Run a label-triggered, memory-less review task on a disposable runner that fixes what it can and posts a verdict, with the GitHub token kept off the agent's step and the merge left to a human.</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Add one throttled scheduled loop, such as a lint-rule ratchet that opens one labelled PR a day and pauses when more than five are open.</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Chain explore, implement and review behind a single trigger, let explore's verdict decide how far each ticket runs unattended, and retro the runs regularly.</span><span class="eff l" title="Large">L</span></li>
+    </ul></div>
+    <p class="deeper"><b>Go deeper</b><a href="../wiki/sf-factory-goal.html">9 · Software Factories, Part One</a> · <a href="../wiki/sf-infrastructure.html">Part Two</a></p>
+  </div></div>
+</main>
+</div>
+<script src="briefing.js"></script>
+</body>
+</html>

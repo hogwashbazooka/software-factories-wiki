@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quality · Software Factories Briefing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="quality">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Briefing › Theme 3</div>
+    <div class="chapter-tag">Theme 3<span class="min">· 12 min</span></div>
+    <h1>Quality</h1>
+    <p class="lede">Don't waste human effort reviewing bad code: let deterministic checks and a fresh review agent raise the quality first, and shape the codebase so agents can't easily make it worse.</p>
+    <p>Agents produce code faster than anyone can read it, and only ever see the task in front of them. Three things keep their output good: a pipeline that separates making it work from making it good, a codebase of deep modules agents can navigate and test, and deterministic feedback loops that catch mistakes for CPU cycles instead of tokens.</p>
+    <div class="meta"><a class="chip skill" href="../wiki/skills.html#implement">implement</a><a class="chip skill" href="../wiki/skills.html#tdd">tdd</a><a class="chip skill" href="../wiki/skills.html#code-review">code-review</a><a class="chip skill" href="../wiki/skills.html#retro">retro</a><a class="chip skill" href="../wiki/skills.html#improve-codebase-architecture">improve-codebase-architecture</a><a class="chip skill" href="../wiki/skills.html#diagnosing-bugs">diagnosing-bugs</a></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="three-gates"><span class="sec">§ 1</span>Three gates, cheapest first</h2>
+    <p>Work passes through three quality gates in order: <b>automated checks</b>, <b>automated review</b>, <b>human review</b>. Quality rises at each stage, so by the time a human looks, the code should be as good as it can be. The gates differ in what they cost:</p>
+    <div class="tbl"><table>
+      <tr><th>Gate</th><th>What it is</th><th>Costs</th></tr>
+      <tr><td>Automated checks</td><td>Deterministic: types, lint, formatting, boundaries, tests</td><td>CPU</td></tr>
+      <tr><td>Automated review</td><td>LLM-as-a-judge: a fresh agent reviews the diff</td><td>Tokens</td></tr>
+      <tr><td>Human review</td><td>You, reading the PR</td><td>Brains and time</td></tr>
+    </table></div>
+    <p>Two ideas run through the theme. Push every concern down to the cheapest gate that can catch it: what a human keeps noticing becomes a review rule, and what a rule can detect from the code alone becomes a check. And quality is mostly a property of the agent's <i>environment</i>: its codebase, tests, checks and data.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="pipeline"><span class="sec">§ 2</span>Implement makes it work, review makes it good</h2>
+    <h3>Implementation with tests at agreed seams</h3>
+    <p>One piece of work, a ticket or a small spec, is built by an implementer that writes tests first where it can, typechecks and runs single test files often, runs the full suite once at the end, then hands the diff to review and commits. The key discipline: <mark>before any test, name the seams under test and confirm them with the user</mark>. A seam is the public boundary you test at; testing only there keeps effort on the critical paths and tests on behaviour, not implementation details. Bad tests are implementation-coupled, horizontally sliced (all tests first, then all code) or tautological: they recompute the expected value the way the code does, so they can never disagree with it.</p>
+    <div class="compare">
+      <div><h4>/implement</h4><p>One ticket or small spec, in the current session. Uses <code>/tdd</code> at agreed seams, then <code>/code-review</code>, then commits.</p></div>
+      <div><h4>/implement-spec</h4><p>A whole spec. Treats its tickets as a task graph, runs a fresh sub-agent per frontier ticket in its own worktree, merges onto one integration branch, then reviews once and does a fix-up pass.</p></div>
+    </div>
+    <h3>Why review is a separate agent</h3>
+    <p>Implementation and review are different shapes of job. The implementer explores, writes code and debugs, so it carries the most context pressure. A reviewer with a cleared context gets the diff, is already in the right part of the codebase, and needs neither to write much code nor to debug. That free context is room for instructions, so <b>coding standards are enforced by the reviewer, not the implementer</b>: keep them in a <code>CODING_STANDARDS.md</code> that only review loads, not in an always-on <code>AGENTS.md</code>. Because only the reviewer reads it, it can grow large. It starts as one line; every later line is something you saw the agent do and wrote down instead of correcting it in chat.</p>
+    <p><code>/code-review</code> runs in a sub-agent on two axes in parallel: <b>Standards</b> (the repo's documented rules, plus a baseline of Fowler's code smells) and <b>Spec</b> (does it do what the ticket asked?). It reviews the tests too. It only reports by default; tell it explicitly to fix what it finds.</p>
+    <h3>Human review: fast and prioritised</h3>
+    <p>Human review should be fast and go where it matters. Agents write noisy PR bodies, so <code>/pr</code> writes three sections: a visual <b>Summary</b> (trees, diff sketches, diagrams) so you know the intent before reading code; before/after <b>Evidence</b> (screenshots for visual changes, otherwise the exact test that failed and now passes), so you don't have to pull the branch; and <b>Merge Danger</b>, which rates the door and the blast radius.</p>
+    <div class="tbl"><table>
+      <tr><th>Door</th><th>Blast radius</th><th>Review attention</th></tr>
+      <tr><td>Two-way (revertable)</td><td>Small</td><td>Lowest; might not need human review</td></tr>
+      <tr><td>Two-way</td><td>Large</td><td>Bad if it goes wrong, but easy to walk back</td></tr>
+      <tr><td>One-way (data loss, cost, security)</td><td>Small</td><td>Review closely: irreversible</td></tr>
+      <tr><td>One-way</td><td>Large</td><td>Review very closely</td></tr>
+    </table></div>
+    <p>The FAQ's rule of thumb for which PRs to read yourself: every one-way door, plus a steady sample of the rest, maybe one PR in ten.</p>
+    <h3>Feed every comment back</h3>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Never leave the same comment twice</b>While reviewing, you're also improving the system that produced the code. Every “I don't like this” becomes a coding standard, an automated check, or a better pointer, so the mistake isn't caught again by a human.</p></div></div>
+    <p><code>/retro</code> does this systematically. It reads saved session files, one or the last 25, and suggests improvements to the agent's environment: reviewer rules, checks that would have caught the mistakes, navigation pointers, no-op steering, costly tool calls and missing information.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="codebase-design"><span class="sec">§ 3</span>A codebase agents can navigate and test</h2>
+    <p>To an agent, the codebase is its environment: the code it sees, the tests it can run, the typechecking and checks. Agents are what Ousterhout called <i>tactical tornadoes</i>: prolific, tireless, and blind to whether the codebase got better or worse. So the strategic work of keeping the codebase easy to change falls to you. <code>/codebase-design</code> gives that work one fixed vocabulary, so the agent stops drifting between architecture styles:</p>
+    <div class="terms">
+      <div class="term"><b>Module</b><span>Anything with an interface and an implementation.</span></div>
+      <div class="term"><b>Interface</b><span>Everything a caller must know to use the module correctly.</span></div>
+      <div class="term"><b>Depth</b><span>Behaviour a caller can exercise per unit of interface they have to learn.</span></div>
+      <div class="term"><b>Leverage · Locality</b><span>What depth gives callers, and what it gives maintainers: changes concentrate in one place.</span></div>
+      <div class="term"><b>Seam</b><span>Where a module's interface lives; you can swap behaviour there without editing the code at that point.</span></div>
+      <div class="term"><b>Adapter</b><span>A concrete thing that satisfies an interface at a seam, such as a live or a test database.</span></div>
+    </div>
+    <p>A deep module, like <code>JSON.parse</code>, hides a lot behind a small interface, so you and the agent hold only interfaces in your heads. With twelve callers of a shallow module, an agent will eventually call things in the wrong order; behind a deep module every call behaves the same, and a fix inside it fixes every caller.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Blame the codebase, not the agent</b>Give an agent a shallow module with lots of small functions and it tests each one, but maybe not the flow they're actually called in. Give it only a deep module and it has to test the flows you expose. “The interface is the test surface.”</p></div></div>
+    <p>Seams and adapters come from Feathers' work on legacy code, and a vibe-coded codebase is legacy code: there often aren't enough seams to test at. “One adapter means a hypothetical seam. Two adapters means a real one.” Rescuing such a codebase takes four steps:</p>
+    <ol class="steps">
+      <li><b>Find shallow modules</b> and apply the deletion test: imagine inlining the module. If the complexity vanishes, it was a pass-through, so delete it. If it reappears in every caller, the module earns its keep. Where callers repeat the same steps against it, deepen it by pulling those steps inside.</li>
+      <li><b>Insert seams</b> where logic sits inline and untestable, and have the agent run the interface design by you first.</li>
+      <li><b>Enforce boundaries</b> deterministically, so implementations are reachable only through entry points (for TypeScript, <code>/setup-ts-deep-modules</code> wires in dependency-cruiser).</li>
+      <li><b>Make it routine</b> with <code>/improve-codebase-architecture</code>: it scans for shallow modules and hotspots, presents candidates as an HTML report, grills you on the one you pick and adds new names to the glossary. Refactors are token-hungry, so route them through a spec, tickets and <code>/implement-spec</code>.</li>
+    </ol>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="feedback-loops"><span class="sec">§ 4</span>Deterministic feedback loops</h2>
+    <p>The principle is short: <mark>when you can choose between deterministic and non-deterministic, pick determinism</mark>. Every check you add trades tokens for CPU cycles. A large <code>CODING_STANDARDS.md</code> also collects stale rules, so periodically use <code>/retro</code> on that file alone to delete each rule or propose an automated check for it.</p>
+    <h3>The pre-commit hook</h3>
+    <p>Run checks at commit time, not on every edit, which is slow and wastes tokens. Keep the hook <b>under about three seconds</b>; anything that takes minutes, including the test suite, belongs in CI, which is the only real hard stop, since agents can skip hooks. Make checks fast with native tools and parallel runs. The course's final hook ran four parallel checks in under a second: formatting, lint and a token cap on staged files, a cached typecheck, module boundaries, and “every module has tests”.</p>
+    <p>The most useful check was custom and simple: <b>fail any file over 5,000 tokens</b>, with an error message that tells the agent how to split along seams without deleting or squashing code. Because it only sees staged files, you can adopt it today; oversized files get split whenever someone touches them.</p>
+    <h3>Custom lint rules and mutation testing</h3>
+    <p>Whenever a problem is visible from the code alone, a targeted lint rule can encode it. In the course, an injection through <code>sql.raw</code> became a rule that rejects dynamic strings passed to it, without banning <code>sql.raw</code> itself.</p>
+    <p>Mutation testing grades the test suite: it changes your code on purpose and reruns the tests. A surviving mutant is a hole in the tests. Mutating only changed lines keeps it fast enough for routine use. <code>/mutation-testing</code> has the agent tighten the test or state why the behaviour is unspecified. Treat the score as information for the agent, not a pre-commit gate; if you want a gate, put a threshold on CI.</p>
+    <h3>Data sources and diagnosing bugs</h3>
+    <p>The other half of feedback is information. Agents often can't reach dev-server or production logs, a read-only production database, the browser, the issue tracker or the bug reporter. When agents seem bad at fixing bugs, they often lacked the data. For the front end, give them a real browser driven from the command line, and have them read the DOM for a yes or no.</p>
+    <p><code>/diagnosing-bugs</code> is a six-phase loop: build a feedback loop, reproduce and minimise, hypothesise (3–5 ranked, falsifiable guesses), instrument, fix with a regression test written first at a seam, clean up. The first phase is most of the work: get one command that goes red on this exact bug, and the bug is 90% fixed. If no seam can reproduce it, that is itself a finding about the architecture.</p>
+  </div></div>
+
+  <div class="row"><div>
+    <div class="apply"><b class="t">Apply to our codebase</b><ul>
+      <li><span>Start a <code>CODING_STANDARDS.md</code> that only the review agent loads, and add a line every time an agent does something you'd otherwise correct in chat.</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Add a pre-commit hook under three seconds with formatting, lint, a cached typecheck and a 5,000-token file cap, and move the test suite to CI.</span><span class="eff s" title="Small">S</span></li>
+      <li><span>Turn one recurring review comment or past security bug into a targeted custom lint rule.</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Separate review from implementation: run a fresh review agent that fixes what it finds, and require PR bodies with evidence and a one-way/two-way door rating.</span><span class="eff m" title="Medium">M</span></li>
+      <li><span>Pick one shallow, hard-to-test module, deepen it behind a seam with a test adapter, and enforce its boundary with a dependency check.</span><span class="eff l" title="Large">L</span></li>
+    </ul></div>
+    <p class="deeper"><b>Go deeper</b><a href="../wiki/code-review.html">6 · Code Review</a> · <a href="../wiki/codebase-design.html">7 · Code Base Design</a> · <a href="../wiki/feedback-loops.html">8 · Feedback Loops</a></p>
+  </div></div>
+</main>
+</div>
+<script src="briefing.js"></script>
+</body>
+</html>

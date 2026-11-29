@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The big picture · Software Factories Briefing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="index">
+<div class="layout">
+<nav class="side"></nav>
+<main>
+
+  <div class="row"><div>
+    <div class="crumbs">Briefing</div>
+    <div class="chapter-tag">Start here<span class="min">· 5 min</span></div>
+    <h1>The big picture</h1>
+    <p class="lede">The agent is only as good as the environment and the conversation you give it.</p>
+    <p>This briefing condenses a course on agentic coding into an hour. It skips the basics of using Claude Code and keeps what changes how a team works: the system you build around an agent, and how far that system can eventually run without you.</p>
+    <div class="meta"><a class="chip skill" href="../wiki/skills.html#grill-with-docs">grill-with-docs</a><a class="chip skill" href="../wiki/skills.html#to-spec">to-spec</a><a class="chip skill" href="../wiki/skills.html#implement">implement</a><a class="chip skill" href="../wiki/skills.html#code-review">code-review</a><a class="chip skill" href="../wiki/skills.html#retro">retro</a><a class="chip skill" href="../wiki/skills.html#software-factory">software-factory</a></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="the-idea"><span class="sec">§ 1</span>The course in one idea</h2>
+    <p>The material comes from Matt Pocock’s <i>AI Coding Crash Course</i> and the <i>Software Factories</i> cohort that builds on it. Its through-line is simple: an agent left to itself drifts. Quality falls as the context window fills, agents rush to build before they understand, they invent their own names for things, and they work like <mark>tactical tornadoes</mark>, shipping fast and leaving the codebase worse. A better prompt doesn’t fix any of that. A system around the agent does.</p>
+    <p>The course builds that system in two halves. First the <b>brakes</b>: things that slow agents down and raise the quality of their output. A shared domain language, planning large work as a map of decisions, review that doesn’t waste human effort, a codebase of deep modules, and deterministic feedback loops. Then the <b>accelerator</b>: a software factory that explores, implements and reviews work on remote runners and schedules it without a human prompting each agent.</p>
+    <div class="callout key"><div class="ic">!</div><div><p><b class="t">Key idea</b>You learn the brakes first so that you can then jam on the accelerator safely. Accelerators without brakes make a slop cannon: a lot of low-quality output, fast.</p></div></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="the-loop"><span class="sec">§ 2</span>One loop per feature</h2>
+    <p>Every part of the course improves one stage of the same loop, from a loose idea to merged code. Then it feeds what you learned back into the system. Small work can start from a one-shot prompt. Foggy work gets grilled with <code>/grill-with-docs</code> or mapped with <code>/wayfinder</code>, then turned into a spec and tickets that declare what blocks them. The agent builds test-first (<code>/implement</code> delegates to <code>/tdd</code>), deterministic checks catch what they can, a fresh agent reviews before a human does, and <code>/retro</code> turns each review comment into a standard, a check or a steering-file change, so nobody leaves the same comment twice.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 760 400" role="img" aria-labelledby="loop-title">
+        <title id="loop-title">The per-feature loop: Align, Specify, Build, Check, Review, Improve, with lessons fed back and a codebase-design foundation underneath</title>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/>
+          </marker>
+          <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/>
+          </marker>
+        </defs>
+
+        <text x="22" y="26" style="fill:var(--muted);font-size:12.5px">Every stage runs in a session whose context you manage and steer <tspan style="fill:var(--accent);font-weight:600">→ Context</tspan></text>
+
+        <!-- row 1: left to right -->
+        <rect x="22" y="44" width="216" height="104" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+        <text x="36" y="72" style="fill:var(--text);font-size:16px;font-weight:700">1 · Align</text>
+        <text x="224" y="72" text-anchor="end" style="fill:var(--accent);font-size:12px;font-weight:600">Alignment</text>
+        <text x="36" y="100" style="fill:var(--ink);font-size:12.5px">/grill-with-docs · /wayfinder</text>
+        <text x="36" y="124" style="fill:var(--muted);font-size:12.5px">Agree what to build, in</text>
+        <text x="36" y="140" style="fill:var(--muted);font-size:12.5px">a shared language</text>
+
+        <rect x="272" y="44" width="216" height="104" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+        <text x="286" y="72" style="fill:var(--text);font-size:16px;font-weight:700">2 · Specify</text>
+        <text x="474" y="72" text-anchor="end" style="fill:var(--accent);font-size:12px;font-weight:600">Alignment</text>
+        <text x="286" y="100" style="fill:var(--ink);font-size:12.5px">/to-spec → /to-tickets</text>
+        <text x="286" y="124" style="fill:var(--muted);font-size:12.5px">A spec, then tickets that</text>
+        <text x="286" y="140" style="fill:var(--muted);font-size:12.5px">declare their blockers</text>
+
+        <rect x="522" y="44" width="216" height="104" rx="10" style="fill:var(--ink-soft);stroke:var(--ink)"/>
+        <text x="536" y="72" style="fill:var(--text);font-size:16px;font-weight:700">3 · Build</text>
+        <text x="724" y="72" text-anchor="end" style="fill:var(--ink);font-size:12px;font-weight:600">Quality</text>
+        <text x="536" y="100" style="fill:var(--ink);font-size:12.5px">/implement · /implement-spec</text>
+        <text x="536" y="124" style="fill:var(--muted);font-size:12.5px">Test-first with /tdd,</text>
+        <text x="536" y="140" style="fill:var(--muted);font-size:12.5px">at pre-agreed seams</text>
+
+        <line x1="240" y1="96" x2="268" y2="96" style="stroke:var(--muted);stroke-width:1.6" marker-end="url(#arr)"/>
+        <line x1="490" y1="96" x2="518" y2="96" style="stroke:var(--muted);stroke-width:1.6" marker-end="url(#arr)"/>
+        <line x1="630" y1="150" x2="630" y2="196" style="stroke:var(--muted);stroke-width:1.6" marker-end="url(#arr)"/>
+
+        <!-- row 2: right to left -->
+        <rect x="522" y="200" width="216" height="104" rx="10" style="fill:var(--ink-soft);stroke:var(--ink)"/>
+        <text x="536" y="228" style="fill:var(--text);font-size:16px;font-weight:700">4 · Check</text>
+        <text x="724" y="228" text-anchor="end" style="fill:var(--ink);font-size:12px;font-weight:600">Quality</text>
+        <text x="536" y="256" style="fill:var(--ink);font-size:12.5px">pre-commit hook → CI</text>
+        <text x="536" y="280" style="fill:var(--muted);font-size:12.5px">Deterministic checks, plus</text>
+        <text x="536" y="296" style="fill:var(--muted);font-size:12.5px">data sources to verify with</text>
+
+        <rect x="272" y="200" width="216" height="104" rx="10" style="fill:var(--ink-soft);stroke:var(--ink)"/>
+        <text x="286" y="228" style="fill:var(--text);font-size:16px;font-weight:700">5 · Review</text>
+        <text x="474" y="228" text-anchor="end" style="fill:var(--ink);font-size:12px;font-weight:600">Quality</text>
+        <text x="286" y="256" style="fill:var(--ink);font-size:12.5px">/code-review → /pr → human</text>
+        <text x="286" y="280" style="fill:var(--muted);font-size:12.5px">A fresh agent polishes;</text>
+        <text x="286" y="296" style="fill:var(--muted);font-size:12.5px">the human reviews last</text>
+
+        <rect x="22" y="200" width="216" height="104" rx="10" style="fill:var(--ink-soft);stroke:var(--ink)"/>
+        <text x="36" y="228" style="fill:var(--text);font-size:16px;font-weight:700">6 · Improve</text>
+        <text x="224" y="228" text-anchor="end" style="fill:var(--ink);font-size:12px;font-weight:600">Quality</text>
+        <text x="36" y="256" style="fill:var(--ink);font-size:12.5px">/retro</text>
+        <text x="36" y="280" style="fill:var(--muted);font-size:12.5px">Never leave the same</text>
+        <text x="36" y="296" style="fill:var(--muted);font-size:12.5px">comment twice</text>
+
+        <line x1="520" y1="252" x2="492" y2="252" style="stroke:var(--muted);stroke-width:1.6" marker-end="url(#arr)"/>
+        <line x1="270" y1="252" x2="242" y2="252" style="stroke:var(--muted);stroke-width:1.6" marker-end="url(#arr)"/>
+
+        <!-- feedback loop: Improve back up into Align -->
+        <line x1="130" y1="198" x2="130" y2="152" style="stroke:var(--accent);stroke-width:1.8;stroke-dasharray:5 4" marker-end="url(#arr-acc)"/>
+        <text x="142" y="179" style="fill:var(--accent);font-size:12.5px;font-weight:600">lessons → standards, checks, steering</text>
+
+        <!-- foundation -->
+        <rect x="22" y="326" width="716" height="60" rx="10" style="fill:var(--sage-soft);stroke:var(--sage)"/>
+        <text x="36" y="351" style="fill:var(--text);font-size:15px;font-weight:700">Foundation <tspan style="fill:var(--muted);font-size:12.5px;font-weight:400">underneath every stage</tspan></text>
+        <text x="724" y="351" text-anchor="end" style="fill:var(--ink);font-size:12px;font-weight:600">Quality</text>
+        <text x="36" y="373" style="fill:var(--sage);font-size:12.5px">Deep modules, seams, adapters · /codebase-design · /improve-codebase-architecture</text>
+      </svg>
+      <figcaption>The per-feature loop. The tag in each box names the briefing theme that covers it; Context applies to every session. The factory then runs this same loop on remote runners, removing the human from one step at a time.</figcaption>
+    </figure>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="the-factory"><span class="sec">§ 3</span>Where it ends up: the factory</h2>
+    <p>Once the brakes hold, trust grows, and trust is what limits how many agents you can run at once. Most people start comfortable with one to five. With fifty you can’t prompt each one yourself, so the work has to start and hand off without you.</p>
+    <p>The factory reduces the loop to five steps on the way to main: explore, approve, implement, review, merge. Today a human is in the loop at every one. The factory flips them to unattended one at a time. Implement and review are nearly there already, explore and some approvals can follow, and only low-risk, revertible PRs become candidates for an automatic merge. Each of the factory’s three brakes comes from an earlier theme: automated checks, automated review, and human review, where whatever the human catches becomes a new check or a sharper review.</p>
+    <div class="callout def"><div class="ic">D</div><div><p><b class="t">Software factory</b>A system of agents that turns tickets, PRs and schedules into merged code, deployed on remote infrastructure you choose.</p></div></div>
+  </div></div>
+
+  <div class="row"><div>
+    <h2 id="agenda"><span class="sec">§ 4</span>The hour</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Page</th><th>What it answers</th><th>Min</th></tr></thead>
+      <tbody>
+        <tr><td><a href="index.html">The big picture</a></td><td>What is the course, and how do the pieces fit together?</td><td>5</td></tr>
+        <tr><td><a href="context.html">1 · Context</a></td><td>Why do agents degrade, and how do you keep their context lean and steered?</td><td>7</td></tr>
+        <tr><td><a href="alignment.html">2 · Alignment</a></td><td>How do you and the agent agree on what to build before it builds?</td><td>10</td></tr>
+        <tr><td><a href="quality.html">3 · Quality</a></td><td>How does an agent’s draft become code worth a human’s review?</td><td>12</td></tr>
+        <tr><td><a href="factory.html">4 · The factory</a></td><td>What changes when agents run the loop without you at every step?</td><td>12</td></tr>
+        <tr><td><a href="adopt.html">5 · What we’d adopt</a></td><td>Which practices should a team adopt first, and in what order?</td><td>5</td></tr>
+        <tr><td>Discussion</td><td>What fits our codebase, and what would we try first?</td><td>10</td></tr>
+        <tr><td><a href="cheat-sheet.html">A · Cheat sheet</a></td><td>Reference: the key terms and core skills on one page.</td><td>—</td></tr>
+      </tbody>
+    </table></div>
+    <p>That makes about 50 minutes of material plus 10 for discussion. Present it page by page, or read it alone in the same order. Each theme page ends with an “Apply to our codebase” checklist of actions tagged by effort, and <a href="adopt.html">What we’d adopt</a> collects them into one ladder.</p>
+    <p class="deeper"><b>Go deeper</b><a href="../wiki/index.html">Overview &amp; workflow</a></p>
+  </div></div>
+</main>
+</div>
+<script src="briefing.js"></script>
+</body>
+</html>
