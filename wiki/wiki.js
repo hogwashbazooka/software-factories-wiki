@@ -1,7 +1,6 @@
 // Shared chrome and behaviour for every wiki page.
 (function () {
   const NAV = [
-    { group: "Start here", items: [{ id: "index", num: "◎", title: "Overview & workflow" }] },
     { group: "Part 1 · Foundations", items: [
       { id: "concepts", num: "1", title: "Concepts" },
       { id: "fundamentals", num: "2", title: "Fundamentals" },
@@ -14,7 +13,7 @@
       { id: "codebase-design", num: "7", title: "Code Base Design" },
       { id: "feedback-loops", num: "8", title: "Feedback Loops" },
     ]},
-    { group: "9 · Software Factories · Part One", quiz: "sf-part-one", items: [
+    { group: "9 · Software Factories · Part One", items: [
       { id: "sf-factory-goal", num: "9.1", title: "Our Factory's Goal" },
       { id: "sf-sandboxing", num: "9.2", title: "Sandboxing the Factory" },
       { id: "sf-secrets", num: "9.3", title: "Secrets & Permissions" },
@@ -25,7 +24,7 @@
       { id: "sf-explore", num: "9.8", title: "Explore Before You Commit" },
       { id: "sf-chaining", num: "9.9", title: "Chaining the Whole Factory" },
     ]},
-    { group: "9 · Software Factories · Part Two", quiz: "sf-part-two", items: [
+    { group: "9 · Software Factories · Part Two", items: [
       { id: "sf-infrastructure", num: "9.10", title: "What Infrastructure?" },
       { id: "sf-choosing-infra", num: "9.11", title: "Choosing Your Infrastructure" },
       { id: "sf-whiteboard", num: "9.12", title: "Whiteboard Your Own Tasks" },
@@ -66,7 +65,7 @@
     ...QUIZZES.map((q) => ({ id: "quiz-" + q.id, num: q.num, title: q.title, quiz: q.id })),
   ]});
   const page = document.body.dataset.page;
-  const href = (id) => (id === "index" ? "index.html" : id + ".html");
+  const href = (id) => id + ".html";
 
   // State lives in sessionStorage only, so nothing outlives the browser session; pages still work without storage.
   const store = {
@@ -113,7 +112,7 @@
   header.className = "top";
   header.innerHTML =
     '<button class="menu-btn" aria-label="Menu">☰</button>' +
-    '<a class="brand" href="index.html"><span class="logo">SF</span>Software Factories</a>' +
+    '<a class="brand" href="concepts.html"><span class="logo">SF</span>Software Factories</a>' +
     '<button class="search-btn" aria-label="Search">⌕ <span class="lbl">Search wiki…</span><kbd>⌘K</kbd></button>' +
     '<button class="theme-btn" title="Toggle theme" aria-label="Toggle theme">◐</button>' +
     '<div class="progress"></div>';
@@ -129,16 +128,43 @@
     return { id: h.id, title: c.textContent.trim() };
   });
   side.innerHTML = NAV.map((g) =>
-    "<h6>" + g.group + (g.quiz ? '<a class="h-quiz" href="quiz-' + g.quiz + '.html">Quiz</a>' : "") + "</h6>" + g.items.map((it) => {
+    "<h6>" + g.group + "</h6>" + g.items.map((it) => {
       const on = it.id === page;
       const badge = it.quiz ? '<span class="badge" data-score="' + it.quiz + '"></span>' : "";
-      let s = '<a href="' + href(it.id) + '"' + (on ? ' class="active"' : "") + '><span class="num">' + it.num + "</span>" + it.title + badge + "</a>";
-      if (on && sections.length > 1) s += '<div class="sub">' + sections.map((x) => '<a href="#' + x.id + '">' + x.title + "</a>").join("") + "</div>";
+      const subs = on && sections.length > 1;
+      const caret = subs ? '<span class="caret" aria-hidden="true">▾</span>' : "";
+      let s = '<a href="' + href(it.id) + '"' + (on ? ' class="active"' : "") + (subs ? ' aria-expanded="true"' : "") + '><span class="num">' + it.num + "</span>" + it.title + badge + caret + "</a>";
+      if (subs) s += '<div class="sub">' + sections.map((x) => '<a href="#' + x.id + '">' + x.title + "</a>").join("") + "</div>";
       return s;
     }).join("")
   ).join("");
   header.querySelector(".menu-btn").onclick = () => side.classList.toggle("open");
-  side.addEventListener("click", (e) => { if (e.target.closest("a")) side.classList.remove("open"); });
+  // Clicking the current chapter collapses or expands its section list. Every page load starts expanded.
+  const cur = side.querySelector("a.active[aria-expanded]");
+  const setSubs = (open) => {
+    cur.setAttribute("aria-expanded", open);
+    cur.nextElementSibling.hidden = !open;
+  };
+  side.addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (!a) return;
+    if (a === cur) {
+      e.preventDefault();
+      setSubs(cur.getAttribute("aria-expanded") !== "true");
+      return;
+    }
+    side.classList.remove("open");
+  });
+
+  // Keep the sidebar where it was on the last page; if the current page's link is out of view there, centre it.
+  const saved = store.get("sf-side-scroll");
+  if (typeof saved === "number") side.scrollTop = saved;
+  const act = side.querySelector("a.active");
+  if (act) {
+    const box = side.getBoundingClientRect(), r = act.getBoundingClientRect();
+    if (r.top < box.top || r.bottom > box.bottom) side.scrollTop += r.top - box.top - (box.height - r.height) / 2;
+  }
+  addEventListener("pagehide", () => store.set("sf-side-scroll", side.scrollTop));
 
   // heading anchors
   main.querySelectorAll("h2[id]").forEach((h) => {

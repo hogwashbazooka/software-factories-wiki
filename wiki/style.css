@@ -48,6 +48,9 @@ mark{background:linear-gradient(transparent 55%,var(--hl) 55%); color:inherit; p
 .side a.active{background:var(--accent-soft); color:var(--accent); font-weight:600}
 .side .num{min-width:22px; padding:0 4px; box-sizing:border-box; height:22px; border-radius:6px; display:grid; place-items:center; font:500 12px Newsreader,serif; background:var(--paper); border:1px solid var(--border); flex:none}
 .side a.active .num{background:var(--accent); color:#fff; border-color:var(--accent)}
+.side .caret{margin-left:auto; font-size:12px; transition:transform .15s}
+.side a[aria-expanded="false"] .caret{transform:rotate(-90deg)}
+.side .badge + .caret{margin-left:6px}
 .side .sub{margin:4px 0 8px 21px; border-left:1px solid var(--border)}
 .side .sub a{padding:4px 12px; font-size:13px; border-radius:0 6px 6px 0; margin-left:-1px; border-left:2px solid transparent; font-weight:400}
 .side .sub a.on{color:var(--accent); border-left-color:var(--accent); font-weight:500}
@@ -233,9 +236,6 @@ details.qa:target > summary, details.qa.flash > summary{color:var(--accent)}
 /* self-test: buttons, sidebar badges, "Test yourself" box, hub */
 .btn{display:inline-block; font:600 14px Inter; padding:10px 18px; border-radius:9px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer}
 a.btn:hover{text-decoration:none; filter:brightness(1.08)}
-.side h6{display:flex; align-items:center; gap:8px}
-.side h6 a.h-quiz{display:inline; margin-left:auto; padding:1px 7px; border:1px solid var(--border); border-radius:99px; font:600 10px Inter; letter-spacing:.08em; color:var(--accent); background:var(--paper)}
-.side h6 a.h-quiz:hover{border-color:var(--accent)}
 .side .badge{margin-left:auto; font:500 11.5px Inter; color:var(--sage); font-variant-numeric:tabular-nums; white-space:nowrap}
 .side .badge:empty{display:none}
 .quiz-cta{display:flex; align-items:center; gap:20px; max-width:700px; margin:48px 0 0; padding:18px 20px; border:1px solid color-mix(in srgb,var(--sage) 30%,transparent); border-radius:12px; background:var(--sage-soft)}
