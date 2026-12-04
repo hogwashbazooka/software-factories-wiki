@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Software Factories · Course walkthrough</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap");
+:root{
+  --bg:#f6f2ea; --paper:#fbf8f2; --text:#22201c; --muted:#6d675c; --faint:#a39b8c; --border:#e2dacb;
+  --accent:#b3471d; --accent-soft:#f3e3d8; --ink:#2f4a5c; --ink-soft:#e5ecef; --sage:#4d6b4a; --sage-soft:#e6ede2;
+}
+:root[data-theme="dark"]{
+  --bg:#171614; --paper:#1d1c19; --text:#ebe6dc; --muted:#aaa293; --faint:#776f62; --border:#33302a;
+  --accent:#e58a5f; --accent-soft:#3a2519; --ink:#9cc0d6; --ink-soft:#1c2a33; --sage:#9ec29a; --sage-soft:#1d2a1c;
+}
+*{box-sizing:border-box}
+html,body{margin:0; height:100%; background:var(--bg); color:var(--text); overflow:hidden;
+  font:20px/1.4 Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased}
+.stage{position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center}
+.slide{position:absolute; inset:0; padding:48px 50px 40px; display:none; flex-direction:column}
+.slide.on{display:flex}
+.kicker{font:600 13px Inter; letter-spacing:.16em; text-transform:uppercase; color:var(--accent)}
+h1{font:500 64px/1.05 Newsreader,Georgia,serif; letter-spacing:-.02em; margin:0}
+h2{font:500 40px/1.15 Newsreader,Georgia,serif; letter-spacing:-.015em; margin:6px 0 0}
+.lede{font:italic 26px/1.4 Newsreader,Georgia,serif; color:var(--muted); margin:18px 0 0}
+.diagram{flex:1; display:flex; align-items:center; justify-content:center; min-height:0}
+.diagram svg{width:100%; height:100%; max-height:500px}
+.takeaway{font:italic 24px Newsreader,Georgia,serif; color:var(--text); border-top:1px solid var(--border); padding-top:14px}
+.counter{position:absolute; right:50px; bottom:44px; font:500 13px "JetBrains Mono",monospace; color:var(--faint)}
+.progress{position:fixed; left:0; bottom:0; height:3px; background:var(--accent); transition:width .25s}
+.hint{position:fixed; left:16px; bottom:10px; font:12px Inter; color:var(--faint)}
+
+/* step reveals */
+[data-step]{transition:opacity .35s ease}
+.hidden{opacity:0; pointer-events:none}
+
+/* title + divider */
+.center{justify-content:center}
+.roadmap{display:flex; align-items:stretch; gap:10px; margin-top:56px; flex-wrap:nowrap}
+.roadmap .stop{border:1.5px solid var(--border); background:var(--paper); border-radius:12px; padding:12px 14px; width:170px;
+  font:500 16px/1.25 Inter; color:var(--muted)}
+.roadmap .stop b{display:block; font:500 13px "JetBrains Mono",monospace; color:var(--faint); margin-bottom:4px}
+.roadmap .stop.now{border-color:var(--accent); background:var(--accent-soft); color:var(--text)}
+.roadmap .stop.now b{color:var(--accent)}
+.roadmap .arr{color:var(--faint); font-size:20px; align-self:center}
+
+/* svg vocabulary */
+svg text{fill:var(--text); font-family:Inter,system-ui,sans-serif}
+svg .t-label{font:600 14px Inter; letter-spacing:.14em; text-transform:uppercase}
+svg .t-big{font:500 26px Newsreader,Georgia,serif}
+svg .t-box{font:500 19px Inter}
+svg .t-sub{font:16px Inter; fill:var(--muted)}
+svg .t-cap{font:italic 17px Newsreader,Georgia,serif; fill:var(--muted)}
+svg .t-mono{font:500 14px "JetBrains Mono",monospace; fill:var(--muted)}
+svg .box{fill:var(--paper); stroke:var(--border); stroke-width:2}
+svg .box-sage{fill:var(--sage-soft); stroke:var(--sage); stroke-width:2}
+svg .box-ink{fill:var(--ink-soft); stroke:var(--ink); stroke-width:2}
+svg .box-acc{fill:var(--accent-soft); stroke:var(--accent); stroke-width:2}
+svg .box-bad{fill:var(--paper); stroke:var(--accent); stroke-width:2; stroke-dasharray:6 5}
+svg .arrow{fill:none; stroke:var(--muted); stroke-width:2; marker-end:url(#head)}
+svg .arrow-acc{fill:none; stroke:var(--accent); stroke-width:2; marker-end:url(#head-acc)}
+svg .head{fill:var(--muted)} svg .head-acc{fill:var(--accent)}
+svg .axis{stroke:var(--muted); stroke-width:1.5}
+svg .grid{stroke:var(--border); stroke-width:1}
+svg .curve{fill:none; stroke:var(--text); stroke-width:3; stroke-linecap:round}
+svg .zone-smart{fill:var(--sage-soft)} svg .zone-dumb{fill:var(--accent-soft)}
+svg .mark{stroke:var(--accent); stroke-width:2; stroke-dasharray:6 5}
+svg .bar{fill:var(--ink)} svg .bar-good{fill:var(--sage)}
+svg .dot-model{fill:var(--accent)} svg .dot-harness{fill:var(--ink)} svg .dot-env{fill:var(--sage)}
+svg .yes{font:600 13px Inter; fill:var(--sage); letter-spacing:.08em}
+svg .no{font:600 13px Inter; fill:var(--muted); letter-spacing:.08em}
+
+/* "what's it for?" summary button + panel */
+.why-btn{position:absolute; top:44px; right:50px; z-index:5; font:600 13px Inter; letter-spacing:.06em; color:var(--accent);
+  background:var(--paper); border:1.5px solid var(--accent); border-radius:999px; padding:7px 16px; cursor:pointer}
+.why-btn:hover,.why-btn[aria-expanded="true"]{background:var(--accent); color:var(--paper)}
+.why-panel{position:absolute; top:92px; right:50px; width:560px; z-index:6; background:var(--paper); border:1.5px solid var(--accent);
+  border-radius:14px; padding:22px 26px 20px; box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.why-panel[hidden]{display:none}
+.why-panel .kicker{margin-bottom:10px}
+.why-panel p{margin:0; font:19px/1.55 Inter,system-ui,sans-serif; color:var(--text)}
+.why-panel p + p{margin-top:10px}
+.why-panel ol{margin:10px 0; padding-left:24px; font:17px/1.5 Inter,system-ui,sans-serif}
+.why-panel li + li{margin-top:5px}
+.why-panel code{font:.86em "JetBrains Mono",monospace; background:var(--bg); padding:.1em .35em; border-radius:4px}
+[data-pop]{cursor:pointer}
+[data-pop]:hover rect.box{stroke:var(--accent)}
+svg .info-dot{fill:var(--accent)} svg .info-i{fill:var(--paper); font:italic 700 15px Georgia,serif}
+</style>
+</head>
+<body>
+
+<!-- shared arrowheads -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="head-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="head-acc" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="stage" id="stage">
+
+<!-- ################ prototype-section-1.html ################ -->
+<!-- ============ TITLE ============ -->
+<section class="slide center">
+  <div class="kicker">Course walkthrough</div>
+  <h1 style="margin-top:14px">Software Factories</h1>
+  <p class="lede">From one agent in one session to a pipeline that ships while you're away.</p>
+</section>
+
+<!-- ============ SECTION DIVIDER ============ -->
+<section class="slide center">
+  <div class="kicker">Section 01</div>
+  <h1 style="margin-top:14px">Working with one agent</h1>
+  <div class="roadmap">
+    <div class="stop now"><b>01</b>Working with one agent</div><span class="arr">→</span>
+    <div class="stop"><b>02</b>Getting aligned</div><span class="arr">→</span>
+    <div class="stop"><b>03</b>Shaping the environment</div><span class="arr">→</span>
+    <div class="stop"><b>04</b>The review pipeline</div><span class="arr">→</span>
+    <div class="stop"><b>05</b>The factory</div><span class="arr">→</span>
+    <div class="stop"><b>06</b>Factory patterns</div>
+  </div>
+</section>
+
+<!-- ============ 1.1 ANATOMY ============ -->
+<section class="slide">
+  <div class="kicker">01 · Working with one agent</div>
+  <h2>Anatomy of an agent</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box-sage" x="20" y="10" width="600" height="440" rx="18"/>
+        <text class="t-label" x="46" y="46">Environment</text>
+        <text class="t-sub" x="46" y="70">file system · git · tests · docs</text>
+        <rect class="box-ink" x="90" y="100" width="460" height="290" rx="16"/>
+        <text class="t-label" x="116" y="136">Harness</text>
+        <text class="t-sub" x="116" y="160">Claude Code · Codex · Pi</text>
+        <rect class="box-acc" x="180" y="190" width="280" height="150" rx="14"/>
+        <text class="t-big" x="320" y="258" text-anchor="middle">Model</text>
+        <text class="t-sub" x="320" y="290" text-anchor="middle">text in → text out</text>
+        <text class="t-cap" x="320" y="426" text-anchor="middle">agent = a model, harnessed, acting in an environment</text>
+      </g>
+      <g data-step="2">
+        <text class="t-label" x="680" y="46">What each part remembers</text>
+        <circle class="dot-model" cx="690" cy="104" r="8"/>
+        <text class="t-big" x="712" y="113">Nothing</text>
+        <text class="t-sub" x="712" y="141">model · stateless, one request at a time</text>
+        <circle class="dot-harness" cx="690" cy="194" r="8"/>
+        <text class="t-big" x="712" y="203">The session</text>
+        <text class="t-sub" x="712" y="231">harness · until you clear or compact</text>
+        <circle class="dot-env" cx="690" cy="284" r="8"/>
+        <text class="t-big" x="712" y="293">Everything you write down</text>
+        <text class="t-sub" x="712" y="321">environment · files outlive every session</text>
+      </g>
+      <g data-step="3">
+        <rect class="box-acc" x="670" y="362" width="490" height="88" rx="12"/>
+        <text class="t-box" x="692" y="398">Your leverage is the environment</text>
+        <text class="t-cap" x="692" y="428">“My codebase is my memory system.” · Mario Zechner</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">The model is the engine. The work that pays off is in the environment.</div>
+</section>
+
+<!-- ============ 1.2 SMART ZONE ============ -->
+<section class="slide">
+  <div class="kicker">01 · Working with one agent</div>
+  <h2>Smart zone, dumb zone</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470" role="img" aria-label="Schematic: answer quality declines as context fills; dumb zone from about 150k tokens">
+      <g data-step="1">
+        <rect class="zone-smart" x="80" y="30" width="340" height="370"/>
+        <rect class="zone-dumb" x="420" y="30" width="340" height="370"/>
+        <line class="axis" x1="80" y1="400" x2="760" y2="400"/>
+        <line class="axis" x1="80" y1="30" x2="80" y2="400"/>
+        <text class="t-mono" x="80" y="426" text-anchor="middle">0</text>
+        <text class="t-mono" x="193" y="426" text-anchor="middle">50k</text>
+        <text class="t-mono" x="307" y="426" text-anchor="middle">100k</text>
+        <text class="t-mono" x="533" y="426" text-anchor="middle">200k</text>
+        <text class="t-mono" x="647" y="426" text-anchor="middle">250k</text>
+        <text class="t-mono" x="760" y="426" text-anchor="middle">300k</text>
+        <text class="t-sub" x="420" y="458" text-anchor="middle">tokens in context</text>
+        <text class="t-sub" x="58" y="215" text-anchor="middle" transform="rotate(-90 58 215)">quality of decisions</text>
+        <path class="curve" d="M80,70 C250,74 370,100 420,132 S650,262 760,312"/>
+        <text class="t-label" x="250" y="330" text-anchor="middle">Smart zone</text>
+        <text class="t-sub" x="250" y="356" text-anchor="middle">plans, designs, decides well</text>
+        <text class="t-label" x="590" y="322" text-anchor="middle">Dumb zone</text>
+        <text class="t-sub" x="590" y="348" text-anchor="middle">still answers, not its best,</text>
+        <text class="t-sub" x="590" y="370" text-anchor="middle">and every request costs more</text>
+      </g>
+      <g data-step="2">
+        <line class="mark" x1="420" y1="30" x2="420" y2="400"/>
+        <text class="t-mono" x="420" y="426" text-anchor="middle" style="fill:var(--accent)">~150k</text>
+        <text class="t-cap" x="432" y="56">a slope, not a cliff: start planning your exit</text>
+      </g>
+      <g data-step="3">
+        <text class="t-label" x="830" y="60">Before you type a word</text>
+        <text class="t-sub" x="830" y="120">default config</text>
+        <rect class="bar" x="830" y="132" width="276" height="30" rx="4"/>
+        <text class="t-mono" x="1114" y="153">23k</text>
+        <text class="t-sub" x="830" y="212">pruned config</text>
+        <rect class="bar-good" x="830" y="224" width="79" height="30" rx="4"/>
+        <text class="t-mono" x="917" y="245">6.6k</text>
+        <text class="t-cap" x="830" y="310">system prompt, tools, MCP servers,</text>
+        <text class="t-cap" x="830" y="334">skills: re-sent on every request.</text>
+        <text class="t-cap" x="830" y="370">Every unused token is smart zone</text>
+        <text class="t-cap" x="830" y="394">you can't spend on the task.</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Design the whole workflow around staying in the smart zone.</div>
+</section>
+
+<!-- ============ 1.3 ASSET RUSH VS GRILLING ============ -->
+<section class="slide">
+  <div class="kicker">01 · Working with one agent</div>
+  <h2>Asset rush vs. grilling</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <text class="t-label" x="40" y="36" style="fill:var(--muted)">Prompt directly, or plan mode</text>
+        <rect class="box" x="40" y="56" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="98" text-anchor="middle">Prompt</text>
+        <path class="arrow" d="M224,91 H266"/>
+        <rect class="box" x="270" y="56" width="180" height="70" rx="12"/>
+        <text class="t-box" x="360" y="98" text-anchor="middle">Agent explores</text>
+        <path class="arrow" d="M454,91 H496"/>
+        <rect class="box" x="500" y="56" width="180" height="70" rx="12"/>
+        <text class="t-box" x="590" y="87" text-anchor="middle">Builds code</text>
+        <text class="t-box" x="590" y="111" text-anchor="middle">or a plan</text>
+        <text class="t-cap" x="590" y="152" text-anchor="middle">a plan = the implementation in prose</text>
+        <path class="arrow-acc" d="M684,91 H726"/>
+        <rect class="box-bad" x="730" y="56" width="280" height="70" rx="12"/>
+        <text class="t-box" x="870" y="98" text-anchor="middle">The wrong thing, built well</text>
+        <text class="t-cap" x="870" y="152" text-anchor="middle">nobody checked what to build</text>
+      </g>
+      <g data-step="2">
+        <text class="t-label" x="40" y="236" style="fill:var(--sage)">Grill → execute → clear</text>
+        <rect class="box" x="40" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="298" text-anchor="middle">Prompt</text>
+        <path class="arrow" d="M224,291 H266"/>
+        <rect class="box-sage" x="270" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="360" y="298" text-anchor="middle">Grill</text>
+        <text class="t-cap" x="360" y="352" text-anchor="middle">it asks, you decide</text>
+        <path class="arrow" d="M454,291 H496"/>
+        <rect class="box" x="500" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="590" y="287" text-anchor="middle">Shared design</text>
+        <text class="t-box" x="590" y="311" text-anchor="middle">concept</text>
+        <text class="t-cap" x="590" y="352" text-anchor="middle">nothing silently assumed</text>
+        <path class="arrow" d="M684,291 H726"/>
+        <rect class="box" x="730" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="820" y="298" text-anchor="middle">Execute</text>
+        <text class="t-cap" x="820" y="352" text-anchor="middle">context still warm</text>
+        <path class="arrow" d="M914,291 H956"/>
+        <rect class="box" x="960" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="1050" y="298" text-anchor="middle">Clear</text>
+        <text class="t-cap" x="1050" y="352" text-anchor="middle">once committed</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M1050,370 V420 H130 V374"/>
+        <text class="t-mono" x="590" y="446" text-anchor="middle">next task</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Agents rush to an asset. Grilling creates the moment to align.</div>
+</section>
+
+<!-- ============ 1.4 PHASE BOUNDARY ============ -->
+<section class="slide">
+  <div class="kicker">01 · Working with one agent</div>
+  <h2>At every phase boundary: what happens to the context?</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <!-- row 1 -->
+      <g data-step="1">
+        <rect class="box" x="40" y="10" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="48">Does the next phase need this context, and fit?</text>
+        <path class="arrow" d="M664,41 H756"/><text class="yes" x="690" y="32">YES</text>
+        <rect class="box-sage" x="760" y="10" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="38">Continue</text>
+        <text class="t-sub" x="784" y="61">keep the primary source</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M120,76 V106"/><text class="no" x="132" y="97">NO</text>
+        <rect class="box" x="40" y="110" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="148">Is the context irrelevant to what's next?</text>
+        <path class="arrow" d="M664,141 H756"/><text class="yes" x="690" y="132">YES</text>
+        <rect class="box-sage" x="760" y="110" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="138">Clear</text>
+        <text class="t-sub" x="784" y="161">cheapest, but the “why” is gone</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M120,176 V206"/><text class="no" x="132" y="197">NO</text>
+        <rect class="box" x="40" y="210" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="248">Another agent, another repo, or a colleague?</text>
+        <path class="arrow" d="M664,241 H756"/><text class="yes" x="690" y="232">YES</text>
+        <rect class="box-sage" x="760" y="210" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="238">/handoff</text>
+        <text class="t-sub" x="784" y="261">write the summary to a file</text>
+      </g>
+      <g data-step="4">
+        <path class="arrow" d="M120,276 V306"/><text class="no" x="132" y="297">NO</text>
+        <rect class="box" x="40" y="310" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="348">Well-scoped enough to run AFK?</text>
+        <path class="arrow" d="M664,341 H756"/><text class="yes" x="690" y="332">YES</text>
+        <rect class="box-sage" x="760" y="310" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="338">Subagent</text>
+        <text class="t-sub" x="784" y="361">own context, main session untouched</text>
+      </g>
+      <g data-step="5">
+        <path class="arrow" d="M120,376 V410 H756"/><text class="no" x="132" y="400">NO</text>
+        <rect class="box-acc" x="760" y="380" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="408">Compact</text>
+        <text class="t-sub" x="784" y="431">lossy summary, room to keep going</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Between phases, decide on purpose. The first “yes” wins.</div>
+</section>
+
+<!-- ################ draft-section-2.html ################ -->
+<!-- ============ SECTION DIVIDER ============ -->
+<section class="slide center">
+  <div class="kicker">Section 02</div>
+  <h1 style="margin-top:14px">Getting aligned</h1>
+  <div class="roadmap">
+    <div class="stop"><b>01</b>Working with one agent</div><span class="arr">→</span>
+    <div class="stop now"><b>02</b>Getting aligned</div><span class="arr">→</span>
+    <div class="stop"><b>03</b>Shaping the environment</div><span class="arr">→</span>
+    <div class="stop"><b>04</b>The review pipeline</div><span class="arr">→</span>
+    <div class="stop"><b>05</b>The factory</div><span class="arr">→</span>
+    <div class="stop"><b>06</b>Factory patterns</div>
+  </div>
+</section>
+
+<!-- ============ 2.1 GRILLING WITH DOCS ============ -->
+<section class="slide">
+  <div class="kicker">02 · Getting aligned</div>
+  <h2>Grilling with docs</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box-ink" x="40" y="60" width="300" height="340" rx="16"/>
+        <text class="t-label" x="64" y="96">Grill with docs</text>
+        <text class="t-mono" x="64" y="120">/grill-with-docs</text>
+        <rect class="box" x="70" y="145" width="240" height="76" rx="12"/>
+        <text class="t-box" x="190" y="178" text-anchor="middle">Grilling</text>
+        <text class="t-sub" x="190" y="202" text-anchor="middle">it asks, you decide</text>
+        <rect class="box" x="70" y="245" width="240" height="76" rx="12"/>
+        <text class="t-box" x="190" y="278" text-anchor="middle">Domain modeling</text>
+        <text class="t-sub" x="190" y="302" text-anchor="middle">challenges your terms</text>
+        <text class="t-cap" x="190" y="362" text-anchor="middle">invents edge-case scenarios</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M344,183 H390 V125 H436"/>
+        <path class="arrow" d="M344,283 H390 V325 H436"/>
+        <rect class="box-sage" x="440" y="80" width="280" height="90" rx="12"/>
+        <text class="t-box" x="580" y="119" text-anchor="middle">GLOSSARY.md</text>
+        <text class="t-sub" x="580" y="145" text-anchor="middle">terms + words to avoid</text>
+        <text class="t-cap" x="580" y="198" text-anchor="middle">domain concepts only</text>
+        <rect class="box-sage" x="440" y="280" width="280" height="90" rx="12"/>
+        <text class="t-box" x="580" y="319" text-anchor="middle">docs/adr/</text>
+        <text class="t-sub" x="580" y="345" text-anchor="middle">decisions + rejected options</text>
+        <text class="t-cap" x="580" y="398" text-anchor="middle">hard to reverse · surprising · real trade-off</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M724,125 H760 V205 H796"/>
+        <path class="arrow" d="M724,325 H760 V245 H796"/>
+        <rect class="box" x="800" y="180" width="340" height="90" rx="12"/>
+        <text class="t-box" x="970" y="219" text-anchor="middle">Every other skill</text>
+        <text class="t-sub" x="970" y="245" text-anchor="middle">reads the same words</text>
+      </g>
+      <g data-step="4">
+        <rect class="box-acc" x="800" y="330" width="340" height="90" rx="12"/>
+        <text class="t-box" x="822" y="366">Code stays the primary source</text>
+        <text class="t-cap" x="822" y="398">docs fill the gaps code can’t explain</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Grilling makes the decisions. The glossary and ADRs make them last.</div>
+</section>
+
+<!-- ============ 2.2 WAYFINDER MAP ============ -->
+<section class="slide">
+  <div class="kicker">02 · Getting aligned</div>
+  <h2>Wayfinder: a map with fog of war</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box-ink" x="20" y="10" width="1140" height="440" rx="18"/>
+        <text class="t-label" x="44" y="46">Map</text>
+        <text class="t-sub" x="44" y="72">one issue indexing every decision · tickets are child issues</text>
+        <text class="t-label" x="125" y="116" text-anchor="middle" style="fill:var(--accent)">Frontier</text>
+        <rect class="box" x="40" y="130" width="170" height="70" rx="12"/>
+        <text class="t-box" x="125" y="162" text-anchor="middle">Grilling</text>
+        <text class="t-mono" x="125" y="185" text-anchor="middle">#2 · with you</text>
+        <rect class="box" x="40" y="290" width="170" height="70" rx="12"/>
+        <text class="t-box" x="125" y="322" text-anchor="middle">Research</text>
+        <text class="t-mono" x="125" y="345" text-anchor="middle">#3 · AFK subagent</text>
+        <text class="t-cap" x="40" y="392">open, unblocked:</text>
+        <text class="t-cap" x="40" y="414">workable in parallel</text>
+        <path class="arrow" d="M214,165 H236 V230 H256"/>
+        <path class="arrow" d="M214,325 H236 V260 H256"/>
+        <rect class="box" x="260" y="210" width="170" height="70" rx="12"/>
+        <text class="t-box" x="345" y="242" text-anchor="middle">Prototype</text>
+        <text class="t-mono" x="345" y="265" text-anchor="middle">#4 · with you</text>
+        <text class="t-cap" x="345" y="310" text-anchor="middle">blocked by #2 and #3</text>
+        <rect class="box" x="460" y="100" width="440" height="300" rx="14"/>
+        <text class="t-label" x="480" y="132">Fog of war</text>
+        <text class="t-big" x="565" y="254" text-anchor="middle" style="fill:var(--faint)">?</text>
+        <text class="t-big" x="785" y="254" text-anchor="middle" style="fill:var(--faint)">?</text>
+        <text class="t-cap" x="680" y="382" text-anchor="middle">not yet specified</text>
+        <path class="arrow" d="M434,245 H476"/>
+        <rect class="box-sage" x="930" y="210" width="210" height="70" rx="12"/>
+        <text class="t-box" x="1035" y="242" text-anchor="middle">Destination</text>
+        <text class="t-mono" x="1035" y="265" text-anchor="middle">named first</text>
+      </g>
+      <g data-step="2">
+        <rect class="box" x="480" y="210" width="170" height="70" rx="12"/>
+        <text class="t-box" x="565" y="242" text-anchor="middle">Grilling</text>
+        <text class="t-mono" x="565" y="265" text-anchor="middle">#5 · with you</text>
+        <text class="t-cap" x="565" y="310" text-anchor="middle">a decision reveals</text>
+        <text class="t-cap" x="565" y="332" text-anchor="middle">the next question</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M654,245 H696"/>
+        <rect class="box" x="700" y="210" width="170" height="70" rx="12"/>
+        <text class="t-box" x="785" y="242" text-anchor="middle">Task</text>
+        <text class="t-mono" x="785" y="265" text-anchor="middle">#6 · checklist</text>
+        <path class="arrow" d="M874,245 H926"/>
+        <text class="t-cap" x="785" y="310" text-anchor="middle">the way is visible</text>
+      </g>
+      <g data-step="4">
+        <text class="t-mono" x="1035" y="310" text-anchor="middle" style="fill:var(--accent)">all closed →</text>
+        <text class="t-mono" x="1035" y="332" text-anchor="middle" style="fill:var(--accent)">/to-spec</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">See a few decisions ahead. Resolve one ticket per fresh session.</div>
+</section>
+
+<!-- ============ 2.3 IDEA TO EXECUTION ============ -->
+<section class="slide">
+  <div class="kicker">02 · Getting aligned</div>
+  <h2>From loose idea to executed tickets</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="40" width="220" height="76" rx="12"/>
+        <text class="t-box" x="150" y="73" text-anchor="middle">Loose idea</text>
+        <text class="t-sub" x="150" y="97" text-anchor="middle">too big, wrapped in fog</text>
+        <path class="arrow" d="M264,78 H476"/>
+        <text class="t-mono" x="370" y="66" text-anchor="middle">/grill-with-docs</text>
+        <rect class="box" x="480" y="40" width="220" height="76" rx="12"/>
+        <text class="t-box" x="590" y="73" text-anchor="middle">Grilling</text>
+        <text class="t-sub" x="590" y="97" text-anchor="middle">glossary + ADRs</text>
+        <path class="arrow" d="M704,78 H916"/>
+        <text class="t-mono" x="810" y="66" text-anchor="middle">/wayfinder</text>
+        <rect class="box-acc" x="920" y="40" width="220" height="76" rx="12"/>
+        <text class="t-box" x="1030" y="73" text-anchor="middle">Map</text>
+        <text class="t-sub" x="1030" y="97" text-anchor="middle">one ticket per session</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M1030,120 V200 H150 V286"/>
+        <text class="t-mono" x="1046" y="166">/to-spec</text>
+        <rect class="box-ink" x="40" y="290" width="220" height="76" rx="12"/>
+        <text class="t-box" x="150" y="323" text-anchor="middle">Spec</text>
+        <text class="t-sub" x="150" y="347" text-anchor="middle">the destination</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M264,328 H476"/>
+        <text class="t-mono" x="370" y="316" text-anchor="middle">/to-tickets</text>
+        <rect class="box" x="480" y="290" width="220" height="76" rx="12"/>
+        <text class="t-box" x="590" y="323" text-anchor="middle">Tickets</text>
+        <text class="t-sub" x="590" y="347" text-anchor="middle">vertical slices</text>
+        <path class="arrow" d="M704,328 H916"/>
+        <text class="t-mono" x="810" y="316" text-anchor="middle">/implement</text>
+        <rect class="box-sage" x="920" y="290" width="220" height="76" rx="12"/>
+        <text class="t-box" x="1030" y="323" text-anchor="middle">Execute</text>
+        <text class="t-sub" x="1030" y="347" text-anchor="middle">fresh session each</text>
+      </g>
+      <g data-step="4">
+        <path class="arrow" d="M1030,370 V420 H590 V370"/>
+        <text class="t-mono" x="810" y="446" text-anchor="middle">close · clear · next ticket</text>
+      </g>
+      <g data-step="5">
+        <path class="mark" d="M590,120 V200"/>
+        <text class="t-cap" x="606" y="166">neatly scoped: skip the map</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Each phase leaves an artefact, so every session can start fresh.</div>
+</section>
+
+<!-- ============ 2.4 ONE-SHOT VS GRILL VS WAYFINDER ============ -->
+<section class="slide">
+  <div class="kicker">02 · Getting aligned</div>
+  <h2>One-shot, grill, or Wayfinder?</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="10" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="38">Is the diff tiny?</text>
+        <text class="t-sub" x="64" y="61">quick to review, almost free to retry</text>
+        <path class="arrow" d="M664,41 H756"/><text class="yes" x="690" y="32">YES</text>
+        <rect class="box-sage" x="760" y="10" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="38">One-shot</text>
+        <text class="t-sub" x="784" y="61">align after you see the diff</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M120,76 V121"/><text class="no" x="132" y="104">NO</text>
+        <rect class="box-sage" x="40" y="125" width="380" height="62" rx="12"/>
+        <text class="t-box" x="64" y="153">/grill-with-docs</text>
+        <text class="t-sub" x="64" y="176">align before you build</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M120,191 V236"/><text class="t-mono" x="132" y="219">while grilling</text>
+        <rect class="box" x="40" y="240" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="268">Bigger than you thought?</text>
+        <text class="t-sub" x="64" y="291">heading into the dumb zone, or more fog than expected</text>
+        <path class="arrow" d="M664,271 H756"/><text class="yes" x="690" y="262">YES</text>
+        <rect class="box-acc" x="760" y="240" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="268">/wayfinder</text>
+        <text class="t-sub" x="784" y="291">turn the grilling into a map</text>
+      </g>
+      <g data-step="4">
+        <path class="arrow" d="M120,306 V351"/><text class="no" x="132" y="334">NO</text>
+        <rect class="box-sage" x="40" y="355" width="380" height="62" rx="12"/>
+        <text class="t-box" x="64" y="383">Keep grilling</text>
+        <text class="t-sub" x="64" y="406">grill, grill, grill</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Default to grilling. Escalate to a map when the fog thickens.</div>
+</section>
+
+<!-- ################ draft-section-3.html ################ -->
+<!-- ============ SECTION DIVIDER ============ -->
+<section class="slide center">
+  <div class="kicker">Section 03</div>
+  <h1 style="margin-top:14px">Shaping the environment</h1>
+  <div class="roadmap">
+    <div class="stop"><b>01</b>Working with one agent</div><span class="arr">→</span>
+    <div class="stop"><b>02</b>Getting aligned</div><span class="arr">→</span>
+    <div class="stop now"><b>03</b>Shaping the environment</div><span class="arr">→</span>
+    <div class="stop"><b>04</b>The review pipeline</div><span class="arr">→</span>
+    <div class="stop"><b>05</b>The factory</div><span class="arr">→</span>
+    <div class="stop"><b>06</b>Factory patterns</div>
+  </div>
+</section>
+
+<!-- ============ 3.1 STEERING MAP ============ -->
+<section class="slide">
+  <div class="kicker">03 · Shaping the environment</div>
+  <h2>The steering map: push or point</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box-ink" x="110" y="10" width="240" height="450" rx="16"/>
+        <text class="t-label" x="132" y="44">Context</text>
+        <text class="t-sub" x="132" y="68">re-sent every request</text>
+        <rect class="box-sage" x="390" y="10" width="780" height="450" rx="16"/>
+        <text class="t-label" x="412" y="44">Environment</text>
+        <text class="t-sub" x="412" y="68">read only when reached</text>
+        <text class="t-label" x="20" y="141">Push</text>
+        <rect class="box" x="140" y="100" width="180" height="70" rx="12"/>
+        <text class="t-box" x="230" y="142" text-anchor="middle">Full procedure</text>
+        <text class="t-cap" x="230" y="196" text-anchor="middle">paid on every turn</text>
+      </g>
+      <g data-step="2">
+        <text class="t-label" x="20" y="261">Point</text>
+        <rect class="box-sage" x="140" y="220" width="180" height="70" rx="12"/>
+        <text class="t-box" x="230" y="262" text-anchor="middle">Pointer line</text>
+        <text class="t-cap" x="230" y="316" text-anchor="middle">when + where</text>
+        <path class="arrow" d="M324,255 H426"/>
+        <rect class="box" x="430" y="220" width="180" height="70" rx="12"/>
+        <text class="t-box" x="520" y="262" text-anchor="middle">Migrations doc</text>
+        <text class="t-mono" x="640" y="250">docs/database-migrations.md</text>
+        <text class="t-cap" x="640" y="276">followed when a schema change comes up</text>
+      </g>
+      <g data-step="3">
+        <text class="t-label" x="20" y="381">Skill</text>
+        <rect class="box-sage" x="140" y="340" width="180" height="70" rx="12"/>
+        <text class="t-box" x="230" y="382" text-anchor="middle">Description</text>
+        <text class="t-cap" x="230" y="436" text-anchor="middle">always on</text>
+        <path class="arrow" d="M324,375 H426"/>
+        <rect class="box" x="430" y="340" width="180" height="70" rx="12"/>
+        <text class="t-box" x="520" y="382" text-anchor="middle">SKILL.md</text>
+        <path class="arrow" d="M614,375 H656"/>
+        <rect class="box" x="660" y="340" width="180" height="70" rx="12"/>
+        <text class="t-box" x="750" y="382" text-anchor="middle">Reference files</text>
+        <text class="t-cap" x="430" y="436">progressive disclosure: each layer paid only when reached</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Point by default. Push only what every request genuinely needs.</div>
+</section>
+
+<!-- ============ 3.2 PRUNING ============ -->
+<section class="slide">
+  <div class="kicker">03 · Shaping the environment</div>
+  <h2>Prune every line</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <text class="t-label" x="40" y="24" style="fill:var(--muted)">For every line in AGENTS.md</text>
+        <rect class="box" x="40" y="40" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="78">Is it stated anywhere else?</text>
+        <text class="t-mono" x="636" y="76" text-anchor="end">single source of truth</text>
+        <path class="arrow" d="M664,71 H756"/><text class="yes" x="690" y="62">YES</text>
+        <rect class="box-sage" x="760" y="40" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="68">Keep one, point at it</text>
+        <text class="t-sub" x="784" y="91">duplicates drift apart</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M120,106 V126"/><text class="no" x="132" y="121">NO</text>
+        <rect class="box" x="40" y="130" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="168">Is it out of date?</text>
+        <text class="t-mono" x="636" y="166" text-anchor="end">sediment</text>
+        <path class="arrow" d="M664,161 H756"/><text class="yes" x="690" y="152">YES</text>
+        <rect class="box-sage" x="760" y="130" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="158">Delete it</text>
+        <text class="t-sub" x="784" y="181">or move it behind a pointer</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M120,196 V216"/><text class="no" x="132" y="211">NO</text>
+        <rect class="box" x="40" y="220" width="620" height="62" rx="12"/>
+        <text class="t-box" x="64" y="258">Would the agent do it anyway?</text>
+        <text class="t-mono" x="636" y="256" text-anchor="end">no-op</text>
+        <path class="arrow" d="M664,251 H756"/><text class="yes" x="690" y="242">YES</text>
+        <rect class="box-sage" x="760" y="220" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="248">Delete it</text>
+        <text class="t-sub" x="784" y="271">test: cut it, watch behaviour</text>
+      </g>
+      <g data-step="4">
+        <path class="arrow" d="M120,286 V341 H756"/><text class="no" x="132" y="311">NO</text>
+        <rect class="box-acc" x="760" y="310" width="380" height="62" rx="12"/>
+        <text class="t-box" x="784" y="338">Keep it</text>
+        <text class="t-sub" x="784" y="361">a real pitfall, still true</text>
+        <text class="t-cap" x="40" y="430">course project: /init output, then ~2.4k tokens → 51 lines → an 11-line index</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Steering files only grow. Cut every line that doesn't earn its place.</div>
+</section>
+
+<!-- ============ 3.3 DETERMINISM FIRST ============ -->
+<section class="slide">
+  <div class="kicker">03 · Shaping the environment</div>
+  <h2>Determinism first</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="30" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="72" text-anchor="middle">Coding standard</text>
+        <text class="t-mono" x="130" y="126" text-anchor="middle">CODING_STANDARDS.md</text>
+        <path class="arrow" d="M224,65 H416"/>
+        <text class="t-mono" x="320" y="54" text-anchor="middle">/retro</text>
+        <rect class="box-sage" x="420" y="30" width="180" height="70" rx="12"/>
+        <text class="t-box" x="510" y="72" text-anchor="middle">Automated check</text>
+        <text class="t-cap" x="640" y="46">every rule: automate it, or delete it</text>
+        <text class="t-mono" x="640" y="76">sql.raw(`…${search}…`) → lint error</text>
+        <text class="t-mono" x="640" y="100">file &gt; 5k tokens → split it</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M510,104 V266"/>
+        <text class="t-mono" x="522" y="190">runs in</text>
+        <rect class="box" x="40" y="270" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="312" text-anchor="middle">Agent edits</text>
+        <text class="t-cap" x="130" y="366" text-anchor="middle">not on every edit: noisy</text>
+        <path class="arrow" d="M224,305 H416"/>
+        <text class="t-mono" x="320" y="294" text-anchor="middle">commit</text>
+        <rect class="box-sage" x="420" y="270" width="180" height="70" rx="12"/>
+        <text class="t-box" x="510" y="312" text-anchor="middle">Pre-commit hook</text>
+        <text class="t-mono" x="510" y="366" text-anchor="middle">&lt; ~3 s · in parallel</text>
+        <text class="t-cap" x="510" y="392" text-anchor="middle">format, lint, token cap, typecheck, boundaries</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M604,305 H796"/>
+        <text class="t-mono" x="700" y="294" text-anchor="middle">PR</text>
+        <rect class="box-acc" x="800" y="270" width="180" height="70" rx="12"/>
+        <text class="t-box" x="890" y="312" text-anchor="middle">CI</text>
+        <text class="t-cap" x="890" y="366" text-anchor="middle">the only hard stop</text>
+        <text class="t-mono" x="890" y="392" text-anchor="middle">tests · slow checks</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Trade tokens for CPU cycles: turn every standard you can into a check.</div>
+</section>
+
+<!-- ============ 3.4 DEEP MODULES ============ -->
+<section class="slide">
+  <div class="kicker">03 · Shaping the environment</div>
+  <h2>Deep modules, not shallow ones</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <text class="t-big" x="300" y="30" text-anchor="middle">Shallow</text>
+        <rect class="box" x="100" y="160" width="400" height="50" rx="8"/>
+        <text class="t-sub" x="300" y="191" text-anchor="middle">implementation</text>
+        <rect class="box-bad" x="100" y="116" width="400" height="44" rx="8"/>
+        <text class="t-mono" x="300" y="143" text-anchor="middle">many small functions</text>
+        <text class="t-big" x="880" y="30" text-anchor="middle">Deep</text>
+        <rect class="box-ink" x="730" y="160" width="300" height="170" rx="8"/>
+        <text class="t-sub" x="880" y="222" text-anchor="middle">implementation</text>
+        <text class="t-cap" x="880" y="256" text-anchor="middle">tokenising, escapes,</text>
+        <text class="t-cap" x="880" y="280" text-anchor="middle">number formats, …</text>
+        <rect class="box-sage" x="805" y="116" width="150" height="44" rx="8"/>
+        <text class="t-mono" x="880" y="143" text-anchor="middle">JSON.parse()</text>
+        <text class="t-label" x="590" y="380" text-anchor="middle">Depth</text>
+        <text class="t-cap" x="300" y="380" text-anchor="middle">little behaviour per unit of interface</text>
+        <text class="t-cap" x="880" y="380" text-anchor="middle">lots of behaviour behind one call</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M140,56 V112"/>
+        <path class="arrow" d="M220,56 V112"/>
+        <path class="arrow" d="M300,56 V112"/>
+        <path class="arrow" d="M380,56 V112"/>
+        <path class="arrow" d="M460,56 V112"/>
+        <path class="arrow" d="M880,56 V112"/>
+        <text class="t-label" x="590" y="414" text-anchor="middle">Callers</text>
+        <text class="t-cap" x="300" y="414" text-anchor="middle">each must get the call order right</text>
+        <text class="t-cap" x="880" y="414" text-anchor="middle">fix it once, fixed for every caller</text>
+      </g>
+      <g data-step="3">
+        <text class="t-label" x="590" y="448" text-anchor="middle">Tests</text>
+        <text class="t-cap" x="300" y="448" text-anchor="middle">a test per function, flow untested</text>
+        <text class="t-cap" x="880" y="448" text-anchor="middle">must test the flows you expose</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">The interface is the test surface. Blame the codebase, not the agent.</div>
+</section>
+
+<!-- ============ 3.5 RESCUING A CODEBASE ============ -->
+<section class="slide">
+  <div class="kicker">03 · Shaping the environment</div>
+  <h2>Rescuing a codebase</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="20" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="51" text-anchor="middle">Find shallow</text>
+        <text class="t-box" x="130" y="75" text-anchor="middle">modules</text>
+        <text class="t-mono" x="130" y="116" text-anchor="middle">delete or deepen</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M224,55 H336"/>
+        <rect class="box-acc" x="340" y="20" width="180" height="70" rx="12"/>
+        <text class="t-box" x="430" y="62" text-anchor="middle">Insert seams</text>
+        <text class="t-mono" x="430" y="116" text-anchor="middle">/codebase-design</text>
+        <rect class="box-ink" x="20" y="160" width="1140" height="300" rx="16"/>
+        <text class="t-label" x="44" y="194">Insert seams, up close</text>
+        <rect class="box" x="140" y="285" width="180" height="70" rx="12"/>
+        <text class="t-box" x="230" y="327" text-anchor="middle">Loader</text>
+        <path class="arrow" d="M324,320 H416"/>
+        <rect class="box" x="420" y="285" width="180" height="70" rx="12"/>
+        <text class="t-box" x="510" y="327" text-anchor="middle">access.server.ts</text>
+        <path class="arrow" d="M604,320 H640 V255 H756"/>
+        <rect class="box" x="760" y="220" width="180" height="70" rx="12"/>
+        <text class="t-box" x="850" y="262" text-anchor="middle">Live database</text>
+        <text class="t-sub" x="964" y="261">adapter</text>
+      </g>
+      <g data-step="3">
+        <line class="mark" x1="700" y1="200" x2="700" y2="440"/>
+        <text class="t-label" x="712" y="200" style="fill:var(--accent)">Seam</text>
+        <path class="arrow" d="M640,320 V385 H756"/>
+        <rect class="box-sage" x="760" y="350" width="180" height="70" rx="12"/>
+        <text class="t-box" x="850" y="392" text-anchor="middle">Test database</text>
+        <text class="t-sub" x="964" y="391">adapter</text>
+        <text class="t-cap" x="140" y="404">“One adapter means a hypothetical seam.</text>
+        <text class="t-cap" x="140" y="430">Two adapters means a real one.”</text>
+      </g>
+      <g data-step="4">
+        <path class="arrow" d="M524,55 H636"/>
+        <rect class="box" x="640" y="20" width="180" height="70" rx="12"/>
+        <text class="t-box" x="730" y="51" text-anchor="middle">Enforce</text>
+        <text class="t-box" x="730" y="75" text-anchor="middle">boundaries</text>
+        <text class="t-mono" x="730" y="116" text-anchor="middle">dependency-cruiser</text>
+        <path class="arrow" d="M824,55 H936"/>
+        <rect class="box-sage" x="940" y="20" width="180" height="70" rx="12"/>
+        <text class="t-box" x="1030" y="51" text-anchor="middle">Make it</text>
+        <text class="t-box" x="1030" y="75" text-anchor="middle">a routine</text>
+        <text class="t-mono" x="1030" y="116" text-anchor="middle">/improve-codebase-architecture</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Agents fight the battle. Someone still has to win the war.</div>
+</section>
+
+<!-- ################ draft-section-4.html ################ -->
+<!-- ============ SECTION DIVIDER ============ -->
+<section class="slide center">
+  <div class="kicker">Section 04</div>
+  <h1 style="margin-top:14px">The review pipeline</h1>
+  <div class="roadmap">
+    <div class="stop"><b>01</b>Working with one agent</div><span class="arr">→</span>
+    <div class="stop"><b>02</b>Getting aligned</div><span class="arr">→</span>
+    <div class="stop"><b>03</b>Shaping the environment</div><span class="arr">→</span>
+    <div class="stop now"><b>04</b>The review pipeline</div><span class="arr">→</span>
+    <div class="stop"><b>05</b>The factory</div><span class="arr">→</span>
+    <div class="stop"><b>06</b>Factory patterns</div>
+  </div>
+</section>
+
+<!-- ============ 4.1 PIPELINE OVERVIEW ============ -->
+<section class="slide">
+  <div class="kicker">04 · The review pipeline</div>
+  <h2>Quality rises at every stage</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <path class="arrow-acc" d="M85,60 H821"/>
+        <text class="t-cap" x="453" y="44" text-anchor="middle">quality rises at each stage</text>
+        <rect class="box" x="85" y="110" width="200" height="90" rx="12"/>
+        <text class="t-box" x="185" y="150" text-anchor="middle">Implement</text>
+        <text class="t-mono" x="185" y="178" text-anchor="middle">/implement · /tdd</text>
+        <path class="arrow" d="M289,155 H351"/>
+        <rect class="box-sage" x="355" y="110" width="200" height="90" rx="12"/>
+        <text class="t-box" x="455" y="150" text-anchor="middle">Automated review</text>
+        <text class="t-mono" x="455" y="178" text-anchor="middle">/code-review</text>
+        <path class="arrow" d="M559,155 H621"/>
+        <rect class="box" x="625" y="110" width="200" height="90" rx="12"/>
+        <text class="t-box" x="725" y="150" text-anchor="middle">Human review</text>
+        <text class="t-mono" x="725" y="178" text-anchor="middle">/pr</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M829,155 H891"/>
+        <rect class="box-acc" x="895" y="110" width="200" height="90" rx="12"/>
+        <text class="t-box" x="995" y="150" text-anchor="middle">Retro</text>
+        <text class="t-mono" x="995" y="178" text-anchor="middle">/retro</text>
+        <text class="t-cap" x="995" y="232" text-anchor="middle">review the system,</text>
+        <text class="t-cap" x="995" y="256" text-anchor="middle">not just the diff</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow-acc" d="M995,272 V370 H185 V204"/>
+        <path class="arrow-acc" d="M455,370 V204"/>
+        <text class="t-mono" x="197" y="300">automated checks</text>
+        <text class="t-mono" x="467" y="300">coding standards</text>
+        <text class="t-cap" x="725" y="404" text-anchor="middle">never leave the same comment twice</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Don't waste human effort on bad code, or on the same comment twice.</div>
+</section>
+
+<!-- ============ 4.2 ONE JOB PER STAGE ============ -->
+<section class="slide">
+  <div class="kicker">04 · The review pipeline</div>
+  <h2>Each stage has one job</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="70" y="150" width="240" height="90" rx="12"/>
+        <text class="t-box" x="190" y="190" text-anchor="middle">Make it work</text>
+        <text class="t-mono" x="190" y="218" text-anchor="middle">/implement</text>
+        <path class="arrow" d="M314,195 H466"/>
+        <text class="t-mono" x="390" y="183" text-anchor="middle">rough draft</text>
+        <rect class="box-sage" x="470" y="150" width="240" height="90" rx="12"/>
+        <text class="t-box" x="590" y="190" text-anchor="middle">Make it good</text>
+        <text class="t-mono" x="590" y="218" text-anchor="middle">/code-review</text>
+        <text class="t-sub" x="70" y="290">context used</text>
+        <rect class="box" x="70" y="302" width="240" height="26" rx="4"/>
+        <rect class="bar" x="70" y="302" width="205" height="26" rx="4"/>
+        <text class="t-cap" x="190" y="362" text-anchor="middle">explores, codes, debugs</text>
+        <text class="t-sub" x="470" y="290">context used</text>
+        <rect class="box" x="470" y="302" width="240" height="26" rx="4"/>
+        <rect class="bar-good" x="470" y="302" width="110" height="26" rx="4"/>
+        <text class="t-cap" x="590" y="362" text-anchor="middle">fresh sub-agent, just the diff</text>
+      </g>
+      <g data-step="2">
+        <rect class="box-ink" x="470" y="20" width="240" height="70" rx="12"/>
+        <text class="t-mono" x="590" y="61" text-anchor="middle" style="fill:var(--text)">CODING_STANDARDS.md</text>
+        <path class="arrow" d="M590,94 V146"/>
+        <text class="t-cap" x="728" y="50">read in review only,</text>
+        <text class="t-cap" x="728" y="74">so it can grow large</text>
+        <text class="t-cap" x="590" y="394" text-anchor="middle" style="fill:var(--accent)">told to fix, not just report</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M714,195 H866"/>
+        <text class="t-mono" x="790" y="183" text-anchor="middle">the PR</text>
+        <rect class="box" x="870" y="150" width="240" height="90" rx="12"/>
+        <text class="t-box" x="990" y="190" text-anchor="middle">Speed and priority</text>
+        <text class="t-mono" x="990" y="218" text-anchor="middle">/pr</text>
+        <rect class="box-ink" x="870" y="276" width="240" height="126" rx="12"/>
+        <text class="t-mono" x="894" y="314" style="fill:var(--text)">## Summary</text>
+        <text class="t-mono" x="894" y="346" style="fill:var(--text)">## Evidence</text>
+        <text class="t-mono" x="894" y="378" style="fill:var(--text)">## Merge Danger</text>
+        <text class="t-cap" x="990" y="436" text-anchor="middle">show · prove · rate the risk</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">The implementer makes it work; a fresh reviewer, armed with standards, makes it good.</div>
+</section>
+
+<!-- ################ draft-section-5.html ################ -->
+<!-- ============ SECTION DIVIDER ============ -->
+<section class="slide center">
+  <div class="kicker">Section 05</div>
+  <h1 style="margin-top:14px">The factory</h1>
+  <div class="roadmap">
+    <div class="stop"><b>01</b>Working with one agent</div><span class="arr">→</span>
+    <div class="stop"><b>02</b>Getting aligned</div><span class="arr">→</span>
+    <div class="stop"><b>03</b>Shaping the environment</div><span class="arr">→</span>
+    <div class="stop"><b>04</b>The review pipeline</div><span class="arr">→</span>
+    <div class="stop now"><b>05</b>The factory</div><span class="arr">→</span>
+    <div class="stop"><b>06</b>Factory patterns</div>
+  </div>
+</section>
+
+<!-- ============ 5.1 TRUST LADDER ============ -->
+<section class="slide">
+  <div class="kicker">05 · The factory</div>
+  <h2>The trust ladder</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470" role="img" aria-label="Schematic: trust rises steeply then flattens as the number of agents grows">
+      <g data-step="1">
+        <line class="grid" x1="200" y1="380" x2="200" y2="259"/>
+        <line class="grid" x1="310" y1="380" x2="310" y2="180"/>
+        <line class="grid" x1="420" y1="380" x2="420" y2="133"/>
+        <line class="grid" x1="530" y1="380" x2="530" y2="104"/>
+        <line class="grid" x1="630" y1="380" x2="630" y2="88"/>
+        <line class="axis" x1="90" y1="380" x2="700" y2="380"/>
+        <line class="axis" x1="90" y1="30" x2="90" y2="380"/>
+        <text class="t-mono" x="200" y="406" text-anchor="middle">1–5</text>
+        <text class="t-mono" x="310" y="406" text-anchor="middle">6–10</text>
+        <text class="t-mono" x="420" y="406" text-anchor="middle">10–25</text>
+        <text class="t-mono" x="530" y="406" text-anchor="middle">26+</text>
+        <text class="t-mono" x="630" y="406" text-anchor="middle">50+</text>
+        <text class="t-sub" x="395" y="446" text-anchor="middle">agents running at once</text>
+        <text class="t-sub" x="58" y="205" text-anchor="middle" transform="rotate(-90 58 205)">trust in the agents' work</text>
+        <path class="curve" d="M100,373 L110,359 L120,346 L130,333 L140,321 L150,309 L160,298 L170,288 L180,277 L190,268 L200,259 L210,250 L220,241 L230,233 L240,226 L250,218 L260,211 L270,204 L280,198 L290,192 L300,186 L310,180 L320,175 L330,170 L340,165 L350,160 L360,156 L370,152 L380,148 L390,144 L400,140 L410,136 L420,133 L430,130 L440,127 L450,124 L460,121 L470,118 L480,116 L490,113 L500,111 L510,109 L520,106 L530,104 L540,102 L550,100 L560,99 L570,97 L580,95 L590,94 L600,92 L610,91 L620,89 L630,88 L640,87 L650,86 L660,85 L670,83 L680,82 L690,81"/>
+      </g>
+      <g data-step="2">
+        <circle class="dot-env" cx="420" cy="133" r="9"/>
+        <text class="t-label" x="400" y="96" text-anchor="end" style="fill:var(--sage)">Your happy place</text>
+        <text class="t-sub" x="400" y="120" text-anchor="end">fast enough, tokens well spent</text>
+      </g>
+      <g data-step="3">
+        <line class="mark" x1="630" y1="56" x2="630" y2="380"/>
+        <text class="t-cap" x="630" y="40" text-anchor="middle">at 50+, nobody prompts each one</text>
+      </g>
+      <g data-step="4">
+        <text class="t-label" x="790" y="46">What lets you climb</text>
+        <rect class="box-sage" x="790" y="70" width="360" height="70" rx="12"/>
+        <text class="t-box" x="812" y="100">Brakes</text>
+        <text class="t-sub" x="812" y="124">checks · agent review · human review</text>
+        <path class="arrow" d="M970,144 V196"/>
+        <text class="t-mono" x="984" y="175">earn trust for</text>
+        <rect class="box-acc" x="790" y="200" width="360" height="70" rx="12"/>
+        <text class="t-box" x="812" y="230">Accelerators</text>
+        <text class="t-sub" x="812" y="254">triggers that start work without you</text>
+        <rect class="box-bad" x="790" y="320" width="360" height="70" rx="12"/>
+        <text class="t-box" x="970" y="362" text-anchor="middle">No brakes: a slop cannon</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Brakes earn the trust that lets you run more agents at once.</div>
+</section>
+
+<!-- ============ 5.2 FIVE STEPS TO MERGE ============ -->
+<section class="slide">
+  <div class="kicker">05 · The factory</div>
+  <h2>Five steps to merge</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="60" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="102" text-anchor="middle">Explore</text>
+        <path class="arrow" d="M224,95 H266"/>
+        <rect class="box" x="270" y="60" width="180" height="70" rx="12"/>
+        <text class="t-box" x="360" y="102" text-anchor="middle">Approve</text>
+        <path class="arrow" d="M454,95 H496"/>
+        <rect class="box" x="500" y="60" width="180" height="70" rx="12"/>
+        <text class="t-box" x="590" y="102" text-anchor="middle">Implement</text>
+        <path class="arrow" d="M684,95 H726"/>
+        <rect class="box" x="730" y="60" width="180" height="70" rx="12"/>
+        <text class="t-box" x="820" y="102" text-anchor="middle">Review</text>
+        <path class="arrow" d="M914,95 H956"/>
+        <rect class="box" x="960" y="60" width="180" height="70" rx="12"/>
+        <text class="t-box" x="1050" y="102" text-anchor="middle">Merge</text>
+        <rect class="box" x="75" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="130" y="183" text-anchor="middle">HITL</text>
+        <rect class="box" x="305" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="360" y="183" text-anchor="middle">HITL</text>
+        <rect class="box" x="535" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="590" y="183" text-anchor="middle">HITL</text>
+        <rect class="box" x="765" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="820" y="183" text-anchor="middle">HITL</text>
+        <rect class="box" x="995" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="1050" y="183" text-anchor="middle">HITL</text>
+        <text class="t-sub" x="590" y="452" text-anchor="middle">HITL: a human is involved · AFK: no human at all</text>
+      </g>
+      <g data-step="2">
+        <rect class="box-sage" x="535" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="590" y="183" text-anchor="middle" style="fill:var(--sage)">AFK</text>
+        <rect class="box-sage" x="765" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="820" y="183" text-anchor="middle" style="fill:var(--sage)">AFK</text>
+        <path class="axis" fill="none" d="M510,222 V232 H900 V222"/>
+        <text class="t-cap" x="705" y="264" text-anchor="middle">already close to AFK</text>
+        <text class="t-sub" x="705" y="292" text-anchor="middle">review: catch one-way doors</text>
+      </g>
+      <g data-step="3">
+        <rect class="box-sage" x="75" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="130" y="183" text-anchor="middle" style="fill:var(--sage)">AFK</text>
+        <rect class="box-sage" x="305" y="160" width="110" height="36" rx="8"/><text class="t-mono" x="360" y="183" text-anchor="middle" style="fill:var(--sage)">AFK</text>
+        <path class="axis" fill="none" d="M50,222 V232 H440 V222"/>
+        <text class="t-cap" x="245" y="264" text-anchor="middle">agents find and verify issues</text>
+        <text class="t-sub" x="245" y="292" text-anchor="middle">and approve their own bug repros</text>
+      </g>
+      <g data-step="4">
+        <rect class="box-acc" x="985" y="160" width="130" height="36" rx="8"/><text class="t-mono" x="1050" y="183" text-anchor="middle" style="fill:var(--accent)">AFK / HITL</text>
+        <path class="axis" fill="none" d="M970,222 V232 H1130 V222"/>
+        <text class="t-cap" x="1050" y="264" text-anchor="middle">auto-merge only if</text>
+        <text class="t-sub" x="1050" y="292" text-anchor="middle">two-way door</text>
+        <text class="t-sub" x="1050" y="316" text-anchor="middle">small blast radius</text>
+        <text class="t-sub" x="1050" y="340" text-anchor="middle">no data migration</text>
+        <text class="t-cap" x="1050" y="378" text-anchor="middle">else a human merges</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">The factory flips steps to AFK one at a time. Merge flips last.</div>
+</section>
+
+<!-- ============ 5.3 CHAINED FACTORY ============ -->
+<section class="slide">
+  <div class="kicker">05 · The factory</div>
+  <h2>The chained factory</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="170" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="199" text-anchor="middle">Issue filed</text>
+        <text class="t-mono" x="130" y="223" text-anchor="middle">agent:explore</text>
+        <path class="arrow" d="M224,205 H266"/>
+        <rect class="box" x="270" y="170" width="180" height="70" rx="12"/>
+        <text class="t-box" x="360" y="199" text-anchor="middle">Explore</text>
+        <text class="t-sub" x="360" y="223" text-anchor="middle">batch · read-only</text>
+        <path class="arrow" d="M454,205 H496"/>
+        <rect class="box-acc" x="500" y="170" width="180" height="70" rx="12"/>
+        <text class="t-box" x="590" y="199" text-anchor="middle">Verdict</text>
+        <text class="t-sub" x="590" y="223" text-anchor="middle">one tag per issue</text>
+        <text class="t-cap" x="40" y="272">a label is the whole interface</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M560,244 V346"/>
+        <text class="yes" x="548" y="296" text-anchor="end">EASY-CALL</text>
+        <text class="t-mono" x="548" y="318" text-anchor="end">agent:implement</text>
+        <rect class="box" x="500" y="350" width="180" height="70" rx="12"/>
+        <text class="t-box" x="590" y="379" text-anchor="middle">Implement</text>
+        <text class="t-sub" x="590" y="403" text-anchor="middle">draft PR</text>
+        <path class="arrow" d="M684,385 H726"/>
+        <text class="t-mono" x="705" y="448" text-anchor="middle">agent:review</text>
+        <rect class="box" x="730" y="350" width="180" height="70" rx="12"/>
+        <text class="t-box" x="820" y="379" text-anchor="middle">Review</text>
+        <text class="t-sub" x="820" y="403" text-anchor="middle">fixes · verdict</text>
+        <path class="arrow" d="M914,385 H956"/>
+        <rect class="box-sage" x="960" y="350" width="180" height="70" rx="12"/>
+        <text class="t-box" x="1050" y="379" text-anchor="middle">Human merges</text>
+        <text class="t-sub" x="1050" y="403" text-anchor="middle">ready ≠ approved</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M684,205 H820 V94"/>
+        <text class="no" x="832" y="150">NEEDS-A-HUMAN</text>
+        <text class="no" x="832" y="170">OR BLOCKED</text>
+        <rect class="box" x="730" y="20" width="180" height="70" rx="12"/>
+        <text class="t-box" x="820" y="49" text-anchor="middle">Async grilling</text>
+        <text class="t-sub" x="820" y="73" text-anchor="middle">questions on ticket</text>
+        <text class="t-cap" x="700" y="60" text-anchor="end">the run ends</text>
+        <path class="arrow" d="M914,55 H1060 V295 H640 V346"/>
+        <text class="t-mono" x="850" y="285" text-anchor="middle">you answer, relabel</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Labels chain the tasks. The verdict decides how far an issue runs alone.</div>
+</section>
+
+<!-- ============ 5.5 IMPLEMENT SPEC ============ -->
+<section class="slide">
+  <div class="kicker">05 · The factory</div>
+  <h2>Implementing a whole spec</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="30" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="61" text-anchor="middle">Write tickets</text>
+        <text class="t-mono" x="130" y="85" text-anchor="middle">/to-tickets</text>
+        <path class="arrow" d="M160,196 V104"/>
+        <text class="no" x="172" y="156">NO TICKETS</text>
+        <path class="arrow" d="M100,104 V196"/>
+        <rect class="box" x="40" y="200" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="242" text-anchor="middle">Labelled spec</text>
+        <path class="arrow" d="M224,235 H266"/>
+        <rect class="box" x="270" y="200" width="180" height="70" rx="12"/>
+        <text class="t-box" x="360" y="229" text-anchor="middle">Explore</text>
+        <text class="t-sub" x="360" y="253" text-anchor="middle">notes on a branch</text>
+        <path class="arrow" d="M454,235 H496"/>
+        <rect class="box-ink" x="500" y="200" width="180" height="70" rx="12"/>
+        <text class="t-box" x="590" y="229" text-anchor="middle">Frontier</text>
+        <text class="t-sub" x="590" y="253" text-anchor="middle">no agent needed</text>
+      </g>
+      <g data-step="2">
+        <line class="axis" x1="684" y1="235" x2="710" y2="235"/>
+        <line class="axis" x1="710" y1="138" x2="710" y2="332"/>
+        <path class="arrow" d="M710,138 H736"/>
+        <path class="arrow" d="M710,235 H736"/>
+        <path class="arrow" d="M710,332 H736"/>
+        <rect class="box" x="740" y="110" width="180" height="56" rx="12"/>
+        <text class="t-box" x="830" y="145" text-anchor="middle">Build ticket 1</text>
+        <rect class="box" x="740" y="207" width="180" height="56" rx="12"/>
+        <text class="t-box" x="830" y="242" text-anchor="middle">Build ticket 2</text>
+        <rect class="box" x="740" y="304" width="180" height="56" rx="12"/>
+        <text class="t-box" x="830" y="339" text-anchor="middle">Build ticket 3</text>
+        <text class="t-cap" x="830" y="396" text-anchor="middle">one runner per ticket</text>
+        <line class="axis" x1="924" y1="138" x2="950" y2="138"/>
+        <line class="axis" x1="924" y1="332" x2="950" y2="332"/>
+        <line class="axis" x1="950" y1="138" x2="950" y2="332"/>
+        <path class="arrow" d="M924,235 H976"/>
+        <rect class="box" x="980" y="200" width="180" height="70" rx="12"/>
+        <text class="t-box" x="1070" y="229" text-anchor="middle">Merge runner</text>
+        <text class="t-sub" x="1070" y="253" text-anchor="middle">branches → one</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M1070,274 V430 H640 V274"/>
+        <text class="t-mono" x="855" y="454" text-anchor="middle">tickets remain</text>
+        <path class="arrow" d="M1070,196 V104"/>
+        <text class="t-mono" x="1058" y="156" text-anchor="end">all built</text>
+        <rect class="box-sage" x="980" y="30" width="180" height="70" rx="12"/>
+        <text class="t-box" x="1070" y="61" text-anchor="middle">Agent review</text>
+        <text class="t-sub" x="1070" y="85" text-anchor="middle">reviewed PR</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">The orchestrator finds the frontier; one runner per ticket builds it in parallel.</div>
+</section>
+
+<!-- ################ draft-section-6.html ################ -->
+<!-- ============ SECTION DIVIDER ============ -->
+<section class="slide center">
+  <div class="kicker">Section 06</div>
+  <h1 style="margin-top:14px">Factory patterns</h1>
+  <div class="roadmap">
+    <div class="stop"><b>01</b>Working with one agent</div><span class="arr">→</span>
+    <div class="stop"><b>02</b>Getting aligned</div><span class="arr">→</span>
+    <div class="stop"><b>03</b>Shaping the environment</div><span class="arr">→</span>
+    <div class="stop"><b>04</b>The review pipeline</div><span class="arr">→</span>
+    <div class="stop"><b>05</b>The factory</div><span class="arr">→</span>
+    <div class="stop now"><b>06</b>Factory patterns</div>
+  </div>
+</section>
+
+<!-- ============ 6.1 IMPROVE CODEBASE ARCHITECTURE ============ -->
+<section class="slide">
+  <div class="kicker">06 · Factory patterns</div>
+  <h2>Improve Codebase Architecture: a bounded loop</h2>
+  <button class="why-btn" type="button" aria-expanded="false">What's it for?</button>
+  <div class="why-panel" hidden><div class="kicker">Improve Codebase Architecture · what it's for</div><p>Keeps the architecture improving a little every day instead of waiting for a rare, big refactor.</p><p>Once a day an agent scans for shallow modules and files the best candidates as tickets, so architectural debt surfaces while it's still cheap to fix. A human decides what's worth doing. The ticket tracker gives the loop a memory (no duplicate suggestions) and a brake (it pauses when humans fall behind).</p></div>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <text class="t-label" x="40" y="96">Each day · one fresh runner</text>
+        <rect class="box" x="40" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="152" text-anchor="middle">Daily clock</text>
+        <path class="arrow" d="M224,145 H286"/>
+        <rect class="box" x="290" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="380" y="140" text-anchor="middle">Check backlog</text>
+        <text class="t-sub" x="380" y="164" text-anchor="middle">count open tickets</text>
+        <path class="arrow" d="M474,145 H556"/>
+        <text class="t-mono" x="515" y="135" text-anchor="middle">≤ 20</text>
+        <rect class="box" x="560" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="650" y="140" text-anchor="middle">Architecture scan</text>
+        <text class="t-sub" x="650" y="164" text-anchor="middle">skips what's open</text>
+        <text class="t-mono" x="650" y="98" text-anchor="middle">/improve-codebase-architecture</text>
+        <path class="arrow" d="M744,145 H826"/>
+        <rect class="box-sage" x="830" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="920" y="140" text-anchor="middle">File tickets</text>
+        <text class="t-sub" x="920" y="164" text-anchor="middle">one per candidate</text>
+      </g>
+      <g data-step="2">
+        <rect class="box-ink" x="40" y="250" width="1100" height="80" rx="16"/>
+        <text class="t-label" x="64" y="283">Ticket tracker · the loop's memory</text>
+        <text class="t-sub" x="64" y="309">open tickets carrying this flow's label</text>
+        <rect class="box" x="620" y="270" width="110" height="40" rx="8"/>
+        <text class="t-mono" x="675" y="295" text-anchor="middle">suggestion</text>
+        <rect class="box" x="750" y="270" width="110" height="40" rx="8"/>
+        <text class="t-mono" x="805" y="295" text-anchor="middle">suggestion</text>
+        <rect class="box" x="880" y="270" width="110" height="40" rx="8"/>
+        <text class="t-mono" x="935" y="295" text-anchor="middle">suggestion</text>
+        <path class="arrow" d="M920,184 V246"/>
+        <text class="t-mono" x="932" y="221">writes new suggestions</text>
+        <path class="arrow" d="M380,248 V184"/>
+        <text class="t-mono" x="392" y="221">reads earlier suggestions</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow-acc" d="M380,106 V37 H556"/>
+        <text class="t-mono" x="470" y="27" text-anchor="middle" style="fill:var(--accent)">&gt; 20 open</text>
+        <rect class="box-acc" x="560" y="6" width="220" height="62" rx="12"/>
+        <text class="t-box" x="670" y="32" text-anchor="middle">Run stops</text>
+        <text class="t-sub" x="670" y="56" text-anchor="middle">add nothing today</text>
+        <text class="t-cap" x="800" y="42">humans are behind: the brake</text>
+      </g>
+      <g data-step="4">
+        <path class="arrow" d="M380,334 V376"/>
+        <text class="t-cap" x="392" y="361">later, async</text>
+        <rect class="box" x="290" y="380" width="180" height="70" rx="12"/>
+        <text class="t-box" x="380" y="410" text-anchor="middle">Human reviews</text>
+        <text class="t-sub" x="380" y="434" text-anchor="middle">close or approve</text>
+        <path class="arrow" d="M474,415 H556"/>
+        <text class="t-mono" x="515" y="405" text-anchor="middle">approve</text>
+        <rect class="box-ink" x="560" y="380" width="180" height="70" rx="12"/>
+        <text class="t-box" x="650" y="410" text-anchor="middle">Implement chain</text>
+        <text class="t-sub" x="650" y="434" text-anchor="middle">section 05</text>
+        <text class="t-cap" x="770" y="420">closing tickets releases the brake</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">The ticket tracker is the loop's memory and its brake.</div>
+</section>
+
+<!-- ============ 6.2 THE RATCHET ============ -->
+<section class="slide">
+  <div class="kicker">06 · Factory patterns</div>
+  <h2>The Ratchet: one fix a day</h2>
+  <button class="why-btn" type="button" aria-expanded="false">What's it for?</button>
+  <div class="why-panel" hidden><div class="kicker">The Ratchet · what it's for</div><p>Adopts a new rule in a codebase that already breaks it in many places, without one huge, risky PR and without old violations ambushing unrelated work.</p><p>It fixes one violation a day in a tiny PR that's cheap to review. When nothing fails any more, the rule graduates to enforced, so the codebase only ever gets stricter.</p></div>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="152" text-anchor="middle">Daily clock</text>
+        <path class="arrow" d="M224,145 H266"/>
+        <rect class="box" x="270" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="360" y="141" text-anchor="middle">Fetch open</text>
+        <text class="t-box" x="360" y="165" text-anchor="middle">ratchet PRs</text>
+        <text class="t-cap" x="360" y="210" text-anchor="middle">stop if &gt; 5 open</text>
+        <path class="arrow" d="M454,145 H496"/>
+        <rect class="box" x="500" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="590" y="141" text-anchor="middle">Run lint:all,</text>
+        <text class="t-box" x="590" y="165" text-anchor="middle">fix one failure</text>
+        <path class="arrow" d="M684,145 H726"/>
+        <rect class="box" x="730" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="820" y="141" text-anchor="middle">PR with the</text>
+        <text class="t-box" x="820" y="165" text-anchor="middle">ratchet label</text>
+        <text class="t-cap" x="820" y="210" text-anchor="middle">next run sees it</text>
+        <path class="arrow" d="M914,145 H956"/>
+        <rect class="box-sage" x="960" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="1050" y="152" text-anchor="middle">Human merges</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M590,184 V296"/>
+        <text class="t-mono" x="602" y="246">none fail</text>
+        <rect class="box-sage" x="470" y="300" width="240" height="70" rx="12"/>
+        <text class="t-box" x="590" y="330" text-anchor="middle">Graduate the rule</text>
+        <text class="t-sub" x="590" y="354" text-anchor="middle">into lint:strict, as a PR</text>
+        <path class="arrow" d="M714,335 H1050 V184"/>
+        <text class="t-cap" x="590" y="410" text-anchor="middle">until lint:all and lint:strict are the same</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow-acc" d="M1050,106 V50 H360 V106"/>
+        <text class="t-mono" x="705" y="40" text-anchor="middle" style="fill:var(--accent)">on merge: spawn the next run</text>
+        <text class="t-cap" x="705" y="80" text-anchor="middle">an accelerator that adapts to the developer's pace</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Many tiny PRs instead of one risky one; the rule only tightens.</div>
+</section>
+
+<!-- ============ 6.2b THE RATCHET: GRADUATING A RULE ============ -->
+<section class="slide">
+  <div class="kicker">06 · Factory patterns</div>
+  <h2>The Ratchet: graduating a rule</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="40" y="20" width="420" height="310" rx="16"/>
+        <text class="t-label" x="64" y="54">lint:all</text>
+        <text class="t-sub" x="64" y="80">every rule you want · doesn't block</text>
+        <rect class="box" x="64" y="104" width="372" height="52" rx="10"/><text class="t-box" x="88" y="137">Rule A</text><text class="t-mono" x="412" y="136" text-anchor="end">12 failing</text>
+        <rect class="box" x="64" y="170" width="372" height="52" rx="10"/><text class="t-box" x="88" y="203">Rule B</text><text class="t-mono" x="412" y="202" text-anchor="end">3 failing</text>
+        <rect class="box" x="64" y="236" width="372" height="52" rx="10"/><text class="t-box" x="88" y="269">Rule C</text><text class="t-mono" x="412" y="268" text-anchor="end" style="fill:var(--sage)">0 failing</text>
+        
+        <text class="t-cap" x="250" y="316" text-anchor="middle">the ratchet's to-do list</text>
+      </g>
+      <g data-step="2">
+        <rect class="box-sage" x="720" y="20" width="420" height="310" rx="16"/>
+        <text class="t-label" x="744" y="54">lint:strict</text>
+        <text class="t-sub" x="744" y="80">rules that already pass · blocks commits + CI</text>
+        <rect class="box" x="744" y="104" width="372" height="52" rx="10"/><text class="t-box" x="768" y="137">Rule X</text><text class="t-mono" x="1092" y="136" text-anchor="end">enforced</text>
+        <rect class="box" x="744" y="170" width="372" height="52" rx="10"/><text class="t-box" x="768" y="203">Rule Y</text><text class="t-mono" x="1092" y="202" text-anchor="end">enforced</text>
+        
+      </g>
+      <g data-step="3">
+        <path class="arrow-acc" d="M440,262 H740"/>
+        <text class="t-mono" x="590" y="250" text-anchor="middle" style="fill:var(--accent)">graduate</text>
+        <text class="t-cap" x="590" y="292" text-anchor="middle">0 failing → a PR you merge</text>
+        <rect class="box-acc" x="744" y="236" width="372" height="52" rx="10"/><text class="t-box" x="768" y="269">Rule C</text><text class="t-mono" x="1092" y="268" text-anchor="end">enforced</text>
+        
+        <text class="t-cap" x="590" y="378" text-anchor="middle">Day 1: Rule C has 40 failures · one fix a day · day 42: zero left, so it graduates.</text>
+        <text class="t-cap" x="590" y="404" text-anchor="middle">From then on, nobody can break it again.</text>
+      </g>
+      <g data-step="4">
+        <text class="t-mono" x="590" y="446" text-anchor="middle">when both lists match, delete lint:all · variant: one enforced rule + a shrinking exception list</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Fixing makes progress. Graduating locks it in.</div>
+</section>
+
+<!-- ============ 6.3 THE MORNING REBASE ============ -->
+<section class="slide">
+  <div class="kicker">06 · Factory patterns</div>
+  <h2>The Morning Rebase: determinism first</h2>
+  <button class="why-btn" type="button" aria-expanded="false">What's it for?</button>
+  <div class="why-panel" hidden><div class="kicker">The Morning Rebase · what it's for</div><p>Keeps open PRs mergeable, so nobody starts the day resolving conflicts.</p><p>Every night a plain script rebases stale PRs first, at zero tokens. An agent steps in only when there's a real conflict, and whatever it can't solve becomes a ticket for a human. Tokens go only where a script isn't enough.</p></div>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box" x="30" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="120" y="152" text-anchor="middle">Midnight clock</text>
+        <text class="t-cap" x="120" y="210" text-anchor="middle">fetch stale PRs</text>
+        <rect class="box-ink" x="250" y="30" width="270" height="400" rx="16"/>
+        <text class="t-label" x="274" y="64">Runner</text>
+        <text class="t-sub" x="274" y="88">one per stale PR</text>
+        <path class="arrow" d="M214,145 H301"/>
+        <rect class="box" x="305" y="110" width="180" height="70" rx="12"/>
+        <text class="t-box" x="395" y="152" text-anchor="middle">Scripted rebase</text>
+        <path class="arrow" d="M489,145 H636"/>
+        <text class="t-mono" x="580" y="134" text-anchor="middle">clean</text>
+        <text class="t-cap" x="580" y="172" text-anchor="middle">zero tokens</text>
+        <rect class="box-sage" x="640" y="110" width="240" height="70" rx="12"/>
+        <text class="t-box" x="760" y="139" text-anchor="middle">Force-push</text>
+        <text class="t-mono" x="760" y="163" text-anchor="middle">--force-with-lease</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow" d="M395,184 V286"/>
+        <text class="t-mono" x="407" y="240">conflict</text>
+        <rect class="box" x="305" y="290" width="180" height="70" rx="12"/>
+        <text class="t-box" x="395" y="321" text-anchor="middle">Agent fixes</text>
+        <text class="t-box" x="395" y="345" text-anchor="middle">conflicts</text>
+        <path class="arrow" d="M489,305 H720 V184"/>
+        <text class="t-mono" x="604" y="295" text-anchor="middle">resolved</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow-acc" d="M489,345 H560 V385 H636"/>
+        <text class="t-mono" x="598" y="375" text-anchor="middle" style="fill:var(--accent)">fails</text>
+        <rect class="box-bad" x="640" y="350" width="240" height="70" rx="12"/>
+        <text class="t-box" x="760" y="379" text-anchor="middle">Ticket for a human</text>
+        <text class="t-sub" x="760" y="403" text-anchor="middle">PR labelled blocked</text>
+        <text class="t-cap" x="920" y="379">or the PR is superseded;</text>
+        <text class="t-cap" x="920" y="403">the run ends, never waits</text>
+      </g>
+      <g data-step="4">
+        <rect class="box" x="30" y="290" width="180" height="70" rx="12"/>
+        <text class="t-box" x="120" y="332" text-anchor="middle">Label on a PR</text>
+        <path class="arrow" d="M214,325 H236 V165 H301"/>
+        <text class="t-cap" x="120" y="390" text-anchor="middle">second trigger: now</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Try a script first; spend tokens only where the script fails.</div>
+</section>
+
+<!-- ============ 6.4 SLOW-QUERY MONITOR ============ -->
+<section class="slide">
+  <div class="kicker">06 · Factory patterns</div>
+  <h2>The Slow-Query Monitor: pull, don't be pushed</h2>
+  <button class="why-btn" type="button" aria-expanded="false">What's it for?</button>
+  <div class="why-panel" hidden><div class="kicker">The Slow-Query Monitor · what it's for</div><p>Turns production signals, here slow database queries, into fixes automatically, without letting a flood of alerts flood the factory.</p><p>Instead of one agent per alert, it pulls once a day, groups the queries, drops ones that already have a ticket, rates severity and fixes only the severe ones. The factory sets its own pace, not the outside world.</p></div>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <text class="t-label" x="40" y="36" style="fill:var(--muted)">Push: one runner per alert</text>
+        <rect class="box" x="40" y="56" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="98" text-anchor="middle">Alert pushed</text>
+        <path class="arrow-acc" d="M224,91 H266"/>
+        <rect class="box-bad" x="270" y="56" width="240" height="70" rx="12"/>
+        <text class="t-box" x="390" y="98" text-anchor="middle">A runner per alert</text>
+        <text class="t-cap" x="390" y="152" text-anchor="middle">a hundred alerts, a hundred runners</text>
+        <text class="t-cap" x="550" y="98">the outside world sets the pace</text>
+      </g>
+      <g data-step="2">
+        <text class="t-label" x="40" y="236" style="fill:var(--sage)">Pull: the factory sets the pace</text>
+        <rect class="box" x="40" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="130" y="287" text-anchor="middle">Pull from API</text>
+        <text class="t-box" x="130" y="311" text-anchor="middle">once a day</text>
+        <path class="arrow" d="M224,291 H266"/>
+        <rect class="box" x="270" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="360" y="298" text-anchor="middle">Group &amp; rate</text>
+        <text class="t-cap" x="360" y="352" text-anchor="middle">reads existing tickets</text>
+        <path class="arrow" d="M454,291 H496"/>
+        <rect class="box" x="500" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="590" y="287" text-anchor="middle">Ticket</text>
+        <text class="t-box" x="590" y="311" text-anchor="middle">per group</text>
+        <text class="t-cap" x="590" y="352" text-anchor="middle">severe or mild</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M684,291 H726"/>
+        <rect class="box" x="730" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="820" y="298" text-anchor="middle">Fix runner</text>
+        <text class="t-cap" x="820" y="352" text-anchor="middle">severe, no PR yet</text>
+        <path class="arrow" d="M914,291 H956"/>
+        <rect class="box-sage" x="960" y="256" width="180" height="70" rx="12"/>
+        <text class="t-box" x="1050" y="287" text-anchor="middle">PR + updated</text>
+        <text class="t-box" x="1050" y="311" text-anchor="middle">ticket</text>
+        <text class="t-cap" x="590" y="420" text-anchor="middle">two filters: dedupe against tickets, then fix only the severe</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">An input you don't control must never set your factory's pace.</div>
+</section>
+
+<!-- ============ 6.5 PROTOTYPING ============ -->
+<section class="slide">
+  <div class="kicker">06 · Factory patterns</div>
+  <h2>Prototyping: the third verdict</h2>
+  <button class="why-btn" type="button" aria-expanded="false">What's it for?</button>
+  <div class="why-panel" hidden><div class="kicker">Prototyping · what it's for</div><p>Gets fast, visible answers for requests where people need to see something before they can decide.</p><p>When exploration says “needs a prototype”, an agent builds one as a draft PR nobody merges and links it on the ticket. People react in comments, and each comment starts a new iteration. Anyone, even non-developers, can steer it, and the result serves as a detailed spec for the real build.</p></div>
+  <div class="why-panel pop-panel" id="pop-explore" hidden><div class="kicker">Explore · the factory's triage</div>
+    <p>A cheap, read-only agent checks each new request against the code before anyone builds it. It then picks a verdict: implement, leave to a human, or prototype.</p>
+  </div>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <g data-pop="pop-explore">
+          <rect class="box" x="40" y="60" width="180" height="70" rx="12"/>
+          <text class="t-box" x="130" y="91" text-anchor="middle">Explore the</text>
+          <text class="t-box" x="130" y="115" text-anchor="middle">feature request</text>
+          <circle class="info-dot" cx="218" cy="62" r="12"/>
+          <text class="info-i" x="218" y="67" text-anchor="middle">i</text>
+        </g>
+        <text class="t-mono" x="40" y="172">complex → comment, a human</text>
+        <text class="t-mono" x="40" y="198">simple  → implement runner</text>
+      </g>
+      <g data-step="2">
+        <path class="arrow-acc" d="M224,95 H376"/>
+        <text class="t-mono" x="300" y="83" text-anchor="middle" style="fill:var(--accent)">prototype</text>
+        <rect class="box-acc" x="380" y="60" width="220" height="70" rx="12"/>
+        <text class="t-box" x="490" y="91" text-anchor="middle">Create / update</text>
+        <text class="t-box" x="490" y="115" text-anchor="middle">the prototype</text>
+        <path class="arrow" d="M604,80 H650 V51 H696"/>
+        <path class="arrow" d="M604,110 H650 V141 H696"/>
+        <rect class="box" x="700" y="20" width="240" height="62" rx="12"/>
+        <text class="t-box" x="820" y="48" text-anchor="middle">Draft PR</text>
+        <text class="t-sub" x="820" y="71" text-anchor="middle">labelled: don't merge</text>
+        <rect class="box" x="700" y="110" width="240" height="62" rx="12"/>
+        <text class="t-box" x="820" y="138" text-anchor="middle">Tracker comment</text>
+        <text class="t-sub" x="820" y="161" text-anchor="middle">link to the prototype</text>
+      </g>
+      <g data-step="3">
+        <path class="arrow" d="M820,176 V266"/>
+        <rect class="box-sage" x="700" y="270" width="240" height="70" rx="12"/>
+        <text class="t-box" x="820" y="299" text-anchor="middle">Human reacts</text>
+        <text class="t-sub" x="820" y="323" text-anchor="middle">comments, tags the agent</text>
+        <path class="arrow" d="M696,305 H550 V134"/>
+        <text class="t-mono" x="623" y="295" text-anchor="middle">new run</text>
+        <text class="t-cap" x="960" y="299">gets the prototype</text>
+        <text class="t-cap" x="960" y="323">and every comment</text>
+      </g>
+      <g data-step="4">
+        <rect class="box" x="40" y="270" width="220" height="70" rx="12"/>
+        <text class="t-box" x="150" y="299" text-anchor="middle">Human tags</text>
+        <text class="t-mono" x="150" y="323" text-anchor="middle">needs prototype</text>
+        <path class="arrow" d="M264,305 H430 V134"/>
+        <text class="t-cap" x="590" y="420" text-anchor="middle">the developer gets a draft PR plus the whole conversation</text>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Anyone can prototype through the tracker; the result is a spec, not production code.</div>
+</section>
+
+<!-- ============ 6.6 HOW EACH PART FEEDS THE FACTORY ============ -->
+<section class="slide">
+  <div class="kicker">06 · Factory patterns</div>
+  <h2>How each part feeds the factory</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1180 470">
+      <g data-step="1">
+        <rect class="box-ink" x="420" y="60" width="340" height="242" rx="16"/>
+        <text class="t-big" x="590" y="168" text-anchor="middle">The factory</text>
+        <text class="t-sub" x="590" y="200" text-anchor="middle">runs AFK, calls you</text>
+        <text class="t-sub" x="590" y="222" text-anchor="middle">when it needs you</text>
+        <text class="t-mono" x="590" y="276" text-anchor="middle">05 · 06</text>
+        <rect class="box" x="40" y="350" width="1100" height="70" rx="12"/>
+        <text class="t-box" x="590" y="391" text-anchor="middle">Trust from HITL work · a shared domain language</text>
+        <text class="t-mono" x="1120" y="391" text-anchor="end">01 · 02</text>
+        <path class="arrow" d="M590,346 V306"/>
+      </g>
+      <g data-step="2">
+        <text class="t-label" x="40" y="50" style="fill:var(--accent)">Accelerators</text>
+        <rect class="box-acc" x="40" y="80" width="240" height="70" rx="12"/>
+        <text class="t-box" x="64" y="122">Triggers</text>
+        <text class="t-mono" x="262" y="122" text-anchor="end">05 · 06</text>
+        <path class="arrow-acc" d="M284,115 H416"/>
+        <rect class="box-acc" x="40" y="210" width="240" height="70" rx="12"/>
+        <text class="t-box" x="64" y="252">Wayfinder</text>
+        <text class="t-mono" x="262" y="252" text-anchor="end">02</text>
+        <path class="arrow-acc" d="M284,245 H416"/>
+      </g>
+      <g data-step="3">
+        <text class="t-label" x="1140" y="50" text-anchor="end" style="fill:var(--sage)">Brakes</text>
+        <rect class="box-sage" x="880" y="64" width="260" height="62" rx="12"/>
+        <text class="t-box" x="904" y="102">Automated checks</text>
+        <text class="t-mono" x="1122" y="102" text-anchor="end">03</text>
+        <path class="arrow" d="M876,95 H764"/>
+        <rect class="box-sage" x="880" y="150" width="260" height="62" rx="12"/>
+        <text class="t-box" x="904" y="188">Automated review</text>
+        <text class="t-mono" x="1122" y="188" text-anchor="end">04</text>
+        <path class="arrow" d="M876,181 H764"/>
+        <rect class="box-sage" x="880" y="236" width="260" height="62" rx="12"/>
+        <text class="t-box" x="904" y="274">Human review</text>
+        <text class="t-mono" x="1122" y="274" text-anchor="end">04</text>
+        <path class="arrow" d="M876,267 H764"/>
+      </g>
+    </svg>
+  </div>
+  <div class="takeaway">Triggers accelerate; the rest of the course makes it safe to press them.</div>
+</section>
+
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="hint">← → navigate · W summary · D dark mode · F fullscreen</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0, step=0;
+const maxStep=s=>Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));
+function closeWhy(){ document.querySelectorAll('.why-panel').forEach(p=>p.hidden=true); document.querySelectorAll('.why-btn').forEach(b=>b.setAttribute('aria-expanded','false')); }
+function toggleWhy(){ const s=slides[cur], p=s.querySelector('.why-panel:not(.pop-panel)'), b=s.querySelector('.why-btn'); if(!p) return; const open=p.hidden; closeWhy(); p.hidden=!open; b.setAttribute('aria-expanded',String(open)); }
+function togglePop(id){ const p=document.getElementById(id); if(!p) return; const open=p.hidden; closeWhy(); p.hidden=!open; }
+document.addEventListener('click',e=>{ const pop=e.target.closest('[data-pop]'); if(pop){ e.stopPropagation(); togglePop(pop.dataset.pop); return; } if(e.target.closest('.why-btn')){ e.stopPropagation(); toggleWhy(); } },true);
+function render(){
+  closeWhy();
+  slides.forEach((s,i)=>s.classList.toggle('on',i===cur));
+  slides[cur].querySelectorAll('[data-step]').forEach(e=>e.classList.toggle('hidden',+e.dataset.step>step));
+  document.getElementById('progress').style.width=((cur+1)/slides.length*100)+'%';
+  location.hash=(cur+1)+'.'+step;
+}
+function next(){ if(step<maxStep(slides[cur])) step++; else if(cur<slides.length-1){cur++; step=0;} render(); }
+function prev(){ if(step>0) step--; else if(cur>0){cur--; step=maxStep(slides[cur]);} render(); }
+function fit(){ const s=Math.min(innerWidth/1280,innerHeight/720); document.getElementById('stage').style.transform=`translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize',fit);
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next();}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==='Home'){cur=0;step=0;render();}
+  else if(e.key==='End'){cur=slides.length-1;step=maxStep(slides[cur]);render();}
+  else if(e.key==='w'||e.key==='W'){toggleWhy();}
+  else if(e.key==='Escape'){closeWhy();}
+  else if(e.key==='d'||e.key==='D'){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+});
+addEventListener('click',e=>{ if(e.target.closest('.why-panel')) return; (e.clientX<innerWidth/3)?prev():next(); });
+const m=location.hash.match(/^#(\d+)\.(\d+)$/);
+if(m){cur=Math.min(slides.length-1,Math.max(0,m[1]-1)); step=Math.min(+m[2],maxStep(slides[cur]));}
+fit(); render();
+</script>
+</body>
+</html>
